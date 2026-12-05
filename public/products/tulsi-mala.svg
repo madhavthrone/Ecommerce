@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1000" viewBox="0 0 900 1000" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="74" y1="49" x2="786" y2="918" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EEECE4"/>
+      <stop offset="1" stop-color="#DCD9CC"/>
+    </linearGradient>
+    <radialGradient id="bead" cx="0" cy="0" r="1" gradientTransform="matrix(18 24 -24 18 0 0)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A8784B"/>
+      <stop offset=".55" stop-color="#7B5234"/>
+      <stop offset="1" stop-color="#4B3325"/>
+    </radialGradient>
+    <filter id="shadow" x="90" y="115" width="720" height="770" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="15"/>
+    </filter>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h900v1000H0z"/>
+  <ellipse cx="451" cy="553" fill="#6A543F" fill-opacity=".15" filter="url(#shadow)" rx="282" ry="293"/>
+  <path d="M450 195c-160 0-267 112-267 277 0 172 108 301 267 301s267-129 267-301c0-165-107-277-267-277Z" stroke="#573B29" stroke-linecap="round" stroke-width="14"/>
+  <g fill="url(#bead)" stroke="#4E3626" stroke-width="2">
+    <circle cx="450" cy="194" r="19"/><circle cx="510" cy="202" r="19"/><circle cx="567" cy="222" r="19"/>
+    <circle cx="619" cy="254" r="19"/><circle cx="660" cy="300" r="19"/><circle cx="690" cy="356" r="19"/>
+    <circle cx="709" cy="416" r="19"/><circle cx="716" cy="479" r="19"/><circle cx="710" cy="544" r="19"/>
+    <circle cx="694" cy="605" r="19"/><circle cx="665" cy="660" r="19"/><circle cx="624" cy="707" r="19"/>
+    <circle cx="573" cy="741" r="19"/><circle cx="514" cy="762" r="19"/><circle cx="450" cy="770" r="19"/>
+    <circle cx="386" cy="762" r="19"/><circle cx="327" cy="741" r="19"/><circle cx="276" cy="707" r="19"/>
+    <circle cx="235" cy="660" r="19"/><circle cx="206" cy="605" r="19"/><circle cx="190" cy="544" r="19"/>
+    <circle cx="184" cy="479" r="19"/><circle cx="191" cy="416" r="19"/><circle cx="210" cy="356" r="19"/>
+    <circle cx="240" cy="300" r="19"/><circle cx="281" cy="254" r="19"/><circle cx="333" cy="222" r="19"/>
+    <circle cx="390" cy="202" r="19"/>
+  </g>
+  <path d="M450 785v60m0 0-35 45m35-45 35 45m-35-45v64" stroke="#70513A" stroke-linecap="round" stroke-width="9"/>
+  <circle cx="450" cy="856" r="13" fill="#B38A61"/>
+</svg>

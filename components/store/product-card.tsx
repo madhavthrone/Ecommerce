@@ -1,0 +1,194 @@
+"use client";
+
+import { Card } from "@astryxdesign/core/Card";
+import { Button } from "@astryxdesign/core/Button";
+import Link from "next/link";
+import { useState } from "react";
+import {
+  MAX_CART_LINE_QUANTITY,
+  useCart,
+} from "@/components/store/cart-provider";
+import { StoreIcon } from "@/components/store/icons";
+import { QuickViewDialog } from "@/components/store/quick-view-dialog";
+import { StoreImage } from "@/components/store/store-image";
+import { WishlistButton } from "@/components/store/wishlist-button";
+import {
+  LOW_STOCK_THRESHOLD,
+  formatPrice,
+  getProductHref,
+  type StoreProduct,
+} from "@/lib/store-data";
+
+export function ProductCard({ product }: { product: StoreProduct }) {
+  const { items, addItem, setQuantity } = useCart();
+  const [quickViewOpen, setQuickViewOpen] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(0);
+  const cartQuantity =
+    items.find((item) => item.productId === product.id)?.quantity ?? 0;
+  const maxAllowed = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
+  const gallery =
+    product.images?.length
+      ? product.images
+      : [{ url: product.image, altText: product.imageAlt }];
+  const activeImage = gallery[selectedImage] ?? gallery[0];
+
+  const discountPercent =
+    product.compareAtPricePaise !== undefined &&
+    product.compareAtPricePaise > product.pricePaise
+      ? Math.round(
+          ((product.compareAtPricePaise - product.pricePaise) /
+            product.compareAtPricePaise) *
+            100,
+        )
+      : 0;
+
+  return (
+    <Card
+      variant="transparent"
+      padding={0}
+      className="product-card"
+      data-testid={`product-card-${product.slug}`}
+    >
+      <div className="product-card__media">
+        <Link
+          href={getProductHref(product)}
+          className="product-card__image-link"
+          aria-label={`View ${product.name}, image ${selectedImage + 1} of ${gallery.length}`}
+        >
+          <StoreImage
+            src={activeImage.url}
+            alt={activeImage.altText}
+            fill
+            sizes="(max-width: 639px) 100vw, (max-width: 899px) 50vw, (max-width: 1199px) 33vw, (max-width: 1399px) 25vw, 20vw"
+            className="product-card__image product-card__image--primary"
+          />
+          {gallery.length > 1 && selectedImage === 0 ? (
+            <StoreImage
+              aria-hidden="true"
+              src={gallery[1].url}
+              alt=""
+              fill
+              sizes="(max-width: 639px) 100vw, (max-width: 899px) 50vw, (max-width: 1199px) 33vw, (max-width: 1399px) 25vw, 20vw"
+              className="product-card__image product-card__image--hover"
+            />
+          ) : null}
+        </Link>
+        {gallery.length > 1 ? (
+          <div
+            aria-label="Product image gallery"
+            className="product-card__gallery-controls"
+            role="group"
+          >
+            <button
+              aria-label="Previous product image"
+              className="product-card__gallery-arrow"
+              data-tooltip="Previous image"
+              onClick={() =>
+                setSelectedImage((index) => (index - 1 + gallery.length) % gallery.length)
+              }
+              title="Previous image"
+              type="button"
+            >
+              ‹
+            </button>
+            <span aria-live="polite">
+              {selectedImage + 1} / {gallery.length}
+            </span>
+            <button
+              aria-label="Next product image"
+              className="product-card__gallery-arrow"
+              data-tooltip="Next image"
+              onClick={() =>
+                setSelectedImage((index) => (index + 1) % gallery.length)
+              }
+              title="Next image"
+              type="button"
+            >
+              ›
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <div className="product-card__image-actions">
+        <WishlistButton product={product} />
+        <button
+          aria-label={`Quick view ${product.name}`}
+          className="product-card__quick-view"
+          data-tooltip="Quick view"
+          onClick={() => setQuickViewOpen(true)}
+          type="button"
+        >
+          <StoreIcon name="eye" size={15} />
+        </button>
+      </div>
+      <div className="product-card__details">
+        <Link
+          href={getProductHref(product)}
+          className="product-card__name"
+        >
+          {product.name}
+        </Link>
+        <div className="product-card__price-row">
+          <span className="product-card__price">
+            {formatPrice(product.pricePaise)}
+          </span>
+          {product.compareAtPricePaise !== undefined &&
+          product.compareAtPricePaise > product.pricePaise ? (
+            <>
+              <s className="product-card__compare">
+                MRP {formatPrice(product.compareAtPricePaise)}
+              </s>
+              {discountPercent >= 1 ? (
+                <span className="product-card__discount">
+                  {discountPercent}% off
+                </span>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+        {product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD ? (
+          <p className="product-card__stock-note">
+            Only {product.stock} left in stock
+          </p>
+        ) : null}
+        <div className="product-card__actions">
+          {cartQuantity > 0 ? (
+            <div aria-label={`${product.name} quantity in bag`} className="product-card__quantity">
+              <button
+                aria-label={`Decrease ${product.name} quantity`}
+                onClick={() => setQuantity(product.id, cartQuantity - 1)}
+                type="button"
+              >
+                −
+              </button>
+              <output aria-live="polite" aria-label="Quantity in bag">{cartQuantity}</output>
+              <button
+                aria-label={`Increase ${product.name} quantity`}
+                disabled={cartQuantity >= maxAllowed}
+                onClick={() => setQuantity(product.id, cartQuantity + 1)}
+                type="button"
+              >
+                +
+              </button>
+            </div>
+          ) : null}
+          <Button
+            label={product.stock < 1 ? "Out of stock" : "Add to bag"}
+            variant="primary"
+            size="sm"
+            isDisabled={product.stock < 1 || cartQuantity >= maxAllowed}
+            onClick={(event) =>
+              addItem(product, 1, { sourceElement: event.currentTarget })
+            }
+          />
+        </div>
+      </div>
+      {quickViewOpen ? (
+        <QuickViewDialog
+          onClose={() => setQuickViewOpen(false)}
+          product={product}
+        />
+      ) : null}
+    </Card>
+  );
+}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1000" viewBox="0 0 900 1000" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="100" y1="25" x2="794" y2="980" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9E8E1"/>
+      <stop offset="1" stop-color="#D3D7CD"/>
+    </linearGradient>
+    <radialGradient id="wood" cx="0" cy="0" r="1" gradientTransform="matrix(19 22 -22 19 0 0)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B18B63"/>
+      <stop offset=".58" stop-color="#806345"/>
+      <stop offset="1" stop-color="#513D2E"/>
+    </radialGradient>
+    <filter id="soft" x="104" y="146" width="692" height="700" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h900v1000H0z"/>
+  <ellipse cx="450" cy="516" fill="#46503F" fill-opacity=".14" filter="url(#soft)" rx="265" ry="270"/>
+  <circle cx="450" cy="500" r="226" stroke="#45352A" stroke-width="15"/>
+  <g fill="url(#wood)" stroke="#49382B" stroke-width="2">
+    <circle cx="450" cy="274" r="28"/><circle cx="526" cy="287" r="28"/>
+    <circle cx="592" cy="326" r="28"/><circle cx="638" cy="389" r="28"/>
+    <circle cx="661" cy="463" r="28"/><circle cx="657" cy="541" r="28"/>
+    <circle cx="626" cy="612" r="28"/><circle cx="570" cy="667" r="28"/>
+    <circle cx="497" cy="704" r="28"/><circle cx="419" cy="716" r="28"/>
+    <circle cx="342" cy="696" r="28"/><circle cx="276" cy="652" r="28"/>
+    <circle cx="231" cy="590" r="28"/><circle cx="211" cy="514" r="28"/>
+    <circle cx="222" cy="437" r="28"/><circle cx="259" cy="368" r="28"/>
+    <circle cx="318" cy="314" r="28"/><circle cx="389" cy="283" r="28"/>
+  </g>
+  <path d="M450 740v64" stroke="#6D5238" stroke-linecap="round" stroke-width="8"/>
+  <circle cx="450" cy="817" r="16" fill="#B68E66"/>
+</svg>

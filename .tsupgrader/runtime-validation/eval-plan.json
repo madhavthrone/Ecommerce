@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-12-04T00:00:00Z",
+  "generatedOnPlatform": "win32",
+  "projectType": "webapp",
+  "setup": [],
+  "assertions": [
+    {
+      "name": "tsc-no-emit",
+      "kind": "process",
+      "command": "pnpm",
+      "args": ["exec", "tsc", "--noEmit"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "lint",
+      "kind": "process",
+      "command": "pnpm",
+      "args": ["lint"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "pnpm",
+      "args": ["test"],
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "prisma-schema-validates",
+      "kind": "process",
+      "command": "pnpm",
+      "args": ["exec", "prisma", "validate"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 120
+    },
+    {
+      "name": "production-build",
+      "kind": "process",
+      "command": "pnpm",
+      "args": ["build"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 360
+    },
+    {
+      "name": "home-route-serves",
+      "kind": "http-probe",
+      "startCommand": "pnpm",
+      "startArgs": ["start", "--port", "3101"],
+      "url": "http://localhost:3101/",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    },
+    {
+      "name": "japa-mala-search-serves",
+      "kind": "http-probe",
+      "startCommand": "pnpm",
+      "startArgs": ["start", "--port", "3101"],
+      "url": "http://localhost:3101/api/products?q=japa%20mala&page=1&limit=2",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    },
+    {
+      "name": "public-product-reviews-serve",
+      "kind": "http-probe",
+      "startCommand": "pnpm",
+      "startArgs": ["start", "--port", "3101"],
+      "url": "http://localhost:3101/api/products/dark-bead-pendant-necklace/reviews",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    },
+    {
+      "name": "admin-reviews-require-auth",
+      "kind": "http-probe",
+      "startCommand": "pnpm",
+      "startArgs": ["start", "--port", "3101"],
+      "url": "http://localhost:3101/api/admin/reviews?status=pending",
+      "verificationMethod": "http-status",
+      "expected": "401",
+      "timeoutSeconds": 120
+    }
+  ]
+}

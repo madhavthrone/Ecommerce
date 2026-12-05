@@ -1,0 +1,73 @@
+import { NextResponse } from "next/server";
+import { hasAuthEnvironment } from "@/lib/auth-env";
+import { isAccountAvailable } from "@/lib/account-access";
+
+export async function requireAdmin(headers: Headers) {
+  if (!hasAuthEnvironment()) {
+    return NextResponse.json(
+      { message: "Authentication and database are not configured." },
+      { status: 503 },
+    );
+  }
+
+  const { auth } = await import("@/lib/auth");
+  const session = await auth.api.getSession({ headers });
+
+  if (!session) {
+    return NextResponse.json(
+      { message: "Sign in with an administrator account." },
+      { status: 401 },
+    );
+  }
+
+  if (!(await isAccountAvailable(session.user.id))) {
+    return NextResponse.json(
+      { message: "This account is unavailable." },
+      { status: 403 },
+    );
+  }
+
+  if (session.user.role !== "admin") {
+    return NextResponse.json(
+      { message: "You do not have permission to manage the store." },
+      { status: 403 },
+    );
+  }
+
+  return { userId: session.user.id };
+}
+
+export function requireSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) {
+    return NextResponse.json(
+      { message: "A same-origin request is required." },
+      { status: 403 },
+    );
+  }
+
+  try {
+    if (new URL(origin).origin === new URL(request.url).origin) {
+      return null;
+    }
+  } catch {
+    return NextResponse.json(
+      { message: "A same-origin request is required." },
+      { status: 403 },
+    );
+  }
+
+  return NextResponse.json(
+    { message: "A same-origin request is required." },
+    { status: 403 },
+  );
+}
+
+export function isUniqueConstraintError(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P2002"
+  );
+}

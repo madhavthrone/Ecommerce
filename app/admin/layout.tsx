@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import type { ReactNode } from "react";
+import { AdminFrame } from "@/components/admin/admin-frame";
+import { isAccountAvailable } from "@/lib/account-access";
+import { hasAuthEnvironment } from "@/lib/auth-env";
+
+export const instant = false;
+
+export default async function AdminLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  await connection();
+
+  if (!hasAuthEnvironment()) {
+    return (
+      <main className="page-shell py-12 md:py-20">
+        <section className="admin-notice">
+          <p className="section-kicker">Store management</p>
+          <h1 className="mt-4 text-4xl font-medium tracking-[-0.06em]">
+            Local setup required
+          </h1>
+          <p className="mt-4 text-sm leading-7 text-store-muted">
+            Configure the local PostgreSQL connection and authentication values
+            from <code>.env.example</code>, then apply the database migration.
+            Admin access is checked on the server and is not granted by signup.
+          </p>
+          <Link className="account-primary-link mt-6" href="/sign-in">
+            Sign in
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
+  const { auth } = await import("@/lib/auth");
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) redirect("/sign-in");
+  if (!(await isAccountAvailable(session.user.id))) redirect("/sign-in");
+  if (session.user.role !== "admin") redirect("/profile");
+
+  return <AdminFrame>{children}</AdminFrame>;
+}
