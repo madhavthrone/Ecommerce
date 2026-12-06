@@ -50,6 +50,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Support guest-local wishlists and idempotent, server-validated merge into the signed-in customer wishlist.
 - [x] Add product-card galleries/borders, scroll reveal animations, mobile sticky add-to-bag, recently viewed products, and related recommendations.
 - [x] Add subtle perspective and depth to scroll reveals, with a lightly tilted, shadowed 3D bead illustration and a reduced-motion-aware hover response.
+- [ ] Add homepage motion enhancements: masked intro, carousel progress/parallax, in-view 3D mala scenes, card tilt/drag, CTA scroll effect, and reduced-motion fallbacks (targeted typecheck/lint/tests pass; production build is blocked by sandbox junction permissions).
 - [x] Add product image swipe/zoom transitions, complementary collection suggestions, animated cart drawer/add confirmation, skeletons, and reduced-motion-aware empty/error/CTA feedback.
 - [x] Show all active products in category-specific homepage carousels and use a compact horizontally scrollable category strip.
 - [ ] Reapply japa-mala-only catalogue, wishlist, checkout, and order scoping after the user removes legacy sample categories/products.

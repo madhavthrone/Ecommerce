@@ -3,7 +3,7 @@
 import { Card } from "@astryxdesign/core/Card";
 import { Button } from "@astryxdesign/core/Button";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MAX_CART_LINE_QUANTITY,
   useCart,
@@ -12,6 +12,7 @@ import { StoreIcon } from "@/components/store/icons";
 import { QuickViewDialog } from "@/components/store/quick-view-dialog";
 import { StoreImage } from "@/components/store/store-image";
 import { WishlistButton } from "@/components/store/wishlist-button";
+import { useCardTilt } from "@/components/store/use-card-tilt";
 import {
   LOW_STOCK_THRESHOLD,
   formatPrice,
@@ -23,6 +24,9 @@ export function ProductCard({ product }: { product: StoreProduct }) {
   const { items, addItem, setQuantity } = useCart();
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
+  const [justAdded, setJustAdded] = useState(false);
+  const successTimer = useRef<number | null>(null);
+  const tiltHandlers = useCardTilt();
   const cartQuantity =
     items.find((item) => item.productId === product.id)?.quantity ?? 0;
   const maxAllowed = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
@@ -31,6 +35,15 @@ export function ProductCard({ product }: { product: StoreProduct }) {
       ? product.images
       : [{ url: product.image, altText: product.imageAlt }];
   const activeImage = gallery[selectedImage] ?? gallery[0];
+
+  useEffect(
+    () => () => {
+      if (successTimer.current !== null) {
+        window.clearTimeout(successTimer.current);
+      }
+    },
+    [],
+  );
 
   const discountPercent =
     product.compareAtPricePaise !== undefined &&
@@ -49,7 +62,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
       className="product-card"
       data-testid={`product-card-${product.slug}`}
     >
-      <div className="product-card__media">
+      <div className="product-card__media" {...tiltHandlers}>
         <Link
           href={getProductHref(product)}
           className="product-card__image-link"
@@ -172,15 +185,37 @@ export function ProductCard({ product }: { product: StoreProduct }) {
               </button>
             </div>
           ) : null}
-          <Button
-            label={product.stock < 1 ? "Out of stock" : "Add to bag"}
-            variant="primary"
-            size="sm"
-            isDisabled={product.stock < 1 || cartQuantity >= maxAllowed}
-            onClick={(event) =>
-              addItem(product, 1, { sourceElement: event.currentTarget })
-            }
-          />
+          <div className={`product-card__add-button${justAdded ? " is-added" : ""}`}>
+            <Button
+              label={product.stock < 1 ? "Out of stock" : "Add to bag"}
+              variant="primary"
+              size="sm"
+              isDisabled={product.stock < 1 || cartQuantity >= maxAllowed}
+              onClick={(event) => {
+                if (!addItem(product, 1, { sourceElement: event.currentTarget })) {
+                  return;
+                }
+                setJustAdded(true);
+                if (successTimer.current !== null) {
+                  window.clearTimeout(successTimer.current);
+                }
+                successTimer.current = window.setTimeout(
+                  () => setJustAdded(false),
+                  1100,
+                );
+              }}
+            />
+            {justAdded ? (
+              <span aria-hidden="true" className="product-card__added-check">
+                <svg fill="none" viewBox="0 0 16 16">
+                  <path d="m3 8 3.2 3.2L13 4.5" />
+                </svg>
+              </span>
+            ) : null}
+            <span aria-live="polite" className="sr-only">
+              {justAdded ? "Added to bag" : ""}
+            </span>
+          </div>
         </div>
       </div>
       {quickViewOpen ? (

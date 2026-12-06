@@ -6,6 +6,7 @@ Use this log for durable project choices. Add a dated entry when a decision is a
 
 | Date | Decision | Rationale |
 | --- | --- | --- |
+| 2026-12-06 | Use CSS/browser APIs for homepage motion and dynamically load React Three Fiber + Three.js only for the in-view decorative mala; retain static SVG fallback and disable the 3D motion for reduced-motion preferences. | Delivers the requested real 3D bead ring without replacing the existing React/Next.js UI or loading a WebGL scene when it is off-screen; timing and motion speeds remain centrally configurable. |
 | 2026-12-05 | Store optional product tags as normalized lowercase PostgreSQL text arrays; accept comma-separated admin input and use tags for search and product metadata. Standardize admin list controls on 10/25/50/100 rows with numbered pagination. | Arrays support exact keyword matching and efficient PostgreSQL GIN indexing; normalized/deduplicated tags avoid duplicate search terms. The shared pagination pattern makes long admin lists easier to scan consistently. |
 | 2026-12-05 | Show a dark-green category bar on non-home storefront pages, with responsive limits of two mobile, four tablet, and five desktop category links followed by an all-categories page. | Keeps the header compact on smaller screens while retaining a direct route to every active category. |
 | 2026-12-03 | Use the existing Next.js App Router project with React, TypeScript, Tailwind CSS, and pnpm as the starting point. | These are already present in the workspace; switching frameworks would add work without a stated need. |

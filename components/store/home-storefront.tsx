@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CategoryGrid } from "@/components/store/category-grid";
+import { BeadRing3D } from "@/components/store/bead-ring-3d";
+import { CountUpNumber } from "@/components/store/count-up-number";
+import { CustomCursor } from "@/components/store/custom-cursor";
 import { HeroCarousel } from "@/components/store/hero-carousel";
 import { ProductCarousel } from "@/components/store/product-carousel";
 import { ScrollReveal } from "@/components/store/scroll-reveal";
@@ -25,7 +28,14 @@ export function HomeStorefront({
       <ScrollReveal className="home-intro page-shell">
         <div className="home-intro__copy">
           <p className="section-kicker">A little space in a full day</p>
-          <h1>Find a rhythm that feels like yours.</h1>
+          <h1 aria-label="Find a rhythm that feels like yours.">
+            <span className="home-intro__line-mask">
+              <span>Find a rhythm</span>
+            </span>
+            <span className="home-intro__line-mask">
+              <span>that feels like yours.</span>
+            </span>
+          </h1>
           <p>
             Explore a considered collection of malas and everyday objects for
             moments of pause.
@@ -34,7 +44,7 @@ export function HomeStorefront({
             Explore the collection <span aria-hidden="true">↗</span>
           </Link>
         </div>
-        <BeadOrbitGraphic />
+        <BeadRing3D />
       </ScrollReveal>
 
       <ScrollReveal className="home-categories page-shell">
@@ -58,7 +68,7 @@ export function HomeStorefront({
 
       <ScrollReveal className="home-community page-shell">
         <section aria-labelledby="home-community-title" className="home-community__panel">
-          <BeadOrbitGraphic />
+          <BeadRing3D variant="gold" />
           <div className="home-community__content">
             <p className="section-kicker">A moment of your own</p>
             <h2 id="home-community-title">Make space for your own rhythm.</h2>
@@ -77,23 +87,24 @@ export function HomeStorefront({
         <section className="page-shell py-10 md:py-16">
           <div className="home-notes">
             <div>
-              <span className="home-notes__number">01</span>
+              <CountUpNumber value={1} />
               <p className="section-kicker">Take your time</p>
               <p>Browse a focused catalogue at your own pace.</p>
             </div>
             <div>
-              <span className="home-notes__number">02</span>
+              <CountUpNumber value={2} />
               <p className="section-kicker">Look closer</p>
               <p>Explore product imagery and details before choosing.</p>
             </div>
             <div>
-              <span className="home-notes__number">03</span>
+              <CountUpNumber value={3} />
               <p className="section-kicker">Keep it simple</p>
               <p>Save favourites or add an item to your bag when ready.</p>
             </div>
           </div>
         </section>
       </ScrollReveal>
+      <CustomCursor />
     </main>
   );
 }
@@ -101,38 +112,6 @@ export function HomeStorefront({
 async function HomepageImageCarousel() {
   const slides = await getPublicHomepageCarouselSlides();
   return <HeroCarousel slides={slides} />;
-}
-
-function BeadOrbitGraphic() {
-  return (
-    <div aria-hidden="true" className="home-orbit-art">
-      <svg fill="none" viewBox="0 0 280 280">
-        <circle className="home-orbit-art__guide" cx="140" cy="140" r="104" />
-        <g className="home-orbit-art__beads">
-          <circle cx="140" cy="30" r="10" />
-          <circle cx="181" cy="38" r="8" />
-          <circle cx="215" cy="65" r="9" />
-          <circle cx="239" cy="103" r="7" />
-          <circle cx="250" cy="145" r="10" />
-          <circle cx="235" cy="188" r="8" />
-          <circle cx="207" cy="220" r="9" />
-          <circle cx="170" cy="241" r="7" />
-          <circle cx="128" cy="249" r="10" />
-          <circle cx="88" cy="234" r="8" />
-          <circle cx="55" cy="206" r="9" />
-          <circle cx="37" cy="167" r="7" />
-          <circle cx="30" cy="126" r="10" />
-          <circle cx="45" cy="86" r="8" />
-          <circle cx="72" cy="54" r="9" />
-          <circle cx="105" cy="37" r="7" />
-        </g>
-        <circle className="home-orbit-art__center" cx="140" cy="140" r="3" />
-        <path className="home-orbit-art__tail" d="M140 245v16m0 0-13 13m13-13 13 13" />
-      </svg>
-      <span className="home-orbit-art__spark home-orbit-art__spark--one" />
-      <span className="home-orbit-art__spark home-orbit-art__spark--two" />
-    </div>
-  );
 }
 
 async function HomeProductCollections({

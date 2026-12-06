@@ -15,6 +15,7 @@ export function WishlistButton({
   const { products, status, toggleProduct } = useWishlist();
   const [pending, setPending] = useState(false);
   const [sprinkling, setSprinkling] = useState(false);
+  const [popping, setPopping] = useState(false);
   const sprinkleTimer = useRef<number | null>(null);
   const isSaved = products.some((item) => item.id === product.id);
 
@@ -30,16 +31,18 @@ export function WishlistButton({
   async function handleToggle() {
     if (pending) return;
     setPending(true);
+    setPopping(true);
     if (!isSaved) {
       setSprinkling(true);
-      if (sprinkleTimer.current !== null) {
-        window.clearTimeout(sprinkleTimer.current);
-      }
-      sprinkleTimer.current = window.setTimeout(() => {
-        setSprinkling(false);
-        sprinkleTimer.current = null;
-      }, 720);
     }
+    if (sprinkleTimer.current !== null) {
+      window.clearTimeout(sprinkleTimer.current);
+    }
+    sprinkleTimer.current = window.setTimeout(() => {
+      setPopping(false);
+      setSprinkling(false);
+      sprinkleTimer.current = null;
+    }, 720);
     try {
       await toggleProduct(product);
     } finally {
@@ -55,7 +58,7 @@ export function WishlistButton({
           : `Save ${product.name} to wishlist`
       }
       aria-pressed={isSaved}
-      className={`wishlist-button${isSaved ? " is-saved" : ""}${sprinkling ? " is-sprinkling" : ""} ${className}`}
+      className={`wishlist-button${isSaved ? " is-saved" : ""}${sprinkling ? " is-sprinkling" : ""}${popping ? " is-popping" : ""} ${className}`}
       data-tooltip={isSaved ? "Remove from wishlist" : "Add to wishlist"}
       disabled={pending || status === "loading"}
       onClick={handleToggle}

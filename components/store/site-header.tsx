@@ -15,6 +15,10 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
   const { itemCount, openDrawer } = useCart();
   const { products: wishlistProducts } = useWishlist();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const [headerScrolled, setHeaderScrolled] = useState(false);
+  const lastScrollY = useRef(0);
+  const scrollFrame = useRef<number | null>(null);
   const cartIconRef = useRef<HTMLSpanElement>(null);
   const previousItemCount = useRef(itemCount);
   const hasMounted = useRef(false);
@@ -22,6 +26,35 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
   const isAdmin = session?.user.role === "admin";
   const isHomePage = pathname === "/";
   const visibleCategories = categories.slice(0, 5);
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    const handleScroll = () => {
+      if (scrollFrame.current !== null) return;
+      scrollFrame.current = window.requestAnimationFrame(() => {
+        const currentY = Math.max(0, window.scrollY);
+        const distance = currentY - lastScrollY.current;
+        if (currentY < 32) {
+          setHeaderHidden(false);
+        } else if (distance > 10) {
+          setHeaderHidden(true);
+        } else if (distance < -8) {
+          setHeaderHidden(false);
+        }
+        setHeaderScrolled(currentY > 8);
+        lastScrollY.current = currentY;
+        scrollFrame.current = null;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (scrollFrame.current !== null) {
+        window.cancelAnimationFrame(scrollFrame.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!hasMounted.current) {
@@ -60,7 +93,11 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
           </Link>
         ) : null}
       </div>
-      <header className="site-header-glass sticky top-0 z-30 border-b border-store-line">
+      <header
+        className={`site-header-glass sticky top-0 z-30 border-b border-store-line${headerHidden ? " site-header-glass--hidden" : ""}`}
+        data-scrolled={headerScrolled || undefined}
+        onFocusCapture={() => setHeaderHidden(false)}
+      >
         <div className="page-shell flex min-h-[78px] items-center justify-between gap-3 sm:gap-6">
           <button
             type="button"

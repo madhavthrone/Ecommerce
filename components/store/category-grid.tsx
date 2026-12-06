@@ -21,6 +21,7 @@ export function CategoryGrid({ categories }: { categories: StoreCategory[] }) {
         <Link
           href={`/category/${category.slug}`}
           className="category-strip__card"
+          data-stagger-index={Math.min(index, 8)}
           key={category.slug}
         >
           <span className="category-strip__image">

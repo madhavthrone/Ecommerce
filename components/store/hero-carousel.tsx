@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { PointerEvent } from "react";
 import type { HomepageCarouselSlide } from "@/lib/homepage-content-schema";
+import { getMotionDuration, prefersReducedMotion } from "@/components/store/motion-config";
 
 export function HeroCarousel({
   slides,
@@ -32,9 +34,7 @@ export function HeroCarousel({
       const nextIndex = (index + slides.length) % slides.length;
       track.scrollTo({
         left: nextIndex * track.clientWidth,
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
       });
       setActiveIndex(nextIndex);
     },
@@ -80,7 +80,7 @@ export function HeroCarousel({
       if (document.hidden || !track?.clientWidth) return;
       const currentIndex = Math.round(track.scrollLeft / track.clientWidth);
       showSlide(currentIndex + 1);
-    }, 5000);
+    }, getMotionDuration("--motion-carousel-cycle", 5000));
     return () => window.clearInterval(timer);
   }, [isPlaying, showSlide, slides.length]);
 
@@ -89,6 +89,20 @@ export function HeroCarousel({
   function moveManually(index: number) {
     setIsPlaying(false);
     showSlide(index);
+  }
+
+  function moveParallax(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse" || prefersReducedMotion()) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 8;
+    const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 6;
+    event.currentTarget.style.setProperty("--hero-parallax-x", `${-x}px`);
+    event.currentTarget.style.setProperty("--hero-parallax-y", `${-y}px`);
+  }
+
+  function resetParallax(event: PointerEvent<HTMLDivElement>) {
+    event.currentTarget.style.removeProperty("--hero-parallax-x");
+    event.currentTarget.style.removeProperty("--hero-parallax-y");
   }
 
   return (
@@ -105,6 +119,8 @@ export function HeroCarousel({
         aria-live={isPlaying ? "off" : "polite"}
         aria-roledescription="carousel"
         className="home-banner-carousel__track"
+        onPointerLeave={resetParallax}
+        onPointerMove={moveParallax}
         onPointerDown={() => setIsPlaying(false)}
         onScroll={updateActiveIndex}
         onKeyDown={(event) => {
@@ -124,20 +140,28 @@ export function HeroCarousel({
           <div
             aria-label={`${index + 1} of ${slides.length}`}
             aria-roledescription="slide"
-            className="home-banner-carousel__slide"
+            className={`home-banner-carousel__slide${index === activeIndex ? " is-active" : ""}`}
             key={slide.id}
             role="group"
           >
-            <Image
-              alt={slide.altText}
-              className="home-banner-carousel__image"
-              fill
-              priority={index === 0}
-              sizes="(max-width: 899px) 100vw, 1440px"
-              src={slide.imageUrl}
-            />
+            <div className="home-banner-carousel__image-parallax">
+              <Image
+                alt={slide.altText}
+                className="home-banner-carousel__image"
+                fill
+                priority={index === 0}
+                sizes="(max-width: 899px) 100vw, 1440px"
+                src={slide.imageUrl}
+              />
+            </div>
           </div>
         ))}
+        <div
+          aria-hidden="true"
+          className={`home-banner-carousel__progress${isPlaying ? " is-playing" : ""}`}
+        >
+          <span key={activeIndex} />
+        </div>
       </div>
       {slides.length > 1 ? (
         <div

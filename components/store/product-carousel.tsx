@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProductCard } from "@/components/store/product-card";
 import type { StoreProduct } from "@/lib/store-data";
+import { useInertialDrag } from "@/components/store/use-inertial-drag";
 
 export function ProductCarousel({
   label,
@@ -14,6 +15,7 @@ export function ProductCarousel({
   const trackRef = useRef<HTMLDivElement>(null);
   const [canScrollBack, setCanScrollBack] = useState(false);
   const [canScrollForward, setCanScrollForward] = useState(products.length > 1);
+  const dragHandlers = useInertialDrag();
 
   const updateControls = useCallback(() => {
     const track = trackRef.current;
@@ -51,13 +53,18 @@ export function ProductCarousel({
       <div
         aria-label={label}
         className="product-carousel__track"
+        {...dragHandlers}
         onScroll={updateControls}
         ref={trackRef}
         role="region"
         tabIndex={0}
       >
-        {products.map((product) => (
-          <div className="product-carousel__item" key={product.id}>
+        {products.map((product, index) => (
+          <div
+            className="product-carousel__item"
+            data-stagger-index={Math.min(index, 8)}
+            key={product.id}
+          >
             <ProductCard product={product} />
           </div>
         ))}

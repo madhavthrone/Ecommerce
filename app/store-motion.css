@@ -1,0 +1,54 @@
+:root {
+  --motion-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-duration-fast: 180ms;
+  --motion-duration-card: 420ms;
+  --motion-duration-reveal: 560ms;
+  --motion-duration-hero: 780ms;
+  --motion-duration-hero-drift: 16000ms;
+  --motion-duration-bead-orbit: 34000ms;
+  --motion-duration-bead-tail: 4800ms;
+  --motion-duration-orbit-spark: 3800ms;
+  --motion-duration-cta-halo: 18000ms;
+  --motion-duration-cart-bump: 560ms;
+  --motion-duration-wishlist-sprinkle: 620ms;
+  --motion-duration-header: 360ms;
+  --motion-duration-cursor: 180ms;
+  --motion-duration-heart-pop: 360ms;
+  --motion-counter-duration: 760ms;
+  --motion-carousel-cycle: 5000ms;
+  --motion-carousel-inertia: 220ms;
+  --motion-stagger-0: 0ms;
+  --motion-stagger-1: 55ms;
+  --motion-stagger-2: 110ms;
+  --motion-stagger-3: 165ms;
+  --motion-stagger-4: 220ms;
+  --motion-stagger-5: 275ms;
+  --motion-stagger-6: 330ms;
+  --motion-stagger-7: 385ms;
+  --motion-stagger-8: 440ms;
+  --motion-cta-scroll-distance: 24vh;
+  --motion-bead-rotation-speed: 0.035;
+  --motion-bead-scroll-spin: 0.22;
+  --motion-bead-pointer-tilt: 0.18;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-fast: 1ms;
+    --motion-duration-card: 1ms;
+    --motion-duration-reveal: 1ms;
+    --motion-duration-hero: 1ms;
+    --motion-duration-hero-drift: 1ms;
+    --motion-duration-bead-orbit: 1ms;
+    --motion-duration-bead-tail: 1ms;
+    --motion-duration-orbit-spark: 1ms;
+    --motion-duration-cta-halo: 1ms;
+    --motion-duration-cart-bump: 1ms;
+    --motion-duration-wishlist-sprinkle: 1ms;
+    --motion-duration-header: 1ms;
+    --motion-duration-cursor: 1ms;
+    --motion-duration-heart-pop: 1ms;
+    --motion-counter-duration: 1ms;
+  }
+}
