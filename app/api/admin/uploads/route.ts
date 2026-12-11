@@ -4,6 +4,14 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { requireAdmin, requireSameOrigin } from "@/lib/admin-api";
 import { recordAdminAudit } from "@/lib/audit-log";
+import {
+  hasCloudinaryConfiguration,
+  uploadCloudinaryImage,
+} from "@/lib/cloudinary-storage";
+import {
+  hasNeonStorageConfiguration,
+  putUpload,
+} from "@/lib/neon-storage";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const minImageBytes = 64;
@@ -60,13 +68,6 @@ export async function POST(request: Request) {
     return rateLimitResponse(
       rate.retryAfterSeconds,
       "Upload limit reached. Try again in a minute.",
-    );
-  }
-
-  if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      { message: "Local image uploads are disabled in production." },
-      { status: 503 },
     );
   }
 
@@ -133,9 +134,45 @@ export async function POST(request: Request) {
   }
 
   const fileName = `${randomUUID()}.${format.extension}`;
-  const uploadDirectory = path.join(process.cwd(), "public", "uploads");
-  await mkdir(uploadDirectory, { recursive: true });
-  await writeFile(path.join(uploadDirectory, fileName), bytes, { flag: "wx" });
+  let url: string;
+  if (hasCloudinaryConfiguration()) {
+    try {
+      const uploaded = await uploadCloudinaryImage({
+        bytes,
+        fileName,
+        contentType: format.mime,
+      });
+      url = uploaded.url;
+    } catch {
+      return NextResponse.json(
+        { message: "Image storage is unavailable. Try again shortly." },
+        { status: 503 },
+      );
+    }
+  } else if (hasNeonStorageConfiguration()) {
+    try {
+      url = await putUpload({
+        key: fileName,
+        body: bytes,
+        contentType: format.mime,
+      });
+    } catch {
+      return NextResponse.json(
+        { message: "Image storage is unavailable. Try again shortly." },
+        { status: 503 },
+      );
+    }
+  } else if (process.env.NODE_ENV !== "production") {
+    const uploadDirectory = path.join(process.cwd(), "public", "uploads");
+    await mkdir(uploadDirectory, { recursive: true });
+    await writeFile(path.join(uploadDirectory, fileName), bytes, { flag: "wx" });
+    url = `/uploads/${fileName}`;
+  } else {
+    return NextResponse.json(
+      { message: "Cloudinary or local image storage is not configured." },
+      { status: 503 },
+    );
+  }
 
   recordAdminAudit({
     adminUserId: admin.userId,
@@ -146,7 +183,7 @@ export async function POST(request: Request) {
   });
 
   return NextResponse.json(
-    { url: `/uploads/${fileName}`, mimeType: format.mime },
+    { url, mimeType: format.mime },
     { status: 201 },
   );
 }

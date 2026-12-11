@@ -8,14 +8,12 @@ const contentSecurityPolicy = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://res.cloudinary.com",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval' https://mcp.figma.com"} https://checkout.razorpay.com`,
-    `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"} https://checkout.razorpay.com`,
   "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
   `connect-src 'self'${isProduction ? "" : " https://mcp.figma.com"} https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com`,
-    "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com",
 ].join("; ");
 
 const securityHeaders = [

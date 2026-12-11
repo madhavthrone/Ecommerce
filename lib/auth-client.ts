@@ -1,12 +1,5 @@
 "use client";
 
-import { createAuthClient } from "better-auth/react";
-import {
-  emailOTPClient,
-  inferAdditionalFields,
-} from "better-auth/client/plugins";
-import type { auth } from "@/lib/auth";
+import { createAuthClient } from "@neon/auth/next";
 
-export const authClient = createAuthClient({
-  plugins: [inferAdditionalFields<typeof auth>(), emailOTPClient()],
-});
+export const authClient = createAuthClient();

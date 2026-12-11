@@ -26,11 +26,7 @@ export function ProfileDetails({ user }: { user: ProfileUser }) {
     setMessage("");
 
     try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setMessage(result.error.message ?? "Unable to sign out.");
-        return;
-      }
+      await authClient.signOut();
       broadcastSessionEvent("sign-out");
       router.push("/");
       router.refresh();
@@ -49,11 +45,14 @@ export function ProfileDetails({ user }: { user: ProfileUser }) {
     setMessage("");
 
     try {
-      const revokeResponse = await fetchWithTimeout("/api/auth/revoke-sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
+      const revokeResponse = await fetchWithTimeout(
+        "/api/auth/revoke-sessions",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        },
+      );
       if (!revokeResponse.ok) {
         throw new Error("Could not sign out all devices.");
       }
@@ -89,7 +88,9 @@ export function ProfileDetails({ user }: { user: ProfileUser }) {
       const result: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         const errorMessage =
-          typeof result === "object" && result !== null && "message" in result &&
+          typeof result === "object" &&
+          result !== null &&
+          "message" in result &&
           typeof result.message === "string"
             ? result.message
             : "Could not send a deletion code.";
@@ -97,14 +98,18 @@ export function ProfileDetails({ user }: { user: ProfileUser }) {
       }
       setDeleteCodeSent(true);
       setMessage(
-        typeof result === "object" && result !== null && "message" in result &&
-        typeof result.message === "string"
+        typeof result === "object" &&
+          result !== null &&
+          "message" in result &&
+          typeof result.message === "string"
           ? result.message
           : "A one-time code was sent to your account email.",
       );
     } catch (reason) {
       setMessage(
-        reason instanceof Error ? reason.message : "Could not send a deletion code.",
+        reason instanceof Error
+          ? reason.message
+          : "Could not send a deletion code.",
       );
     } finally {
       actionRef.current = false;
@@ -117,7 +122,8 @@ export function ProfileDetails({ user }: { user: ProfileUser }) {
       actionRef.current ||
       deleteConfirmation !== "DELETE" ||
       !/^\d{6}$/.test(deleteOtp)
-    ) return;
+    )
+      return;
     actionRef.current = true;
     setIsPending(true);
     setMessage("");
@@ -236,20 +242,24 @@ export function ProfileDetails({ user }: { user: ProfileUser }) {
           </button>
         )}
       </div>
-      <section aria-labelledby="delete-account-heading" className="account-danger-zone">
+      <section
+        aria-labelledby="delete-account-heading"
+        className="account-danger-zone"
+      >
         <h3 id="delete-account-heading">Delete account</h3>
         <p>
-          This signs you out and removes your profile, saved addresses, wishlist,
-          and sign-in credentials. Order records are retained with personal
-          details anonymized; you will no longer be able to access them from
-          this account.
+          This signs you out and removes your profile, saved addresses,
+          wishlist, and sign-in credentials. Order records are retained with
+          personal details anonymized; you will no longer be able to access them
+          from this account.
         </p>
         {confirmDelete ? (
           <div className="account-delete-confirm">
             {!deleteCodeSent ? (
               <div className="grid gap-3">
                 <p className="text-sm text-store-muted">
-                  We will email a one-time code to {user.email}. The code expires in five minutes.
+                  We will email a one-time code to {user.email}. The code
+                  expires in five minutes.
                 </p>
                 <button
                   className="account-primary-link"
@@ -270,7 +280,13 @@ export function ProfileDetails({ user }: { user: ProfileUser }) {
                     id="delete-account-otp"
                     inputMode="numeric"
                     maxLength={6}
-                    onChange={(event) => setDeleteOtp(event.currentTarget.value.replace(/\D/g, "").slice(0, 6))}
+                    onChange={(event) =>
+                      setDeleteOtp(
+                        event.currentTarget.value
+                          .replace(/\D/g, "")
+                          .slice(0, 6),
+                      )
+                    }
                     pattern="[0-9]{6}"
                     value={deleteOtp}
                   />
@@ -283,28 +299,39 @@ export function ProfileDetails({ user }: { user: ProfileUser }) {
                 >
                   Resend code
                 </button>
-                <label className="account-field" htmlFor="delete-account-confirmation">
+                <label
+                  className="account-field"
+                  htmlFor="delete-account-confirmation"
+                >
                   <span>Type DELETE to confirm</span>
                   <input
                     autoComplete="off"
                     className="account-input"
                     id="delete-account-confirmation"
                     maxLength={6}
-                    onChange={(event) => setDeleteConfirmation(event.currentTarget.value)}
+                    onChange={(event) =>
+                      setDeleteConfirmation(event.currentTarget.value)
+                    }
                     value={deleteConfirmation}
                   />
                 </label>
               </div>
             )}
             <div className="profile-actions">
-              {deleteCodeSent ? <button
-                className="account-delete-button"
-                disabled={isPending || deleteConfirmation !== "DELETE" || !/^\d{6}$/.test(deleteOtp)}
-                onClick={() => void handleDeleteAccount()}
-                type="button"
-              >
-                {isPending ? "Deleting…" : "Permanently delete account"}
-              </button> : null}
+              {deleteCodeSent ? (
+                <button
+                  className="account-delete-button"
+                  disabled={
+                    isPending ||
+                    deleteConfirmation !== "DELETE" ||
+                    !/^\d{6}$/.test(deleteOtp)
+                  }
+                  onClick={() => void handleDeleteAccount()}
+                  type="button"
+                >
+                  {isPending ? "Deleting…" : "Permanently delete account"}
+                </button>
+              ) : null}
               <button
                 className="account-secondary-link"
                 disabled={isPending}

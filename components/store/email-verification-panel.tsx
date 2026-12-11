@@ -37,15 +37,10 @@ export function EmailVerificationPanel({
     setError("");
 
     try {
-      const result = await authClient.emailOtp.sendVerificationOtp({
+      await authClient.emailOtp.sendVerificationOtp({
         email,
         type: "email-verification",
       });
-      if (result.error) {
-        throw new Error(
-          result.error.message ?? "Could not send a verification code.",
-        );
-      }
 
       setCodeSent(true);
       setCodeDigits(Array.from({ length: 6 }, () => ""));
@@ -72,12 +67,10 @@ export function EmailVerificationPanel({
     setError("");
 
     try {
-      const result = await authClient.emailOtp.verifyEmail({ email, otp: code });
-      if (result.error) {
-        throw new Error(
-          result.error.message ?? "That code could not be verified.",
-        );
-      }
+      const result = await authClient.emailOtp.verifyEmail({
+        email,
+        otp: code,
+      });
       if (!result.data?.status) {
         throw new Error("That code could not be verified.");
       }
@@ -121,7 +114,9 @@ export function EmailVerificationPanel({
             >
               {codeDigits.map((digit, index) => {
                 const disabled =
-                  isSending || isVerifying || (index > 0 && !codeDigits[index - 1]);
+                  isSending ||
+                  isVerifying ||
+                  (index > 0 && !codeDigits[index - 1]);
                 return (
                   <input
                     aria-label={`Verification code digit ${index + 1} of 6`}

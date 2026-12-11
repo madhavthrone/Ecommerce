@@ -1,6 +1,15 @@
+onlyBuiltDependencies:
+  - "@astryxdesign/core"
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
 allowBuilds:
-  '@prisma/client': true
-  '@prisma/engines': true
+  "@astryxdesign/core": true
+  "@prisma/client": true
+  "@prisma/engines": true
   prisma: true
   sharp: false
   unrs-resolver: false

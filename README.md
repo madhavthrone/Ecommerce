@@ -4,7 +4,7 @@ An original, mobile-first e-commerce storefront inspired by the category-led sho
 
 ## Current project
 
-The Next.js App Router application includes a responsive storefront, PostgreSQL/Prisma-backed catalogue and orders, Better Auth accounts, and a small server-authorized admin area. The store's intended product focus is japa malas, but all currently active sample categories and products are temporarily shown while the demo catalogue is being cleaned up. Demo products are documented as sample data but do not show a `TEST` badge on product cards; no catalogue records were deleted for this temporary display.
+The Next.js App Router application includes a responsive storefront, PostgreSQL/Prisma-backed catalogue and orders, Neon Managed Better Auth accounts, and a small server-authorized admin area. The store's intended product focus is japa malas, but all currently active sample categories and products are temporarily shown while the demo catalogue is being cleaned up. Demo products are documented as sample data but do not show a `TEST` badge on product cards; no catalogue records were deleted for this temporary display.
 
 Onsite product reviews require a verified account with a paid, fulfilled order containing the product. Reviews remain private until approved by an administrator. The local review migration is applied. Social footer links are `#` placeholders until official URLs are provided; no unapproved business claims or story/photo content are published.
 

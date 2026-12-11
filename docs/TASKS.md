@@ -8,8 +8,9 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
 - **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are documented as sample data but do not show a `TEST` badge on product cards; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
-- **Blocking business decisions:** Verified product details/prices/imagery, official brand identity (Morrow is temporary), social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and hosted database/deployment provider.
+- **Blocking business decisions:** Verified product details/prices/imagery, official brand identity (Morrow is temporary), social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and application hosting provider. Neon is selected for the database and object storage.
 - **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until an email provider and consent/retention policy are selected.
+- **Cloudinary image storage:** Admin uploads support signed Cloudinary delivery with `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, or `CLOUDINARY_URL`. Cloudinary URLs are validated in catalogue/admin flows, the CSP allows `res.cloudinary.com`, and production builds pass. Live upload verification is pending credentials.
 
 ## Phase 0 — Project understanding and docs
 
@@ -78,7 +79,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add wishlist sprinkle and cart/quantity micro-interactions.
 - [x] Position the shopping-bag item count at the top-right of its icon.
 - [x] Polish the admin orders page with order metrics, status filters, search, compact status indicators, expandable customer/item/total details, and explicit confirmation before cancelling unpaid orders.
-- [x] Add responsive profile, sign-in, and sign-up screens; connect email/password forms to Better Auth.
+- [x] Add responsive profile, sign-in, and sign-up screens; connect email/password forms to Neon Managed Better Auth.
 - [x] Use mobile-first base layouts and larger-screen breakpoints for the pages implemented.
 - [x] Browser-check the compact layout at 619 CSS px across home, category, product, search, and cart routes; verify navigation and no horizontal overflow.
 - [x] Browser-check the hero carousel at 484px and 819px CSS widths: one slide fills the scroller, next advances one full slide, and profile/auth routes render without horizontal overflow.
@@ -105,7 +106,11 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 ## Phase 3 — Data and backend
 
-- [x] Approve the local backend foundation: Next.js Route Handlers, PostgreSQL + Prisma, Better Auth, and Zod. Hosting/database provider remains unselected.
+- [x] Approve the local backend foundation: Next.js Route Handlers, PostgreSQL + Prisma, Better Auth, and Zod. Neon is selected for the database; application hosting remains unselected.
+- [x] Link the specified Neon production branch and provision PostgreSQL plus a private `uploads` Object Storage bucket; pull Neon environment variables into ignored `.env.local`.
+- [x] Wire Prisma to Neon pooled runtime and direct migration URLs, and route authenticated uploads through private S3-compatible storage with catalogue-gated image delivery.
+- [ ] Apply the checked-in Prisma migrations to Neon and verify the production database through `/api/health`; the current execution environment cannot reach the branch on TCP 5432.
+- [ ] Exercise the authenticated admin upload API and its image proxy against Neon after PostgreSQL connectivity is available.
 - [x] Define auth, category, product, and product-image persistence schema and generate the initial migration.
 - [x] Configure a local PostgreSQL database and apply the initial migration.
 - [x] Add public category/product read APIs with active-state filtering, search, and pagination.
@@ -129,8 +134,10 @@ This is the working checklist. Keep it synchronized with the implementation and 
 ## Phase 4 — Authentication and admin
 
 - [x] Confirm account policy: guests may browse; an account is required to purchase.
-- [x] Select email/password authentication with Better Auth for the initial local foundation.
-- [x] Add six-digit OTP verification using Resend when fully configured, with ignored `.local-mail/` capture as a development fallback; never log OTP values.
+- [x] Select email/password authentication with Neon Managed Better Auth.
+- [x] Enable Neon Auth on the production branch and add the Next.js SDK/proxy with server-only session cookies.
+- [x] Map verified Neon identities to existing Prisma accounts by email; preserve app roles and records, and default new accounts to customer.
+- [x] Add managed six-digit OTP verification; never log OTP values.
 - [x] Enter verification codes in six sequential digit fields with auto-advance, paste, and keyboard navigation.
 - [x] Let customers create/sign in to unverified accounts, use a dedicated `/verify-email` page immediately or later from their profile/checkout, and enforce verified email at checkout and customer order APIs.
 - [x] Add a protected, searchable customer list with verification-code resend, account disable/restore, and hard-delete confirmation.
@@ -138,7 +145,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Browser-verify admin customer actions, disabled sign-in rejection, verification delivery/local capture, and both account-deletion branches with test accounts.
 - [ ] Configure Resend with an approved verified sender address and production secrets; configure password recovery before production account use.
 - [ ] Select a notification policy before promising back-in-stock notifications.
-- [x] Add persistent user/profile data and server-side sign-in/sign-out flows; passwords are handled by Better Auth and public signup cannot set roles.
+- [x] Add persistent user/profile data and server-side sign-in/sign-out flows; passwords are handled by Neon Managed Auth and public signup cannot set roles.
 - [x] Enforce admin authorization server-side on the protected admin page and all admin APIs.
 - [x] Select restricted operator-run promotion of an already verified account as the initial admin bootstrap; later invitations remain future work.
 - [x] Validate the admin promotion command against a local PostgreSQL database.
@@ -213,7 +220,7 @@ Do not enable paid/live services or publish policy claims without explicit appro
 - [ ] Test offline/network timeout and retry behavior for checkout and uploads; ensure retries cannot duplicate orders or payments.
 - [ ] Test local storage unavailable/quota/corrupt-data behavior, cart expiry/stale products, cross-tab updates, and user-state cleanup on logout.
 - [ ] Verify stale search request cancellation, filter combinations, URL restoration, empty/error/retry states, and no duplicate infinite-scroll products.
-- [ ] Add upload progress/retry; decide persistent image storage, compression, unused-file cleanup, and broken-image fallbacks.
+- [ ] Add upload progress/retry, image compression, orphaned-upload cleanup, and broken-image fallbacks.
 - [ ] Validate file byte signatures and server-side size/count limits for every upload path.
 
 ### P2 — Admin and customer experience
@@ -244,7 +251,7 @@ The following items from the production-readiness audit remain deferred until bu
 - **API, scaling & monitoring:** Replace in-memory single-instance rate limiter (`lib/rate-limit.ts`) with Redis/distributed rate limiting; add centralized error tracking, backend exception monitoring, API latency monitoring, failed payment/upload alerts, and automated load testing.
 - **Auth & account lifecycle:** Configure production email delivery for verification and password-reset flows; evaluate phone/OTP login if required; verify cross-tab session revocation and multi-tab logout in browser E2E.
 - **Payments, checkout & fulfilment:** Verify COD order creation/cancellation/cash-collection transitions and Razorpay sandbox checkout, failures, timeouts, and webhook reconciliation end-to-end; add coupon/discount engines if approved, tax/GST rules, delivery region checks, estimated delivery dates, order confirmation emails, and carrier tracking.
-- **Images & storage:** Replace local `public/uploads/` storage with managed object storage/CDN, image compression/optimization pipeline, and orphaned-upload cleanup job.
+- **Images & storage:** Add upload progress/retry, image compression/optimization, orphaned-upload cleanup, and a CDN if traffic justifies it.
 - **Admin & auditing:** Persist admin audit logs (currently structured server logs in `lib/audit-log.ts`) and inventory transaction history in PostgreSQL; add bulk CSV import with validation if required; add full admin order search/filtering and signed-in E2E browser verification.
 - **Storefront & compliance:** Add privacy, terms, shipping, cancellation, and return/refund policy pages plus cookie consent if required; decide whether variants are needed; complete 320px/774px/desktop responsive and keyboard/screen-reader accessibility audit; add maintenance mode and integration/E2E checkout test suite.
 

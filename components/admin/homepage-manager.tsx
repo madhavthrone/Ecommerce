@@ -192,6 +192,7 @@ export function HomepageManager({
                     fill
                     sizes="(max-width: 700px) 100vw, 320px"
                     src={slide.imageUrl}
+                    unoptimized
                   />
                 </div>
                 <div className="homepage-slide__fields">

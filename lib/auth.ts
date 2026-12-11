@@ -1,103 +1,90 @@
-import { betterAuth } from "better-auth";
-import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError } from "better-auth/api";
-import { emailOTP } from "better-auth/plugins/email-otp";
-import { z } from "zod";
-import { getAuthEnvironment } from "@/lib/auth-env";
+import "server-only";
+
+import { getNeonAuth } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
-import { deliverVerificationOtp } from "@/lib/email-delivery";
 
-const registrationSchema = z.object({
-  name: z.string().trim().min(1).max(80),
-  email: z.email(),
-});
+async function getApplicationSession() {
+  const { data: session } = await getNeonAuth().getSession();
+  if (!session?.user) return null;
 
-const environment = getAuthEnvironment();
+  const managedUser = session.user;
+  const email = managedUser.email.trim().toLowerCase();
+  let appUser = await prisma.user.findUnique({
+    where: { id: managedUser.id },
+  });
 
-export const auth = betterAuth({
-  appName: "Morrow",
-  baseURL: environment.BETTER_AUTH_URL,
-  secret: environment.BETTER_AUTH_SECRET,
-  database: prismaAdapter(prisma, { provider: "postgresql" }),
-  session: {
-    expiresIn: 60 * 60 * 24 * 7,
-    updateAge: 60 * 60 * 24,
-  },
-  emailAndPassword: {
-    enabled: true,
-    minPasswordLength: 8,
-    maxPasswordLength: 128,
-    requireEmailVerification: false,
-  },
-  emailVerification: {
-    sendOnSignUp: false,
-    autoSignInAfterVerification: true,
-  },
-  plugins: [
-    emailOTP({
-      sendVerificationOTP: async ({ email, otp }) =>
-        deliverVerificationOtp(email, otp),
-      otpLength: 6,
-      expiresIn: 300,
-      storeOTP: "hashed",
-      overrideDefaultEmailVerification: true,
-    }),
-  ],
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: false,
-        defaultValue: "customer",
-        input: false,
-      },
-    },
-  },
-  databaseHooks: {
+  if (appUser && appUser.email.toLowerCase() !== email) appUser = null;
+
+  if (!appUser) {
+    const matchingEmail = await prisma.user.findUnique({ where: { email } });
+    if (matchingEmail) {
+      if (!managedUser.emailVerified) return null;
+      appUser = matchingEmail;
+    } else {
+      try {
+        appUser = await prisma.user.create({
+          data: {
+            id: managedUser.id,
+            name: managedUser.name,
+            email,
+            emailVerified: managedUser.emailVerified,
+            image: managedUser.image ?? null,
+            role: "customer",
+          },
+        });
+      } catch {
+        const concurrentUser = await prisma.user.findUnique({ where: { email } });
+        if (!managedUser.emailVerified || !concurrentUser) throw new Error("Could not map the authenticated account.");
+        appUser = concurrentUser;
+      }
+    }
+  }
+
+  if (!appUser || appUser.isDisabled || appUser.isDeleted) return null;
+
+  if (appUser.emailVerified !== managedUser.emailVerified) {
+    appUser = await prisma.user.update({
+      where: { id: appUser.id },
+      data: { emailVerified: managedUser.emailVerified },
+    });
+  }
+
+  return {
+    ...session,
     user: {
-      create: {
-        before: async (user) => {
-          const result = registrationSchema.safeParse({
-            name: user.name,
-            email: user.email,
-          });
-
-          if (!result.success) {
-            throw new APIError("BAD_REQUEST", {
-              message: "Enter a valid name and email address.",
-            });
-          }
-
-          return {
-            data: {
-              ...user,
-              name: result.data.name,
-              email: result.data.email.trim().toLowerCase(),
-              role: "customer",
-            },
-          };
-        },
-      },
+      ...managedUser,
+      id: appUser.id,
+      name: appUser.name,
+      email: appUser.email,
+      emailVerified: managedUser.emailVerified,
+      role: appUser.role,
+      createdAt: appUser.createdAt,
     },
-    session: {
-      create: {
-        before: async (session) => {
-          const users = await prisma.$queryRaw<
-            Array<{ isDisabled: boolean; isDeleted: boolean }>
-          >`
-            SELECT "isDisabled", "isDeleted"
-            FROM "user"
-            WHERE "id" = ${session.userId}
-            LIMIT 1
-          `;
-          const user = users[0];
-          if (!user || user.isDisabled || user.isDeleted) {
-            throw new APIError("FORBIDDEN", {
-              message: "This account is unavailable. Contact the store administrator.",
-            });
-          }
-        },
-      },
+  };
+}
+
+export const auth = {
+  api: {
+    getSession: async (options: { headers: Headers }) => {
+      void options;
+      return getApplicationSession();
+    },
+    sendVerificationOTP: async ({
+      body,
+    }: {
+      body: { email: string; type: "email-verification" };
+      headers: Headers;
+    }) => {
+      const managedAuth = getNeonAuth() as unknown as {
+        emailOtp: {
+          sendVerificationOtp(input: {
+            email: string;
+            type: "email-verification";
+          }): Promise<{ error?: unknown }>;
+        };
+      };
+      const result: { error?: unknown } = await managedAuth.emailOtp.sendVerificationOtp(body);
+      return { success: typeof result.error === "undefined" };
     },
   },
-});
+};

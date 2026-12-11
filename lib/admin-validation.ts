@@ -9,6 +9,21 @@ const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 const productSkuPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\(\d+\))?$/;
+const localUploadedImagePattern = /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
+const neonUploadedImagePattern = /^\/api\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
+const cloudinaryUploadedImagePattern = /^https:\/\/res\.cloudinary\.com\/[^/?#]+\/image\/upload\/(?:[^/?#]+\/)*[^/?#]+$/;
+
+function isUploadedImageUrl(value: string) {
+  return (
+    localUploadedImagePattern.test(value) ||
+    neonUploadedImagePattern.test(value) ||
+    cloudinaryUploadedImagePattern.test(value)
+  );
+}
+
+const uploadedImageUrlSchema = z.string().refine(isUploadedImageUrl, {
+  message: "Upload a valid category image.",
+});
 
 export const categoryInputSchema = z.object({
   name: z
@@ -21,12 +36,7 @@ export const categoryInputSchema = z.object({
     .trim()
     .max(1000, "Description must be 1,000 characters or fewer.")
     .default(""),
-  imageUrl: z
-    .string()
-    .regex(
-      /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/,
-      "Upload a valid category image.",
-    ),
+  imageUrl: uploadedImageUrlSchema,
 });
 
 export const categoryUpdateSchema = z
@@ -42,13 +52,7 @@ export const categoryUpdateSchema = z
       .trim()
       .max(1000, "Description must be 1,000 characters or fewer.")
       .optional(),
-    imageUrl: z
-      .string()
-      .regex(
-        /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/,
-        "Upload a valid category image.",
-      )
-      .optional(),
+    imageUrl: uploadedImageUrlSchema.optional(),
     isActive: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
@@ -56,7 +60,7 @@ export const categoryUpdateSchema = z
   });
 
 const uploadedProductImagePathPattern =
-  /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
+  /^(?:\/(?:uploads|api\/uploads)\/[a-f0-9-]+\.(?:jpg|png|webp)|https:\/\/res\.cloudinary\.com\/[^/?#]+\/image\/upload\/(?:[^/?#]+\/)*[^/?#]+)$/;
 
 const productImageSchema = z.object({
   url: z

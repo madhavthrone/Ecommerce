@@ -23,9 +23,17 @@ export function AdminDashboard({
 }) {
   const metrics = [
     { label: "Categories", value: categoryCount, href: "/admin/categories" },
-    { label: "Published products", value: activeProducts, href: "/admin/products" },
+    {
+      label: "Published products",
+      value: activeProducts,
+      href: "/admin/products",
+    },
     { label: "Draft products", value: draftProducts, href: "/admin/products" },
-    { label: "Low stock (5 or fewer)", value: lowStockProducts, href: "/admin/products" },
+    {
+      label: "Low stock (5 or fewer)",
+      value: lowStockProducts,
+      href: "/admin/products",
+    },
   ];
 
   return (
@@ -91,8 +99,9 @@ export function AdminDashboard({
       </section>
 
       <p className="admin-local-note">
-        Local image uploads are saved in <code>public/uploads</code> and are
-        disabled in production until persistent image storage is configured.
+        Cloudinary-backed uploads are used when Cloudinary credentials are set.
+        Local development can save uploads in the app, and only administrators
+        can upload images.
       </p>
     </div>
   );

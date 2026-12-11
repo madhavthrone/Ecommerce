@@ -106,7 +106,9 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     if (submittingRef.current || submitted) return;
 
     const formData = new FormData(event.currentTarget);
-    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const email = String(formData.get("email") ?? "")
+      .trim()
+      .toLowerCase();
     const password = String(formData.get("password") ?? "");
     const nextFieldErrors: Record<string, string> = {};
 
@@ -143,27 +145,14 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     setMessage("");
 
     try {
-      const result =
-        mode === "sign-up"
-          ? await authClient.signUp.email({
-              name: String(formData.get("name")).trim(),
-              email,
-              password,
-            })
-          : await authClient.signIn.email({ email, password });
-
-      if (result.error) {
-        if (
-          mode === "sign-in" &&
-          result.error.code === "EMAIL_NOT_VERIFIED"
-        ) {
-          setMessage(
-            "Sign in is temporarily unavailable for this account. Try again, or contact support.",
-          );
-          return;
-        }
-        setMessage(result.error.message ?? "Unable to complete your request.");
-        return;
+      if (mode === "sign-up") {
+        await authClient.signUp.email({
+          name: String(formData.get("name")).trim(),
+          email,
+          password,
+        });
+      } else {
+        await authClient.signIn.email({ email, password });
       }
 
       if (mode === "sign-up") {
@@ -175,16 +164,20 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       }
 
       broadcastSessionEvent("sign-in");
-      const requestedPath = new URLSearchParams(window.location.search).get("next");
+      const requestedPath = new URLSearchParams(window.location.search).get(
+        "next",
+      );
       const safePath =
         requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
           ? requestedPath
           : "/profile";
       router.push(safePath);
       router.refresh();
-    } catch {
+    } catch (reason) {
       setMessage(
-        "We could not connect to account services. Check the local backend setup and try again.",
+        reason instanceof Error
+          ? reason.message
+          : "We could not connect to account services. Try again.",
       );
     } finally {
       submittingRef.current = false;
@@ -223,10 +216,16 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             {content.fields.map((field) => {
               const fieldError = fieldErrors[field.id];
               return (
-                <label className="account-field" htmlFor={field.id} key={field.id}>
+                <label
+                  className="account-field"
+                  htmlFor={field.id}
+                  key={field.id}
+                >
                   <span>{field.label}</span>
                   <input
-                    aria-describedby={fieldError ? `${field.id}-error` : undefined}
+                    aria-describedby={
+                      fieldError ? `${field.id}-error` : undefined
+                    }
                     aria-invalid={Boolean(fieldError)}
                     autoComplete={field.autocomplete}
                     className="account-input"
@@ -253,13 +252,19 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                       }
                     }}
                   />
-                  {field.id === "password" && mode === "sign-up" && !fieldError ? (
+                  {field.id === "password" &&
+                  mode === "sign-up" &&
+                  !fieldError ? (
                     <span className="field-hint">
                       At least 8 characters with a letter and a number.
                     </span>
                   ) : null}
                   {fieldError ? (
-                    <span className="field-error" id={`${field.id}-error`} role="alert">
+                    <span
+                      className="field-error"
+                      id={`${field.id}-error`}
+                      role="alert"
+                    >
                       {fieldError}
                     </span>
                   ) : null}

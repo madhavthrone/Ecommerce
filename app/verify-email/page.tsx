@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { VerifyEmailView } from "@/components/store/verify-email-view";
+import { getNeonAuth } from "@/lib/auth/server";
 import { hasAuthEnvironment } from "@/lib/auth-env";
-import { isAccountAvailable } from "@/lib/account-access";
 
 export const metadata: Metadata = {
   title: "Verify your email",
@@ -21,7 +20,10 @@ function safeInternalPath(path: string | undefined) {
   if (!path) return "/profile";
   try {
     const url = new URL(path, "https://morrow.invalid");
-    if (url.origin !== "https://morrow.invalid" || url.pathname === "/verify-email") {
+    if (
+      url.origin !== "https://morrow.invalid" ||
+      url.pathname === "/verify-email"
+    ) {
       return "/profile";
     }
     return `${url.pathname}${url.search}${url.hash}`;
@@ -48,10 +50,8 @@ export default async function VerifyEmailPage({
     );
   }
 
-  const { auth } = await import("@/lib/auth");
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/sign-in?next=/verify-email");
-  if (!(await isAccountAvailable(session.user.id))) redirect("/sign-in?next=/verify-email");
+  const { data: session } = await getNeonAuth().getSession();
+  if (!session?.user) redirect("/sign-in?next=/verify-email");
 
   const params = await searchParams;
   const nextPath = safeInternalPath(
