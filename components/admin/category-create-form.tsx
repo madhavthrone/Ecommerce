@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -13,11 +14,18 @@ import { fetchWithTimeout } from "@/lib/fetch-client";
 export function CategoryCreateForm() {
   const router = useRouter();
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const submittingRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
 
   useEffect(() => {
     if ((!isDirty && !imageFile) || saving) return;
@@ -78,7 +86,9 @@ export function CategoryCreateForm() {
       router.push("/admin/categories");
       router.refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not create category.");
+      setError(
+        reason instanceof Error ? reason.message : "Could not create category.",
+      );
     } finally {
       submittingRef.current = false;
       setSaving(false);
@@ -91,7 +101,9 @@ export function CategoryCreateForm() {
         <div>
           <p className="section-kicker">Catalogue organization</p>
           <h1>New category</h1>
-          <p>Each product belongs to one category. Subcategories are not used.</p>
+          <p>
+            Each product belongs to one category. Subcategories are not used.
+          </p>
         </div>
         <Link className="admin-secondary-action" href="/admin/categories">
           All categories
@@ -104,6 +116,12 @@ export function CategoryCreateForm() {
           onChange={() => setIsDirty(true)}
           onSubmit={createCategory}
         >
+          {error ? (
+            <div className="admin-form-error-summary" role="alert">
+              <strong>We couldn’t save this category.</strong>
+              <p>{error}</p>
+            </div>
+          ) : null}
           <label className="account-field">
             <span>Category name</span>
             <input
@@ -115,34 +133,95 @@ export function CategoryCreateForm() {
               required
             />
             {fieldErrors.name ? (
-              <span className="field-error" role="alert">{fieldErrors.name}</span>
+              <span className="field-error" role="alert">
+                {fieldErrors.name}
+              </span>
             ) : null}
           </label>
           <label className="account-field">
             <span>Description</span>
-            <textarea className="account-input admin-textarea" maxLength={1000} name="description" rows={3} />
-          </label>
-          <label className="account-field">
-            <span>Square category image (JPEG, PNG or WebP, max 5 MB)</span>
-            <input
-              accept="image/jpeg,image/png,image/webp"
-              className="account-input admin-file-input"
-              onChange={(event) => {
-                setError("");
-                setImageFile(event.currentTarget.files?.[0] ?? null);
-                setIsDirty(true);
-              }}
-              required
-              type="file"
+            <textarea
+              className="account-input admin-textarea"
+              maxLength={1000}
+              name="description"
+              rows={3}
             />
           </label>
+          <div className="account-field">
+            <span>Category image</span>
+            {fieldErrors.imageUrl ? (
+              <span className="field-error" role="alert">
+                {fieldErrors.imageUrl}
+              </span>
+            ) : null}
+            <span
+              className={`admin-image-picker${imageFile ? " has-image" : ""}${fieldErrors.imageUrl ? " is-invalid" : ""}`}
+            >
+              <input
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Choose a category image"
+                className="admin-image-picker__input"
+                disabled={saving}
+                onChange={(event) => {
+                  setError("");
+                  setFieldErrors((current) => {
+                    const next = { ...current };
+                    delete next.imageUrl;
+                    return next;
+                  });
+                  const file = event.currentTarget.files?.[0] ?? null;
+                  if (imagePreview) URL.revokeObjectURL(imagePreview);
+                  setImageFile(file);
+                  setImagePreview(file ? URL.createObjectURL(file) : "");
+                  setIsDirty(true);
+                  event.currentTarget.value = "";
+                }}
+                required
+                type="file"
+              />
+              <span aria-hidden="true" className="admin-image-picker__icon">
+                +
+              </span>
+              <span className="admin-image-picker__copy">
+                <strong>{imageFile ? "Replace image" : "Choose image"}</strong>
+                <span>JPEG, PNG or WebP · max 5 MB</span>
+              </span>
+            </span>
+          </div>
           <p className="admin-help">
-            Use a 1:1 image. The storefront displays it square and crops it to fill.
+            Images display in full-bleed 1:1 square frames; non-square images
+            are cropped to fill.
           </p>
-          {imageFile ? (
-            <p className="text-sm text-store-muted">Selected: {imageFile.name}</p>
+          {imageFile && imagePreview ? (
+            <div className="admin-category-image-selection">
+              <div className="admin-category-image-selection__preview">
+                <Image
+                  alt="Category image preview"
+                  fill
+                  sizes="160px"
+                  src={imagePreview}
+                  unoptimized
+                />
+                <button
+                  aria-label="Remove category image"
+                  className="admin-image-remove"
+                  disabled={saving}
+                  onClick={() => {
+                    URL.revokeObjectURL(imagePreview);
+                    setImagePreview("");
+                    setImageFile(null);
+                    setIsDirty(true);
+                  }}
+                  type="button"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+              <span className="admin-image-name" title={imageFile.name}>
+                {imageFile.name}
+              </span>
+            </div>
           ) : null}
-          {error ? <p className="account-message" role="alert">{error}</p> : null}
           <button className="admin-primary-action" disabled={saving}>
             {saving ? "Uploading and saving…" : "Create category"}
           </button>

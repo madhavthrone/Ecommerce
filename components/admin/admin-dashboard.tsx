@@ -99,9 +99,7 @@ export function AdminDashboard({
       </section>
 
       <p className="admin-local-note">
-        Cloudinary-backed uploads are used when Cloudinary credentials are set.
-        Local development can save uploads in the app, and only administrators
-        can upload images.
+        Only administrators can upload and manage catalogue images.
       </p>
     </div>
   );

@@ -36,8 +36,19 @@ const securityHeaders = [
     : []),
 ];
 
+const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME;
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: cloudinaryCloudName ? `/${cloudinaryCloudName}/**` : "/**",
+      },
+    ],
+  },
   partialPrefetching: true,
   poweredByHeader: false,
   turbopack: {

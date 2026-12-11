@@ -86,6 +86,7 @@ Use this log for durable project choices. Add a dated entry when a decision is a
 
 When adding an entry, include the date, choice, status (confirmed/proposed/rejected), and a short reason. If a prior choice changes, add a new entry explaining the change; do not erase history silently.
 
+| 2026-12-11 | Require a short-lived email code before administrator workspace/API access. | The admin panel must be protected beyond password sign-in. The six-digit challenge is verified server-side, then a signed 15-minute cookie gates subsequent admin layout and API access. |
 | 2026-12-11 | Use Cloudinary for admin catalogue image uploads while retaining existing local and Neon paths. | The user requested Cloudinary. Server-signed uploads keep API credentials out of browser code; Cloudinary URLs are accepted by admin/catalogue validation and existing records remain readable during migration. Live delivery requires credentials in the environment. |
 | 2026-12-11 | Explicitly allow lifecycle build scripts for Astryx and Prisma under pnpm 12 in `pnpm-workspace.yaml`. | Netlify's pnpm 12 install rejected the Astryx Core build script. The allowlist prevents a provider-specific install failure and the frozen-lockfile install plus production build are now verified locally. |
 | 2026-12-11 | Remove the unused admin homepage carousel editor and write API while retaining legacy carousel records. | The carousel is no longer rendered on the storefront, so its controls exposed unobservable configuration; retaining records avoids unnecessary data deletion. |

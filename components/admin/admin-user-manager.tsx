@@ -186,7 +186,9 @@ export function AdminUserManager() {
 
       const response = await fetch(request.url, {
         method: request.method,
-        headers: request.body ? { "Content-Type": "application/json" } : undefined,
+        headers: request.body
+          ? { "Content-Type": "application/json" }
+          : undefined,
         body: request.body,
       });
       const result: unknown = await response.json().catch(() => null);
@@ -195,19 +197,11 @@ export function AdminUserManager() {
           getErrorMessage(result, "Could not update this customer account."),
         );
       }
-      const localOtpCapture =
-        action === "verification" &&
-        typeof result === "object" &&
-        result !== null &&
-        "delivery" in result &&
-        result.delivery === "local-capture";
       setNotice(
         getErrorMessage(
           result,
-          localOtpCapture
-            ? "Email delivery is not configured; the code was saved in .local-mail and was not emailed to the customer."
-            : action === "verification"
-              ? "Verification code sent."
+          action === "verification"
+            ? "Verification code requested."
             : action === "delete"
               ? "Customer account deleted."
               : action === "disable"
@@ -292,7 +286,9 @@ export function AdminUserManager() {
         {loading ? <p className="admin-reviews-empty">Loading…</p> : null}
         {!loading && !error && users.length === 0 ? (
           <p className="admin-reviews-empty">
-            {query ? "No customer accounts match that search." : "No customer accounts yet."}
+            {query
+              ? "No customer accounts match that search."
+              : "No customer accounts yet."}
           </p>
         ) : null}
 
@@ -366,7 +362,9 @@ export function AdminUserManager() {
                             <button
                               className="admin-secondary-action"
                               disabled={busy}
-                              onClick={() => void runAction(user, "verification")}
+                              onClick={() =>
+                                void runAction(user, "verification")
+                              }
                               type="button"
                             >
                               {busy ? "Sending…" : "Send verification"}
@@ -428,7 +426,9 @@ export function AdminUserManager() {
                                 <button
                                   className="admin-secondary-action"
                                   disabled={busy}
-                                  onClick={() => void runAction(user, "disable")}
+                                  onClick={() =>
+                                    void runAction(user, "disable")
+                                  }
                                   type="button"
                                 >
                                   {busy ? "Disabling…" : "Confirm disable"}

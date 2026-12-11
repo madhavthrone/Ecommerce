@@ -22,9 +22,7 @@ export function EmailVerificationPanel({
   const [isSending, setIsSending] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [message, setMessage] = useState(
-    initialCodeSent
-      ? "A six-digit code was sent. In local development, open the latest message in .local-mail."
-      : "",
+    initialCodeSent ? "A six-digit verification code was sent." : "",
   );
   const [error, setError] = useState("");
   const codeInputRefs = useRef<Array<HTMLInputElement | null>>([]);
@@ -44,9 +42,7 @@ export function EmailVerificationPanel({
 
       setCodeSent(true);
       setCodeDigits(Array.from({ length: 6 }, () => ""));
-      setMessage(
-        "A six-digit code was sent. In local development, open the latest message in .local-mail.",
-      );
+      setMessage("A six-digit verification code was sent.");
       window.setTimeout(() => codeInputRefs.current[0]?.focus(), 0);
     } catch (reason) {
       setError(

@@ -203,9 +203,8 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             {mode === "sign-up"
               ? "Create your account first. You can verify your email now or later from your profile; verification is required before checkout."
               : "You can sign in before verifying your email. Verification is required before checkout and can be completed later from your profile."}{" "}
-            In local development, requested codes are saved in the private
-            <code> .local-mail</code> folder. Production email delivery is not
-            configured.
+            A verification code may be required before checkout or account
+            changes.
           </p>
           <form
             aria-busy={isPending}

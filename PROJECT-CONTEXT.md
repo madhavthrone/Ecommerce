@@ -1,6 +1,7 @@
 # Project context
 
-- **Cloudinary image storage:** Admin uploads now prefer signed Cloudinary delivery when `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are set; `CLOUDINARY_URL` is also accepted. Existing local and Neon image paths remain supported for migration compatibility. `pnpm build` passes; live Cloudinary upload verification remains pending until credentials are supplied.
+- **Cloudinary image storage:** Admin uploads prefer signed Cloudinary delivery when credentials are set. Existing local and Neon image paths remain supported for migration compatibility. Live upload verification remains pending until credentials are available.
+- **Admin 2FA:** Administrators must complete a six-digit email challenge before the admin layout or protected admin APIs are available. The challenge lasts five minutes and grants a signed 15-minute admin session cookie. Internal provider details are hidden from customer-facing and admin notices.
 
 ## Neon setup (2026-12-11)
 
