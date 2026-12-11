@@ -37,7 +37,7 @@ export function HomeStorefront({
         >
           <BeadRing3D variant="gold" />
           <div className="home-community__content">
-            <p className="section-kicker">A moment of your own</p>
+            <p className="section-kicker">A moment of your own,</p>
             <h2 id="home-community-title">Make space for your own rhythm.</h2>
             <p>
               Some things are chosen for how they fit into the day. Take a
