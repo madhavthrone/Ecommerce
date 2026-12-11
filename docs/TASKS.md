@@ -10,7 +10,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
 - **Blocking business decisions:** Verified product details/prices/imagery, official brand identity (Morrow is temporary), social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and application hosting provider. Neon is selected for the database and object storage.
 - **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until an email provider and consent/retention policy are selected.
-- **Admin 2FA and Cloudinary:** Administrator email-code 2FA is implemented with a signed 15-minute challenge cookie; protected admin layout/API access requires it. Admin and auth notices no longer expose provider setup details. Cloudinary image uploads are implemented and `pnpm build` passes.
+- **Admin 2FA and Cloudinary:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while email delivery is configured. Cloudinary image uploads are implemented and `pnpm build` passes.
 
 ## Phase 0 — Project understanding and docs
 

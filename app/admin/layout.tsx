@@ -6,11 +6,6 @@ import type { ReactNode } from "react";
 import { AdminFrame } from "@/components/admin/admin-frame";
 import { getAccountAccess } from "@/lib/account-access";
 import { hasAuthEnvironment } from "@/lib/auth-env";
-import {
-  ADMIN_TWO_FACTOR_COOKIE,
-  hasValidAdminTwoFactorCookie,
-} from "@/lib/admin-two-factor";
-import { AdminTwoFactorGate } from "@/components/admin/admin-two-factor-gate";
 
 export const instant = false;
 
@@ -48,17 +43,6 @@ export default async function AdminLayout({
   const account = await getAccountAccess(session.user.id);
   if (!account || account.isDisabled || account.isDeleted) redirect("/sign-in");
   if (account.role !== "admin") redirect("/profile");
-
-  const cookieHeader = (await headers()).get("cookie") ?? "";
-  const cookie = cookieHeader
-    .split(";")
-    .map((entry) => entry.trim())
-    .find((entry) => entry.startsWith(`${ADMIN_TWO_FACTOR_COOKIE}=`))
-    ?.slice(ADMIN_TWO_FACTOR_COOKIE.length + 1);
-
-  if (!hasValidAdminTwoFactorCookie(cookie, session.user.id)) {
-    return <AdminTwoFactorGate />;
-  }
 
   return <AdminFrame>{children}</AdminFrame>;
 }

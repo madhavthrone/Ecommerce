@@ -1,15 +1,8 @@
 import { NextResponse } from "next/server";
 import { hasAuthEnvironment } from "@/lib/auth-env";
 import { getAccountAccess } from "@/lib/account-access";
-import {
-  ADMIN_TWO_FACTOR_COOKIE,
-  hasValidAdminTwoFactorCookie,
-} from "@/lib/admin-two-factor";
 
-export async function requireAdmin(
-  headers: Headers,
-  options: { allowBeforeTwoFactor?: boolean } = {},
-) {
+export async function requireAdmin(headers: Headers) {
   if (!hasAuthEnvironment()) {
     return NextResponse.json(
       { message: "Authentication and database are not configured." },
@@ -40,22 +33,6 @@ export async function requireAdmin(
       { message: "You do not have permission to manage the store." },
       { status: 403 },
     );
-  }
-
-  if (!options.allowBeforeTwoFactor) {
-    const cookieHeader = headers.get("cookie") ?? "";
-    const cookie = cookieHeader
-      .split(";")
-      .map((entry) => entry.trim())
-      .find((entry) => entry.startsWith(`${ADMIN_TWO_FACTOR_COOKIE}=`))
-      ?.slice(ADMIN_TWO_FACTOR_COOKIE.length + 1);
-
-    if (!hasValidAdminTwoFactorCookie(cookie, session.user.id)) {
-      return NextResponse.json(
-        { message: "Complete administrator verification to continue." },
-        { status: 403 },
-      );
-    }
   }
 
   return { userId: session.user.id };

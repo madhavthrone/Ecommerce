@@ -1,7 +1,7 @@
 # Project context
 
 - **Cloudinary image storage:** Admin uploads prefer signed Cloudinary delivery when credentials are set. Existing local and Neon image paths remain supported for migration compatibility. Live upload verification remains pending until credentials are available.
-- **Admin 2FA:** Administrators must complete a six-digit email challenge before the admin layout or protected admin APIs are available. The challenge lasts five minutes and grants a signed 15-minute admin session cookie. Internal provider details are hidden from customer-facing and admin notices.
+- **Admin 2FA:** The six-digit email challenge and signed 15-minute cookie implementation remain in the repository, but enforcement in the admin layout and APIs is temporarily disconnected while email delivery is configured. Server-side admin-role authorization remains active.
 
 ## Neon setup (2026-12-11)
 

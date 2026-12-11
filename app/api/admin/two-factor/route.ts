@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
 
-  const admin = await requireAdmin(request.headers, { allowBeforeTwoFactor: true });
+  const admin = await requireAdmin(request.headers);
   if (admin instanceof Response) return admin;
 
   const rate = consumeRateLimit(`admin-2fa-send:${admin.userId}`, 3, 10 * 60_000);
@@ -86,7 +86,7 @@ export async function PATCH(request: Request) {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
 
-  const admin = await requireAdmin(request.headers, { allowBeforeTwoFactor: true });
+  const admin = await requireAdmin(request.headers);
   if (admin instanceof Response) return admin;
 
   const rate = consumeRateLimit(`admin-2fa-verify:${admin.userId}`, 8, 10 * 60_000);
