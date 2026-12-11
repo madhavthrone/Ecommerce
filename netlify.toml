@@ -1,0 +1,7 @@
+# Deploy previews prefer pnpm (the project's package manager) but fall back to
+# npm when a build environment doesn't provide pnpm. npm only runs the
+# `build` script against the already-installed dependencies; it doesn't
+# install or resolve packages. Production keeps the build command set in the
+# project's settings.
+[context.deploy-preview]
+  command = "if command -v pnpm >/dev/null 2>&1; then pnpm run build; else npm run build; fi"
