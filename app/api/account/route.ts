@@ -4,13 +4,21 @@ import { requireSameOrigin } from "@/lib/admin-api";
 import {
   AccountDeletionError,
   deleteOrAnonymizeAccount,
+  ensureNotLastActiveAdmin,
 } from "@/lib/account-deletion";
+import {
+  accountDeletionOtpIdentifier,
+  verifyAccountDeletionOtp,
+} from "@/lib/account-deletion-otp";
 import { isAccountAvailable } from "@/lib/account-access";
 import { hasAuthEnvironment } from "@/lib/auth-env";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-const deleteSchema = z.object({ confirmation: z.literal("DELETE") }).strict();
+const deleteSchema = z.object({
+  confirmation: z.literal("DELETE"),
+  otp: z.string().regex(/^\d{6}$/),
+}).strict();
 
 export async function DELETE(request: Request) {
   const originError = requireSameOrigin(request);
@@ -38,7 +46,7 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const rate = consumeRateLimit(`account-delete:${session.user.id}`, 3, 60_000);
+  const rate = consumeRateLimit(`account-delete:${session.user.id}`, 5, 15 * 60_000);
   if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds);
 
   let body: unknown;
@@ -46,38 +54,48 @@ export async function DELETE(request: Request) {
     body = await request.json();
   } catch {
     return NextResponse.json(
-      { message: "Type DELETE to confirm account removal." },
+      { message: "Enter DELETE and the six-digit email code to confirm account removal." },
       { status: 400 },
     );
   }
-  if (!deleteSchema.safeParse(body).success) {
+  const parsed = deleteSchema.safeParse(body);
+  if (!parsed.success) {
     return NextResponse.json(
-      { message: "Type DELETE to confirm account removal." },
+      { message: "Enter DELETE and the six-digit email code to confirm account removal." },
       { status: 400 },
     );
   }
 
   try {
-    const result = await prisma.$transaction(async (tx) => {
-      if (session.user.role === "admin") {
-        const activeAdmins = await tx.$queryRaw<Array<{ id: string }>>`
-          SELECT "id"
-          FROM "user"
-          WHERE "role" = 'admin'
-            AND "isDisabled" = false
-            AND "isDeleted" = false
-          FOR UPDATE
-        `;
-        if (activeAdmins.length <= 1) {
-          throw new AccountDeletionError(
-            "The last administrator cannot delete this account. Promote another administrator first.",
-            409,
-          );
-        }
+    const deletion = await prisma.$transaction(async (tx) => {
+      await ensureNotLastActiveAdmin(tx, session.user.id);
+      const identifier = accountDeletionOtpIdentifier(session.user.id);
+      const codes = await tx.$queryRaw<Array<{ id: string; value: string }>>`
+        SELECT "id", "value"
+        FROM "verification"
+        WHERE "identifier" = ${identifier} AND "expiresAt" > NOW()
+        ORDER BY "createdAt" DESC
+        LIMIT 1
+        FOR UPDATE
+      `;
+      const code = codes[0];
+      if (!code) {
+        await tx.verification.deleteMany({ where: { identifier } });
+        return { error: "Request a fresh email code before deleting your account." };
+      }
+      if (!verifyAccountDeletionOtp(session.user.id, parsed.data.otp, code.value)) {
+        await tx.verification.delete({ where: { id: code.id } });
+        return { error: "That code is invalid or expired. Request a new one." };
       }
 
-      return deleteOrAnonymizeAccount(tx, session.user.id);
+      await tx.verification.delete({ where: { id: code.id } });
+      return { result: await deleteOrAnonymizeAccount(tx, session.user.id) };
     });
+
+    if ("error" in deletion) {
+      return NextResponse.json({ message: deletion.error }, { status: 400 });
+    }
+    const result = deletion.result;
 
     return NextResponse.json({
       result: result.mode,

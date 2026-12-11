@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { StoreIcon } from "@/components/store/icons";
 import { StoreImage } from "@/components/store/store-image";
 import { StatusPanel } from "@/components/store/status-panel";
 import { listStoreCategories } from "@/lib/catalog";
@@ -18,7 +19,7 @@ export default async function CategoriesPage() {
   const categories = await listStoreCategories();
 
   return (
-    <main className="page-shell min-h-[60vh] py-10 md:py-16">
+    <main className="page-shell category-directory min-h-[60vh] py-10 md:py-16">
       <header className="mb-8 border-b border-store-line pb-7 md:mb-10 md:pb-9">
         <p className="section-kicker">Browse by category</p>
         <h1 className="mt-3 text-4xl font-medium tracking-[-0.06em] md:text-6xl">
@@ -31,44 +32,42 @@ export default async function CategoriesPage() {
       </header>
 
       {categories.length ? (
-        <ul className="grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((category) => (
+        <ul className="category-pinboard grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((category, index) => (
             <li key={category.slug}>
               <Link
-                className="group grid h-full gap-4 border border-store-line bg-store-surface p-3 text-store-ink no-underline transition hover:-translate-y-0.5 hover:border-store-accent sm:p-4"
+                className="category-pinboard__card group text-store-ink no-underline"
                 href={`/category/${category.slug}`}
               >
-                <span className="relative block aspect-square overflow-hidden bg-store-warm">
+                <span className="category-pinboard__image relative block aspect-square overflow-hidden bg-store-warm">
                   <StoreImage
                     alt=""
                     aria-hidden="true"
+                    className="object-cover transition-transform duration-200 group-hover:scale-105"
                     fill
-                    sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                    sizes="(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 100vw"
                     src={category.image}
                   />
                 </span>
-                <span className="grid content-start gap-2">
-                  <span className="text-lg font-medium tracking-tight">
+                <span className="category-pinboard__caption">
+                  <span className="category-pinboard__index">
+                    {String(index + 1).padStart(2, "0")} / COLLECTION
+                  </span>
+                  <span className="category-pinboard__name">
                     {category.name}
                   </span>
-                  <span className="text-sm leading-6 text-store-muted">
-                    {category.description}
-                  </span>
                   {category.productCount !== undefined ? (
-                    <span className="text-xs text-store-muted">
+                    <span className="category-pinboard__count">
                       {category.productCount}{" "}
-                      {category.productCount === 1 ? "product" : "products"}
+                      {category.productCount === 1 ? "piece" : "pieces"}
                     </span>
                   ) : null}
-                  <span className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-store-accent">
-                    Explore category
-                    <span
-                      aria-hidden="true"
-                      className="transition-transform group-hover:translate-x-1"
-                    >
-                      →
-                    </span>
-                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="category-pinboard__arrow text-store-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-store-accent"
+                >
+                  <StoreIcon name="arrow" size={16} />
                 </span>
               </Link>
             </li>

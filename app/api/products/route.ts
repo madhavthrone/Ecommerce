@@ -6,6 +6,7 @@ import {
   toStoreProduct,
 } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
+import { getStoreSettings } from "@/lib/store-settings";
 import {
   consumeRateLimit,
   getClientIp,
@@ -52,9 +53,11 @@ export async function GET(request: Request) {
   }
 
   const { q, category, sort, page, limit } = parsed.data;
+  const settings = await getStoreSettings();
   const tokens = buildSearchTokens(q);
   const where = {
     isActive: true,
+    ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }),
     category: {
       isActive: true,
       ...(category ? { slug: category } : {}),
@@ -119,7 +122,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       {
-        products: products.map(toStoreProduct),
+        products: products.map((product) => toStoreProduct(product, settings.lowStockThreshold)),
         pagination: { page, limit, total, pageCount: Math.ceil(total / limit) },
       },
       {

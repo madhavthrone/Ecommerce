@@ -3,7 +3,7 @@
 import { Card } from "@astryxdesign/core/Card";
 import { Button } from "@astryxdesign/core/Button";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   MAX_CART_LINE_QUANTITY,
   useCart,
@@ -20,20 +20,29 @@ import {
   type StoreProduct,
 } from "@/lib/store-data";
 
+const subscribeToHydration = () => () => {};
+const getHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
+
 export function ProductCard({ product }: { product: StoreProduct }) {
   const { items, addItem, setQuantity } = useCart();
+  const cartHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getHydrationSnapshot,
+    getServerHydrationSnapshot,
+  );
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
   const successTimer = useRef<number | null>(null);
   const tiltHandlers = useCardTilt();
-  const cartQuantity =
-    items.find((item) => item.productId === product.id)?.quantity ?? 0;
+  const cartQuantity = cartHydrated
+    ? (items.find((item) => item.productId === product.id)?.quantity ?? 0)
+    : 0;
   const maxAllowed = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
-  const gallery =
-    product.images?.length
-      ? product.images
-      : [{ url: product.image, altText: product.imageAlt }];
+  const gallery = product.images?.length
+    ? product.images
+    : [{ url: product.image, altText: product.imageAlt }];
   const activeImage = gallery[selectedImage] ?? gallery[0];
 
   useEffect(
@@ -67,6 +76,38 @@ export function ProductCard({ product }: { product: StoreProduct }) {
           href={getProductHref(product)}
           className="product-card__image-link"
           aria-label={`View ${product.name}, image ${selectedImage + 1} of ${gallery.length}`}
+          onClick={(event) => {
+            if (
+              event.button !== 0 ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            ) {
+              return;
+            }
+            const imageElement = event.currentTarget.querySelector("img");
+            if (!imageElement) return;
+            const bounds = imageElement.getBoundingClientRect();
+            try {
+              sessionStorage.setItem(
+                "product-stage-transition",
+                JSON.stringify({
+                  target: getProductHref(product),
+                  rect: {
+                    left: bounds.left,
+                    top: bounds.top,
+                    width: bounds.width,
+                    height: bounds.height,
+                  },
+                  image: activeImage.url,
+                  at: Date.now(),
+                }),
+              );
+            } catch {
+              // The destination fades in normally when storage is unavailable.
+            }
+          }}
         >
           <StoreImage
             src={activeImage.url}
@@ -97,7 +138,9 @@ export function ProductCard({ product }: { product: StoreProduct }) {
               className="product-card__gallery-arrow"
               data-tooltip="Previous image"
               onClick={() =>
-                setSelectedImage((index) => (index - 1 + gallery.length) % gallery.length)
+                setSelectedImage(
+                  (index) => (index - 1 + gallery.length) % gallery.length,
+                )
               }
               title="Previous image"
               type="button"
@@ -135,10 +178,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         </button>
       </div>
       <div className="product-card__details">
-        <Link
-          href={getProductHref(product)}
-          className="product-card__name"
-        >
+        <Link href={getProductHref(product)} className="product-card__name">
           {product.name}
         </Link>
         <div className="product-card__price-row">
@@ -159,14 +199,17 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             </>
           ) : null}
         </div>
-        {product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD ? (
+        {product.stock > 0 && product.stock <= (product.lowStockThreshold ?? LOW_STOCK_THRESHOLD) ? (
           <p className="product-card__stock-note">
             Only {product.stock} left in stock
           </p>
         ) : null}
         <div className="product-card__actions">
           {cartQuantity > 0 ? (
-            <div aria-label={`${product.name} quantity in bag`} className="product-card__quantity">
+            <div
+              aria-label={`${product.name} quantity in bag`}
+              className="product-card__quantity"
+            >
               <button
                 aria-label={`Decrease ${product.name} quantity`}
                 onClick={() => setQuantity(product.id, cartQuantity - 1)}
@@ -174,7 +217,9 @@ export function ProductCard({ product }: { product: StoreProduct }) {
               >
                 −
               </button>
-              <output aria-live="polite" aria-label="Quantity in bag">{cartQuantity}</output>
+              <output aria-live="polite" aria-label="Quantity in bag">
+                {cartQuantity}
+              </output>
               <button
                 aria-label={`Increase ${product.name} quantity`}
                 disabled={cartQuantity >= maxAllowed}
@@ -185,14 +230,18 @@ export function ProductCard({ product }: { product: StoreProduct }) {
               </button>
             </div>
           ) : null}
-          <div className={`product-card__add-button${justAdded ? " is-added" : ""}`}>
+          <div
+            className={`product-card__add-button${justAdded ? " is-added" : ""}`}
+          >
             <Button
               label={product.stock < 1 ? "Out of stock" : "Add to bag"}
               variant="primary"
               size="sm"
               isDisabled={product.stock < 1 || cartQuantity >= maxAllowed}
               onClick={(event) => {
-                if (!addItem(product, 1, { sourceElement: event.currentTarget })) {
+                if (
+                  !addItem(product, 1, { sourceElement: event.currentTarget })
+                ) {
                   return;
                 }
                 setJustAdded(true);

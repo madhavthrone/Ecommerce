@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   createSlug,
+  findUnapprovedProductImageIndexes,
   formatZodFieldErrors,
   productUpdateSchema,
 } from "@/lib/admin-validation";
@@ -96,7 +97,7 @@ export async function PATCH(
       compareAtPricePaise: true,
       stock: true,
       isActive: true,
-      images: { select: { id: true } },
+      images: { select: { id: true, url: true } },
     },
   });
   if (!current) {
@@ -107,6 +108,26 @@ export async function PATCH(
       { message: "Keep at least one product image." },
       { status: 400 },
     );
+  }
+  if (images) {
+    const invalidImageIndexes = findUnapprovedProductImageIndexes(
+      images,
+      current.images.map((image) => image.url),
+    );
+    if (invalidImageIndexes.length) {
+      return NextResponse.json(
+        {
+          message: "Upload a new image or keep an image already on this product.",
+          fieldErrors: Object.fromEntries(
+            invalidImageIndexes.map((index) => [
+              `images.${index}.url`,
+              "This image must be uploaded or already belong to this product.",
+            ]),
+          ),
+        },
+        { status: 400 },
+      );
+    }
   }
 
   const nextPricePaise = parsed.data.pricePaise ?? current.pricePaise;

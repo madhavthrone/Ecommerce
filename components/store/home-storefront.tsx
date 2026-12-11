@@ -1,18 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CategoryGrid } from "@/components/store/category-grid";
+import { CountingRing } from "@/components/store/counting-ring";
 import { BeadRing3D } from "@/components/store/bead-ring-3d";
 import { CountUpNumber } from "@/components/store/count-up-number";
-import { CustomCursor } from "@/components/store/custom-cursor";
-import { HeroCarousel } from "@/components/store/hero-carousel";
-import { ProductCarousel } from "@/components/store/product-carousel";
+import { BottomBagPill } from "@/components/store/bottom-bag-pill";
+import { BreathBeads } from "@/components/store/breath-beads";
+import { HomeCategoriesBand } from "@/components/store/home-categories-band";
 import { ScrollReveal } from "@/components/store/scroll-reveal";
+import { ScatteredProductWall } from "@/components/store/scattered-product-wall";
 import { StatusPanel } from "@/components/store/status-panel";
 import type { StoreCategory, StoreProduct } from "@/lib/store-data";
 import { listStoreProducts } from "@/lib/catalog";
-import {
-  getPublicHomepageCarouselSlides,
-} from "@/lib/homepage-content";
 
 export function HomeStorefront({
   categories,
@@ -20,54 +18,23 @@ export function HomeStorefront({
   categories: StoreCategory[];
 }) {
   return (
-    <main>
+    <main id="main-content">
+      <div id="home" className="sr-only" aria-hidden="true" />
       <Suspense fallback={null}>
-        <HomepageImageCarousel />
+        <HomepageProductWall />
       </Suspense>
 
-      <ScrollReveal className="home-intro page-shell">
-        <div className="home-intro__copy">
-          <p className="section-kicker">A little space in a full day</p>
-          <h1 aria-label="Find a rhythm that feels like yours.">
-            <span className="home-intro__line-mask">
-              <span>Find a rhythm</span>
-            </span>
-            <span className="home-intro__line-mask">
-              <span>that feels like yours.</span>
-            </span>
-          </h1>
-          <p>
-            Explore a considered collection of malas and everyday objects for
-            moments of pause.
-          </p>
-          <Link className="home-intro__link" href="/categories">
-            Explore the collection <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-        <BeadRing3D />
-      </ScrollReveal>
-
-      <ScrollReveal className="home-categories page-shell">
-        <section className="py-8 md:py-11">
-          <div className="mb-4 flex items-end justify-between gap-4 md:mb-5">
-            <div>
-              <p className="section-kicker">Japa mala collection</p>
-              <h2 className="mt-2 text-2xl font-medium tracking-[-0.055em] md:text-3xl">
-                Explore japa malas.
-              </h2>
-            </div>
-            <span className="hidden pb-1 text-xs text-store-muted sm:block">One focused collection</span>
-          </div>
-          <CategoryGrid categories={categories} />
-        </section>
-      </ScrollReveal>
+      <HomeCategoriesBand categories={categories} />
 
       <Suspense fallback={null}>
         <HomeProductCollections categories={categories} />
       </Suspense>
 
       <ScrollReveal className="home-community page-shell">
-        <section aria-labelledby="home-community-title" className="home-community__panel">
+        <section
+          aria-labelledby="home-community-title"
+          className="home-community__panel"
+        >
           <BeadRing3D variant="gold" />
           <div className="home-community__content">
             <p className="section-kicker">A moment of your own</p>
@@ -85,6 +52,19 @@ export function HomeStorefront({
 
       <ScrollReveal className="editorial-grid-band">
         <section className="page-shell py-10 md:py-16">
+          <div className="store-trust-marquee" aria-label="Store collections">
+            <div>
+              <span>Devotional Decor</span>
+              <span>✦</span>
+              <span>Earrings</span>
+              <span>✦</span>
+              <span>Malas &amp; Bead Necklaces</span>
+              <span>✦</span>
+              <span>Wall Hangings</span>
+              <span>✦</span>
+              <span>Wrist Beads</span>
+            </div>
+          </div>
           <div className="home-notes">
             <div>
               <CountUpNumber value={1} />
@@ -104,14 +84,27 @@ export function HomeStorefront({
           </div>
         </section>
       </ScrollReveal>
-      <CustomCursor />
+      <BottomBagPill />
+
+      <ScrollReveal className="breath-ending">
+        <section
+          className="page-shell breath-ending__panel"
+          aria-label="A quiet moment"
+        >
+          <div>
+            <p className="section-kicker">Before you go</p>
+            <h2>Take a breath.</h2>
+          </div>
+          <BreathBeads />
+        </section>
+      </ScrollReveal>
     </main>
   );
 }
 
-async function HomepageImageCarousel() {
-  const slides = await getPublicHomepageCarouselSlides();
-  return <HeroCarousel slides={slides} />;
+async function HomepageProductWall() {
+  const products = await listStoreProducts();
+  return <ScatteredProductWall products={products} />;
 }
 
 async function HomeProductCollections({
@@ -120,15 +113,12 @@ async function HomeProductCollections({
   categories: StoreCategory[];
 }) {
   const products: StoreProduct[] = await listStoreProducts();
-  const collections = categories
-    .map((category) => ({
-      category,
-      products: products.filter(
-        (product) => product.categorySlug === category.slug,
-      ),
-    }))
-    .filter((collection) => collection.products.length > 0);
-
+  const collections = categories.map((category) => ({
+    category,
+    products: products.filter(
+      (product) => product.categorySlug === category.slug,
+    ),
+  }));
   if (!collections.length) {
     return (
       <section className="page-shell bg-white py-12 md:py-16">
@@ -142,31 +132,5 @@ async function HomeProductCollections({
     );
   }
 
-  return (
-    <div className="bg-white py-9 md:py-14">
-      {collections.map(({ category, products: categoryProducts }, index) => (
-        <ScrollReveal
-          className="home-category page-shell"
-          delay={index * 70}
-          key={category.slug}
-        >
-          <section aria-labelledby={`home-category-${category.slug}`}>
-            <div className="home-category__heading">
-              <div>
-                <p className="section-kicker">Explore the collection</p>
-                <h2 id={`home-category-${category.slug}`}>{category.name}</h2>
-              </div>
-              <Link href={`/category/${category.slug}`}>
-                View all <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
-            <ProductCarousel
-              label={`${category.name} products`}
-              products={categoryProducts}
-            />
-          </section>
-        </ScrollReveal>
-      ))}
-    </div>
-  );
+  return <CountingRing collections={collections} />;
 }

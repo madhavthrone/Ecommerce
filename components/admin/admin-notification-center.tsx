@@ -180,7 +180,6 @@ export function AdminNotificationDropdown({
     <details className="admin-notification-menu">
       <summary aria-label={`Notifications, ${count} pending`}>
         <StoreIcon name="bell" size={19} />
-        <span className="sr-only">Notifications</span>
         {count > 0 ? (
           <span aria-hidden="true" className="admin-notification-total">
             {count > 99 ? "99+" : count}
@@ -306,7 +305,7 @@ export function AdminNotificationInbox() {
         <p className="admin-notification-empty">You’re all caught up.</p>
       ) : null}
       {data &&
-      data.orderCount + data.reviewCount + data.serviceRequestCount >
+        data.orderCount + data.reviewCount + data.serviceRequestCount >
         data.notifications.length ? (
         <p className="admin-notification-limit">
           Showing the latest 100 pending items. Resolve older items from Orders,

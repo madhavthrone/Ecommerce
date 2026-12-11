@@ -17,6 +17,7 @@ export function ProductTagsField({
     <div className="admin-product-tags-field">
       <label className="account-field">
         <span>Search and SEO tags (optional)</span>
+        {error ? <span className="field-error" role="alert">{error}</span> : null}
         <input
           aria-invalid={Boolean(error)}
           className="account-input"
@@ -26,7 +27,6 @@ export function ProductTagsField({
           placeholder="e.g. tulsi, hand-knotted, meditation"
           value={value}
         />
-        {error ? <span className="field-error" role="alert">{error}</span> : null}
       </label>
       <p className="admin-help">
         Separate tags with commas. Use up to 20 tags; they help product search

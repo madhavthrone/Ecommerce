@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ProductGrid } from "@/components/store/product-grid";
+import { ProductCarousel } from "@/components/store/product-carousel";
 import { fetchWithRetry } from "@/lib/fetch-client";
 import { getProductBySlug, type StoreProduct } from "@/lib/store-data";
 import { useRecentlyViewed } from "@/components/store/recently-viewed-provider";
@@ -156,20 +157,23 @@ export function ProductDiscovery({
     <div className="product-discovery">
       {error ? <p className="account-message" role="status">{error}</p> : null}
       {visibleRecommendations.length ? (
-        <section className="discovery-section" aria-labelledby="recommendations-title">
+        <section className="discovery-section discovery-section--pinboard" aria-labelledby="recommendations-title">
           <div className="discovery-section__heading">
             <div>
-              <p className="section-kicker">Selected for you</p>
-              <h2 id="recommendations-title">You may also like</h2>
+              <p className="section-kicker">From the same collection</p>
+              <h2 id="recommendations-title">More to explore</h2>
             </div>
           </div>
-          <ProductGrid items={visibleRecommendations} />
+          <ProductCarousel
+            label="More from this collection"
+            products={visibleRecommendations}
+          />
         </section>
       ) : null}
       {visibleComplementary.length ? (
         <section
           aria-labelledby="pairing-title"
-          className="discovery-section discovery-section--pairing"
+          className="discovery-section discovery-section--pairing discovery-section--pinboard"
         >
           <div className="discovery-section__heading">
             <div>
@@ -184,7 +188,7 @@ export function ProductDiscovery({
         </section>
       ) : null}
       {recentProducts.length ? (
-        <section className="discovery-section" aria-labelledby="recent-title">
+        <section className="discovery-section discovery-section--pinboard" aria-labelledby="recent-title">
           <div className="discovery-section__heading">
             <div>
               <p className="section-kicker">Pick up where you left off</p>

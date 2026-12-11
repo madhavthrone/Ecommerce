@@ -4,18 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
-import { OrderHistory } from "@/components/store/order-history";
-import { fetchWithTimeout } from "@/lib/fetch-client";
+import { ProfileShell } from "@/components/store/profile/profile-shell";
 import { broadcastSessionEvent } from "@/lib/session-sync";
+import type { ProfileUser } from "@/components/store/profile/sections";
 
 type AuthMode = "sign-in" | "sign-up";
 
-type AccountUser = {
-  name: string;
-  email: string;
-  emailVerified: boolean;
-  role: string;
-};
+type AccountUser = ProfileUser;
 
 const authContent: Record<
   AuthMode,
@@ -314,109 +309,7 @@ export function AccountPage({
   user: AccountUser | null;
   authConfigured: boolean;
 }) {
-  const router = useRouter();
-  const [message, setMessage] = useState("");
-  const [isPending, setIsPending] = useState(false);
-  const [confirmRevokeAll, setConfirmRevokeAll] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleteConfirmation, setDeleteConfirmation] = useState("");
-  const actionRef = useRef(false);
-
-  async function handleSignOut() {
-    if (actionRef.current) return;
-    actionRef.current = true;
-    setIsPending(true);
-    setMessage("");
-
-    try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setMessage(result.error.message ?? "Unable to sign out.");
-        return;
-      }
-      broadcastSessionEvent("sign-out");
-      router.push("/");
-      router.refresh();
-    } catch {
-      setMessage("We could not connect to account services. Try again.");
-    } finally {
-      actionRef.current = false;
-      setIsPending(false);
-    }
-  }
-
-  async function handleSignOutAllDevices() {
-    if (actionRef.current) return;
-    actionRef.current = true;
-    setIsPending(true);
-    setMessage("");
-
-    try {
-      const revokeResponse = await fetchWithTimeout("/api/auth/revoke-sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      if (!revokeResponse.ok) {
-        throw new Error("Could not sign out all devices.");
-      }
-      await authClient.signOut().catch(() => null);
-      broadcastSessionEvent("sign-out");
-      router.push("/");
-      router.refresh();
-    } catch (reason) {
-      setMessage(
-        reason instanceof Error
-          ? reason.message
-          : "We could not revoke other sessions. Try again.",
-      );
-    } finally {
-      actionRef.current = false;
-      setIsPending(false);
-      setConfirmRevokeAll(false);
-    }
-  }
-
-  async function handleDeleteAccount() {
-    if (actionRef.current || deleteConfirmation !== "DELETE") return;
-    actionRef.current = true;
-    setIsPending(true);
-    setMessage("");
-
-    try {
-      const response = await fetchWithTimeout("/api/account", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmation: "DELETE" }),
-      });
-      const result: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        const errorMessage =
-          typeof result === "object" &&
-          result !== null &&
-          "message" in result &&
-          typeof result.message === "string"
-            ? result.message
-            : "Could not delete your account.";
-        throw new Error(errorMessage);
-      }
-      await authClient.signOut().catch(() => null);
-      broadcastSessionEvent("sign-out");
-      router.push("/");
-      router.refresh();
-    } catch (reason) {
-      setMessage(
-        reason instanceof Error
-          ? reason.message
-          : "Could not delete your account right now.",
-      );
-    } finally {
-      actionRef.current = false;
-      setIsPending(false);
-      setConfirmDelete(false);
-      setDeleteConfirmation("");
-    }
-  }
+  if (user) return <ProfileShell user={user} />;
 
   return (
     <main className="page-shell py-12 md:py-20">
@@ -424,12 +317,10 @@ export function AccountPage({
         <section className="account-intro">
           <p className="section-kicker">Your Morrow account</p>
           <h1 className="mt-4 text-4xl font-medium tracking-[-0.06em] md:text-6xl">
-            {user ? "A little space that’s yours." : "Your account."}
+            Your account.
           </h1>
           <p className="mt-5 max-w-lg text-base leading-7 text-store-muted">
-            {user
-              ? "Your profile brings your account details together."
-              : "Sign in or create an account to continue to checkout."}
+            Sign in or create an account to continue to checkout.
           </p>
         </section>
 
@@ -439,163 +330,23 @@ export function AccountPage({
             className="mt-3 text-2xl font-medium tracking-[-0.04em]"
             id="profile-state"
           >
-            {user ? `Hello, ${user.name}` : "Signed out"}
+            Signed out
           </h2>
-          {user ? (
-            <>
-              <p className="mt-3 text-sm leading-7 text-store-muted">
-                {user.email}
-              </p>
-              <p className="mt-3 text-sm leading-7 text-store-muted">
-                {user.emailVerified
-                  ? "Email verified"
-                  : "Verify your email before placing an order."}
-              </p>
-              {!user.emailVerified ? (
-                <Link className="account-primary-link mt-4" href="/verify-email">
-                  Verify email
-                </Link>
-              ) : null}
-              {message ? (
-                <p className="account-message" role="alert">
-                  {message}
-                </p>
-              ) : null}
-              <div className="profile-actions">
-                <Link className="account-secondary-link" href="/orders">
-                  Order history
-                </Link>
-                <Link className="account-secondary-link" href="/wishlist">
-                  Wishlist
-                </Link>
-                {user.role === "admin" ? (
-                  <Link className="account-secondary-link" href="/admin">
-                    Manage store
-                  </Link>
-                ) : null}
-                <button
-                  className="account-primary-link"
-                  disabled={isPending}
-                  onClick={handleSignOut}
-                  type="button"
-                >
-                  {isPending ? "Signing out…" : "Sign out"}
-                </button>
-              </div>
-              <div className="mt-5 border-t border-store-line pt-4">
-                {confirmRevokeAll ? (
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <span className="text-store-muted">
-                      Sign out on this and every other browser/device?
-                    </span>
-                    <button
-                      className="account-secondary-link !min-h-9 !px-3 !text-xs"
-                      disabled={isPending}
-                      onClick={handleSignOutAllDevices}
-                      type="button"
-                    >
-                      Confirm sign out all
-                    </button>
-                    <button
-                      className="text-store-muted underline"
-                      disabled={isPending}
-                      onClick={() => setConfirmRevokeAll(false)}
-                      type="button"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    className="text-xs text-store-muted underline underline-offset-4"
-                    disabled={isPending}
-                    onClick={() => setConfirmRevokeAll(true)}
-                    type="button"
-                  >
-                    Sign out of all devices
-                  </button>
-                )}
-              </div>
-              <section
-                aria-labelledby="delete-account-heading"
-                className="account-danger-zone"
-              >
-                <h3 id="delete-account-heading">Delete account</h3>
-                <p>
-                  This signs you out and removes your profile, saved addresses,
-                  wishlist, and sign-in credentials. Order records are retained
-                  with personal details anonymized; you will no longer be able
-                  to access them from this account.
-                </p>
-                {confirmDelete ? (
-                  <div className="account-delete-confirm">
-                    <label className="account-field" htmlFor="delete-account-confirmation">
-                      <span>Type DELETE to confirm</span>
-                      <input
-                        autoComplete="off"
-                        className="account-input"
-                        id="delete-account-confirmation"
-                        maxLength={6}
-                        onChange={(event) =>
-                          setDeleteConfirmation(event.currentTarget.value)
-                        }
-                        value={deleteConfirmation}
-                      />
-                    </label>
-                    <div className="profile-actions">
-                      <button
-                        className="account-delete-button"
-                        disabled={isPending || deleteConfirmation !== "DELETE"}
-                        onClick={() => void handleDeleteAccount()}
-                        type="button"
-                      >
-                        {isPending ? "Deleting…" : "Permanently delete account"}
-                      </button>
-                      <button
-                        className="account-secondary-link"
-                        disabled={isPending}
-                        onClick={() => {
-                          setConfirmDelete(false);
-                          setDeleteConfirmation("");
-                        }}
-                        type="button"
-                      >
-                        Keep my account
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    className="account-delete-button"
-                    disabled={isPending}
-                    onClick={() => setConfirmDelete(true)}
-                    type="button"
-                  >
-                    Delete my account
-                  </button>
-                )}
-              </section>
-            </>
-          ) : (
-            <>
-              <p className="mt-3 text-sm leading-7 text-store-muted">
-                {authConfigured
-                  ? "Sign in or create an account to view your profile details."
-                  : "Account access is unavailable until the local database and authentication environment are configured."}
-              </p>
-              <div className="profile-actions">
-                <Link className="account-primary-link" href="/sign-in">
-                  Sign in
-                </Link>
-                <Link className="account-secondary-link" href="/sign-up">
-                  Create an account
-                </Link>
-              </div>
-            </>
-          )}
+          <p className="mt-3 text-sm leading-7 text-store-muted">
+            {authConfigured
+              ? "Sign in or create an account to view your profile details."
+              : "Account access is unavailable until the local database and authentication environment are configured."}
+          </p>
+          <div className="profile-actions">
+            <Link className="account-primary-link" href="/sign-in">
+              Sign in
+            </Link>
+            <Link className="account-secondary-link" href="/sign-up">
+              Create an account
+            </Link>
+          </div>
         </section>
       </div>
-      {user ? <OrderHistory /> : null}
     </main>
   );
 }

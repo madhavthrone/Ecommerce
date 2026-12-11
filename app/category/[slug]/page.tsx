@@ -63,7 +63,7 @@ async function CategoryContent({ params }: CategoryPageProps) {
   });
 
   return (
-    <main className="page-shell min-h-[60vh] py-12 md:py-20">
+      <main className="page-shell category-catalog min-h-[60vh] py-12 md:py-20">
       <div className="mb-9 border-b border-store-line pb-8 md:mb-12">
         <p className="section-kicker">Category / {category.name}</p>
         <h1 className="mt-4 text-4xl font-medium tracking-[-0.06em] md:text-6xl">

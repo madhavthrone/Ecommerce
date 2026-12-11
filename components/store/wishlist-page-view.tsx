@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ProductGrid } from "@/components/store/product-grid";
+import { Pinboard } from "@/components/store/profile/pinboard";
 import { useWishlist } from "@/components/store/wishlist-provider";
 
 export function WishlistPageView() {
@@ -32,5 +32,5 @@ export function WishlistPageView() {
     );
   }
 
-  return <ProductGrid items={products} />;
+  return <Pinboard products={products} />;
 }

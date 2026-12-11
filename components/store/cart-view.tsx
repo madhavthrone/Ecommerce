@@ -1,27 +1,47 @@
 "use client";
 
 import { Button } from "@astryxdesign/core/Button";
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MAX_CART_LINE_QUANTITY,
   useCart,
 } from "@/components/store/cart-provider";
+import { CartEmptyState } from "@/components/store/cart-empty-state";
+import { CartItemRow } from "@/components/store/cart-item-row";
+import { CartRecommendations } from "@/components/store/cart-recommendations";
+import { ReceiptSummary } from "@/components/store/cart-receipt";
 import { CheckoutProgress } from "@/components/store/checkout-progress";
-import { StoreIcon } from "@/components/store/icons";
-import { ShippingProgress } from "@/components/store/shipping-progress";
-import { StoreImage } from "@/components/store/store-image";
 import { fetchWithRetry } from "@/lib/fetch-client";
 import {
   formatPrice,
   getProductBySlug,
-  getProductHref,
   products as sampleProducts,
   type StoreProduct,
 } from "@/lib/store-data";
 
+type CartImageTransition = {
+  productId: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 export function CartView() {
-  const { items, setQuantity, removeItem } = useCart();
+  const { items, itemCount, addItem, addedMessage, setQuantity, removeItem } =
+    useCart();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const rowRefs = useRef(new Map<string, HTMLElement>());
+  const summaryToggleRef = useRef<HTMLButtonElement>(null);
+  const summaryCloseRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const undoTimer = useRef<number | null>(null);
+  const [removedItem, setRemovedItem] = useState<{
+    product: StoreProduct;
+    quantity: number;
+  } | null>(null);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
   const [resolution, setResolution] = useState<{
     key: string;
     products: Record<string, StoreProduct | null>;
@@ -52,8 +72,7 @@ export function CartView() {
         productIdentities.map(async ([productId, productSlug]) => {
           const legacySlug =
             productSlug ??
-            sampleProducts.find((product) => product.id === productId)
-              ?.slug;
+            sampleProducts.find((product) => product.id === productId)?.slug;
           if (!legacySlug) {
             return {
               id: productId,
@@ -181,8 +200,7 @@ export function CartView() {
     resolution.key === resolutionKey ? resolution.unavailableIds : [];
   const retryableIds =
     resolution.key === resolutionKey ? resolution.retryableIds : [];
-  const loadError =
-    resolution.key === resolutionKey ? resolution.error : "";
+  const loadError = resolution.key === resolutionKey ? resolution.error : "";
 
   const cartItems = items.flatMap((line) => {
     const product = productsById[line.productId];
@@ -199,8 +217,8 @@ export function CartView() {
   const unresolved = items.some(
     (line) => !Object.hasOwn(productsById, line.productId),
   );
-  const unavailableItems = items.filter(
-    (line) => unavailableIds.includes(line.productId),
+  const unavailableItems = items.filter((line) =>
+    unavailableIds.includes(line.productId),
   );
   const hasRetryableItems = retryableIds.length > 0;
   const hasStockIssues = cartItems.some(
@@ -210,6 +228,176 @@ export function CartView() {
     (total, line) => total + line.product.pricePaise * line.quantity,
     0,
   );
+
+  useEffect(() => {
+    if (
+      unresolved ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      try {
+        window.sessionStorage.removeItem("morrow-cart-image-transition");
+      } catch {
+        // A regular row fade is the fallback when session storage is unavailable.
+      }
+      return;
+    }
+
+    let transition: CartImageTransition | null = null;
+    try {
+      const stored = window.sessionStorage.getItem(
+        "morrow-cart-image-transition",
+      );
+      if (stored) transition = JSON.parse(stored) as CartImageTransition;
+      window.sessionStorage.removeItem("morrow-cart-image-transition");
+    } catch {
+      return;
+    }
+    if (
+      !transition ||
+      !cartItems.some((line) => line.cartProductId === transition?.productId)
+    ) {
+      return;
+    }
+
+    const target = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".cart-row__image[data-cart-image-id]",
+      ),
+    ).find((element) => element.dataset.cartImageId === transition?.productId);
+    const image = target?.querySelector("img");
+    const rect = target?.getBoundingClientRect();
+    if (!image || !rect || rect.width <= 0 || rect.height <= 0) return;
+
+    const overlay = image.cloneNode(true) as HTMLImageElement;
+    overlay.setAttribute("aria-hidden", "true");
+    Object.assign(overlay.style, {
+      position: "fixed",
+      zIndex: "120",
+      top: `${rect.top}px`,
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      maxWidth: "none",
+      pointerEvents: "none",
+      objectFit: "cover",
+      borderRadius: "10px",
+      transformOrigin: "top left",
+      willChange: "transform",
+    });
+    document.body.append(overlay);
+    const offsetX = transition.left - rect.left;
+    const offsetY = transition.top - rect.top;
+    const scaleX = transition.width / rect.width;
+    const scaleY = transition.height / rect.height;
+    const animation = overlay.animate(
+      [
+        {
+          transform: `translate(${offsetX}px, ${offsetY}px) scale(${scaleX}, ${scaleY})`,
+        },
+        { transform: "translate(0, 0) scale(1, 1)" },
+      ],
+      { duration: 480, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+    );
+    void animation.finished.then(
+      () => overlay.remove(),
+      () => overlay.remove(),
+    );
+  }, [cartItems, unresolved]);
+
+  useEffect(
+    () => () => {
+      if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!mobileSummaryOpen) return;
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : summaryToggleRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    summaryCloseRef.current?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileSummaryOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const panel = document.querySelector<HTMLElement>(
+        ".cart-mobile-sheet__panel",
+      );
+      if (!panel) return;
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      if (restoreFocusRef.current?.isConnected) restoreFocusRef.current.focus();
+    };
+  }, [mobileSummaryOpen]);
+
+  function handleRemove(
+    productId: string,
+    product: StoreProduct,
+    quantity: number,
+  ) {
+    const index = cartItems.findIndex(
+      (line) => line.cartProductId === productId,
+    );
+    const focusTarget =
+      cartItems[index + 1]?.cartProductId ??
+      cartItems[index - 1]?.cartProductId ??
+      null;
+    removeItem(productId);
+    setRemovedItem({ product, quantity });
+    setAnnouncement(`${product.name} removed from your bag.`);
+    if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+    undoTimer.current = window.setTimeout(() => {
+      setRemovedItem(null);
+      undoTimer.current = null;
+    }, 5000);
+    window.requestAnimationFrame(() => {
+      const target = focusTarget ? rowRefs.current.get(focusTarget) : null;
+      const emptyHeading =
+        document.querySelector<HTMLElement>(".cart-empty > h1");
+      (target ?? titleRef.current ?? emptyHeading)?.focus();
+    });
+  }
+
+  function handleUndo() {
+    if (!removedItem) return;
+    const restored = addItem(removedItem.product, removedItem.quantity, {
+      openDrawer: false,
+    });
+    if (!restored) return;
+    if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+    undoTimer.current = null;
+    setAnnouncement(`${removedItem.product.name} restored to your bag.`);
+    setRemovedItem(null);
+    window.requestAnimationFrame(() => {
+      rowRefs.current.get(removedItem.product.id)?.focus();
+    });
+  }
 
   if (unresolved && items.length > 0) {
     return (
@@ -229,58 +417,74 @@ export function CartView() {
 
   if (cartItems.length === 0) {
     return (
-      <main className="page-shell min-h-[55vh] py-16 md:py-24">
-        <div className="empty-state mx-auto max-w-2xl">
-          <p className="section-kicker">Your bag</p>
-          <h1 className="mt-4 text-3xl font-medium tracking-[-0.05em]">
-            {items.length > 0 ? "Some items need attention." : "A little room for something considered."}
-          </h1>
-          <p className="mt-3 text-sm leading-7 text-store-muted">
-            {loadError ||
-              "Your bag is empty. Browse the collection to find a place to start."}
-          </p>
-          {unavailableItems.length ? (
-            <ul className="cart-unavailable-list">
-              {unavailableItems.map((line) => (
-                <li key={line.productId}>
-                  <span>{line.preview?.name ?? "Unavailable product"}</span>
-                  <button
-                    className="admin-text-link"
-                    onClick={() => removeItem(line.productId)}
-                    type="button"
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {hasRetryableItems ? (
-            <button
-              className="admin-text-link mt-4"
-              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-              type="button"
-            >
-              Try again
-            </button>
-          ) : null}
-          <div className="mt-7 flex justify-center">
-            <Button label="Explore the collection" variant="primary" href="/" />
+      <main className="cart-page page-shell">
+        {items.length > 0 ? (
+          <div className="cart-attention">
+            <p className="section-kicker">Your bag</p>
+            <h1>Some items need attention.</h1>
+            <p role="status">
+              {loadError || "Items need attention before checkout."}
+            </p>
+            {unavailableItems.length ? (
+              <ul className="cart-unavailable-list">
+                {unavailableItems.map((line) => (
+                  <li key={line.productId}>
+                    <span>{line.preview?.name ?? "Unavailable product"}</span>
+                    <button
+                      className="admin-text-link"
+                      onClick={() => removeItem(line.productId)}
+                      type="button"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {hasRetryableItems ? (
+              <button
+                className="admin-text-link mt-4"
+                onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+                type="button"
+              >
+                Try again
+              </button>
+            ) : null}
           </div>
-        </div>
+        ) : (
+          <CartEmptyState />
+        )}
+        {removedItem ? (
+          <div className="cart-undo" role="status">
+            <span>Removed {removedItem.product.name}.</span>
+            <button onClick={handleUndo} type="button">
+              Undo
+            </button>
+          </div>
+        ) : null}
       </main>
     );
   }
 
   return (
-    <main className="page-shell min-h-[60vh] py-12 md:py-20">
-      <div className="mb-8 border-b border-store-line pb-7">
+    <main className="cart-page page-shell">
+      <div className="cart-page__header">
         <p className="section-kicker">Your selection</p>
-        <h1 className="mt-3 text-4xl font-medium tracking-[-0.06em] md:text-5xl">
-          Your bag <span className="text-store-muted">({cartItems.length})</span>
+        <h1 className="cart-page__title" ref={titleRef} tabIndex={-1}>
+          <span>Your bag</span>
+          <span
+            aria-label={`${itemCount} items`}
+            className="cart-page__count"
+            key={itemCount}
+          >
+            {itemCount}
+          </span>
         </h1>
-        <CheckoutProgress currentStep="cart" />
+        <CheckoutProgress currentStep="bag" />
       </div>
+      <p className="sr-only" aria-live="polite" role="status">
+        {announcement}
+      </p>
       {loadError ? (
         <p className="account-message mt-5" role="status">
           {loadError}
@@ -299,7 +503,9 @@ export function CartView() {
         <ul className="cart-unavailable-list">
           {unavailableItems.map((line) => (
             <li key={line.productId}>
-              <span>{line.preview?.name ?? "An item"} is no longer available.</span>
+              <span>
+                {line.preview?.name ?? "An item"} is no longer available.
+              </span>
               <button
                 className="admin-text-link"
                 onClick={() => removeItem(line.productId)}
@@ -311,130 +517,132 @@ export function CartView() {
           ))}
         </ul>
       ) : null}
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
-        <div>
-          {cartItems.map(({ cartProductId, product, quantity }) => {
+      <div className="cart-layout">
+        <section aria-label="Items in your bag" className="cart-items">
+          {cartItems.map(({ cartProductId, product, quantity }, index) => {
             const maxAllowed = Math.min(product.stock, MAX_CART_LINE_QUANTITY);
             const exceedsStock = product.stock > 0 && quantity > product.stock;
             return (
-              <article key={cartProductId} className="cart-row">
-                <Link
-                  href={getProductHref(product)}
-                  className="cart-row__image"
-                  aria-label={`View ${product.name}`}
-                >
-                  <StoreImage
-                    src={product.image}
-                    alt={product.imageAlt}
-                    fill
-                    sizes="112px"
-                  />
-                </Link>
-                <div className="min-w-0">
-                  <p className="text-[0.65rem] uppercase tracking-[0.12em] text-store-muted">
-                    {product.categoryName}
-                  </p>
-                  <Link
-                    href={getProductHref(product)}
-                    className="mt-1 inline-block text-sm font-medium text-store-ink no-underline hover:underline"
-                  >
-                    {product.name}
-                  </Link>
-                  <p className="mt-2 text-sm">
-                    {formatPrice(product.pricePaise)}
-                    {product.compareAtPricePaise ? (
-                      <span className="product-card__compare ml-2">
-                        MRP {formatPrice(product.compareAtPricePaise)}
-                      </span>
-                    ) : null}
-                  </p>
-                  {product.stock < 1 ? (
-                    <p className="account-message mt-2" role="status">
-                      Out of stock. Remove this item before checkout.
-                    </p>
-                  ) : exceedsStock ? (
-                    <p className="account-message mt-2" role="status">
-                      Only {product.stock} left in stock.{" "}
-                      <button
-                        className="underline"
-                        onClick={() => setQuantity(cartProductId, product.stock)}
-                        type="button"
-                      >
-                        Adjust to {product.stock}
-                      </button>
-                    </p>
-                  ) : null}
-                  <div className="mt-4 flex flex-wrap items-center gap-4">
-                    <div
-                      className="quantity-control"
-                      aria-label={`Quantity for ${product.name}`}
-                    >
-                      <button
-                        type="button"
-                        aria-label={`Decrease ${product.name} quantity`}
-                        onClick={() => setQuantity(cartProductId, quantity - 1)}
-                      >
-                        −
-                      </button>
-                      <span aria-live="polite">{quantity}</span>
-                      <button
-                        type="button"
-                        aria-label={`Increase ${product.name} quantity`}
-                        onClick={() => setQuantity(cartProductId, quantity + 1)}
-                        disabled={quantity >= maxAllowed}
-                      >
-                        +
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      className="flex min-h-11 items-center gap-2 text-xs text-store-muted hover:text-store-ink"
-                      onClick={() => removeItem(cartProductId)}
-                    >
-                      <StoreIcon name="remove" size={15} />
-                      Remove
-                    </button>
-                  </div>
-                </div>
-                <p className="cart-row__total text-right text-sm font-medium">
-                  {formatPrice(product.pricePaise * quantity)}
-                </p>
-              </article>
+              <CartItemRow
+                cartProductId={cartProductId}
+                delay={Math.min(index * 60, 360)}
+                exceedsStock={exceedsStock}
+                highlighted={addedMessage.startsWith(
+                  `${product.name} added to your bag`,
+                )}
+                key={cartProductId}
+                maxAllowed={maxAllowed}
+                onLimit={() =>
+                  setAnnouncement(
+                    product.stock < MAX_CART_LINE_QUANTITY
+                      ? `Only ${product.stock} left in stock for ${product.name}.`
+                      : `You can add up to ${MAX_CART_LINE_QUANTITY} of ${product.name} per order.`,
+                  )
+                }
+                onQuantityChange={(nextQuantity) => {
+                  setQuantity(cartProductId, nextQuantity);
+                  setAnnouncement(
+                    `Quantity updated to ${nextQuantity}, total ${formatPrice(product.pricePaise * nextQuantity).replace(/^₹\s*/, "")} rupees.`,
+                  );
+                }}
+                onRemove={() => handleRemove(cartProductId, product, quantity)}
+                product={product}
+                quantity={quantity}
+                rowRef={(node) => {
+                  if (node) rowRefs.current.set(cartProductId, node);
+                  else rowRefs.current.delete(cartProductId);
+                }}
+              />
             );
           })}
-        </div>
-
-        <aside className="h-fit border border-store-line bg-white p-6">
-          <h2 className="text-lg font-medium">Order summary</h2>
-          <div className="mt-6 flex justify-between text-sm">
-            <span className="text-store-muted">Subtotal</span>
-            <span>{formatPrice(subtotalPaise)}</span>
-          </div>
-          <ShippingProgress subtotalPaise={subtotalPaise} />
-          <p className="mt-4 border-t border-store-line pt-4 text-xs leading-6 text-store-muted">
-            Current prices and stock are checked again by the server at
-            checkout.
-          </p>
-          {hasStockIssues ? (
-            <p className="account-message mt-4" role="alert">
-              Adjust unavailable items before continuing to checkout.
-            </p>
-          ) : null}
-          <Button
-            label="Continue to checkout"
-            variant="primary"
-            href="/checkout"
-            isDisabled={hasStockIssues}
-            width="100%"
+        </section>
+        <aside aria-label="Order summary" className="cart-desktop-receipt">
+          <ReceiptSummary
+            hasStockIssues={hasStockIssues}
+            subtotalPaise={subtotalPaise}
           />
-          <Link
-            href="/"
-            className="mt-4 block text-center text-xs text-store-muted underline underline-offset-4"
-          >
-            Continue browsing
-          </Link>
         </aside>
       </div>
+      <CartRecommendations
+        excludeIds={new Set(cartItems.map((line) => line.product.id))}
+        onAdd={(product) => {
+          const added = addItem(product, 1, { openDrawer: false });
+          if (added) {
+            setAnnouncement(`${product.name} added to your bag.`);
+          }
+        }}
+      />
+      {removedItem ? (
+        <div className="cart-undo" role="status">
+          <span>Removed {removedItem.product.name}.</span>
+          <button onClick={handleUndo} type="button">
+            Undo
+          </button>
+        </div>
+      ) : null}
+      <div className="cart-mobile-bar">
+        <button
+          aria-controls="cart-mobile-receipt"
+          aria-expanded={mobileSummaryOpen}
+          className="cart-mobile-bar__summary"
+          onClick={() => setMobileSummaryOpen((open) => !open)}
+          ref={summaryToggleRef}
+          type="button"
+        >
+          <span>Items subtotal</span>
+          <strong>{formatPrice(subtotalPaise)}</strong>
+        </button>
+        <Button
+          label="Checkout"
+          variant="primary"
+          href="/checkout"
+          isDisabled={hasStockIssues}
+        />
+      </div>
+      {mobileSummaryOpen ? (
+        <div
+          className="cart-mobile-sheet"
+          onClick={() => setMobileSummaryOpen(false)}
+          role="presentation"
+        >
+          <section
+            aria-modal="true"
+            aria-label="Order summary"
+            className="cart-mobile-sheet__panel"
+            id="cart-mobile-receipt"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+          >
+            <button
+              aria-label="Close order summary"
+              className="cart-mobile-sheet__close"
+              onClick={() => setMobileSummaryOpen(false)}
+              onPointerDown={(event) => {
+                event.currentTarget.dataset.dragStartY = String(event.clientY);
+              }}
+              onPointerUp={(event) => {
+                const startY = Number(event.currentTarget.dataset.dragStartY);
+                delete event.currentTarget.dataset.dragStartY;
+                if (Number.isFinite(startY) && event.clientY - startY > 64) {
+                  setMobileSummaryOpen(false);
+                }
+              }}
+              onPointerCancel={(event) => {
+                delete event.currentTarget.dataset.dragStartY;
+              }}
+              ref={summaryCloseRef}
+              type="button"
+            >
+              <span aria-hidden="true" />
+              Close
+            </button>
+            <ReceiptSummary
+              hasStockIssues={hasStockIssues}
+              subtotalPaise={subtotalPaise}
+            />
+          </section>
+        </div>
+      ) : null}
     </main>
   );
 }

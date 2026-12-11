@@ -47,6 +47,7 @@ export function QuickViewDialog({
     <dialog
       aria-labelledby="quick-view-title"
       className="quick-view-dialog"
+      data-lenis-prevent
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -139,7 +140,7 @@ export function QuickViewDialog({
           <p className={product.stock > 0 ? "quick-view-dialog__availability" : "quick-view-dialog__availability is-unavailable"}>
             <span aria-hidden="true" />
             {product.stock > 0
-              ? product.stock <= LOW_STOCK_THRESHOLD
+              ? product.stock <= (product.lowStockThreshold ?? LOW_STOCK_THRESHOLD)
                 ? `Only ${product.stock} left in stock`
                 : "Available to add to your bag"
               : "Currently out of stock"}

@@ -19,6 +19,7 @@ export type StoreProduct = {
   pricePaise: number;
   compareAtPricePaise?: number;
   stock: number;
+  lowStockThreshold?: number;
   image: string;
   imageAlt: string;
   images?: { url: string; altText: string }[];

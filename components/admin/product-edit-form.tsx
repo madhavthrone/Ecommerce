@@ -96,6 +96,17 @@ export function ProductEditForm({
     setIsDirty(true);
   }
 
+  function removeAllImages() {
+    for (const image of images) {
+      if (image.file) {
+        URL.revokeObjectURL(image.url);
+        objectUrls.current.delete(image.url);
+      }
+    }
+    setImages([]);
+    setIsDirty(true);
+  }
+
   function moveImage(index: number, direction: -1 | 1) {
     const target = index + direction;
     if (target < 0 || target >= images.length) return;
@@ -129,9 +140,9 @@ export function ProductEditForm({
     const nextFieldErrors: Record<string, string> = {};
 
     if (!name) nextFieldErrors.name = "Enter a product name.";
-    if (!sku || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(sku)) {
+    if (!sku || !/^[A-Za-z0-9][A-Za-z0-9._-]*(?:\(\d+\))?$/.test(sku)) {
       nextFieldErrors.sku =
-        "Enter a valid SKU starting with a letter or number.";
+        "Enter a valid SKU; a copy suffix may use parentheses and digits.";
     }
     if (!categoryId) nextFieldErrors.categoryId = "Choose a category.";
     if (!Number.isFinite(price) || price <= 0) {
@@ -244,7 +255,7 @@ export function ProductEditForm({
               defaultValue={product.sku}
               maxLength={80}
               name="sku"
-              pattern="[A-Za-z0-9][A-Za-z0-9._-]*"
+              pattern="[A-Za-z0-9][A-Za-z0-9._-]*(\([0-9]+\))?"
               required
             />
             {fieldErrors.sku ? (
@@ -373,6 +384,14 @@ export function ProductEditForm({
               </li>
             ))}
           </ol>
+          <button
+            className="admin-text-link"
+            disabled={saving || images.length === 0}
+            onClick={removeAllImages}
+            type="button"
+          >
+            Remove all images
+          </button>
           <label className="account-field">
             <span>Image description (optional)</span>
             <input className="account-input" defaultValue={product.images[0]?.altText ?? ""} maxLength={300} name="imageAlt" />

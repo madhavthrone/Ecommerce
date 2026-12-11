@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import { useCart } from "@/components/store/cart-provider";
 import {
   CheckoutProgress,
@@ -23,6 +29,7 @@ import {
 import { addressSchema } from "@/lib/order-validation";
 import { loadRazorpay } from "@/lib/razorpay-client";
 import { formatPrice } from "@/lib/store-data";
+import { checkoutMotion } from "@/components/store/motion-config";
 
 type Quote = {
   items: {
@@ -49,6 +56,22 @@ type Quote = {
 };
 
 type PaymentMethod = "razorpay" | "cash_on_delivery";
+type CheckoutStage = Exclude<CheckoutStep, "bag">;
+type CheckoutField = keyof typeof addressSchema.shape;
+const checkoutStages: CheckoutStage[] = [
+  "details",
+  "delivery",
+  "payment",
+  "review",
+];
+
+function isCheckoutStage(value: unknown): value is CheckoutStage {
+  return (
+    typeof value === "string" && checkoutStages.includes(value as CheckoutStage)
+  );
+}
+
+const detailsSchema = addressSchema.pick({ name: true, phone: true });
 
 const MIN_CONFIRMATION_SCREEN_MS = 1500;
 const SUCCESS_SCREEN_TIMEOUT_MS = 3 * 60 * 1000;
@@ -82,9 +105,9 @@ export function CheckoutView({
     null,
   );
   const [codEnabled, setCodEnabled] = useState(false);
-  const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>("razorpay");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay");
   const [error, setError] = useState("");
+  const [shakeForm, setShakeForm] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
   const [isBusy, setIsBusy] = useState(false);
@@ -93,12 +116,10 @@ export function CheckoutView({
   const [addressesError, setAddressesError] = useState("");
   const [addressesRefreshTick, setAddressesRefreshTick] = useState(0);
   const [addressBusy, setAddressBusy] = useState(false);
-  const [checkoutStep, setCheckoutStep] = useState<Exclude<CheckoutStep, "cart">>(
-    "address",
-  );
-  const [confirmedAddress, setConfirmedAddress] = useState<
-    ReturnType<typeof addressSchema.parse> | null
-  >(null);
+  const [checkoutStep, setCheckoutStep] = useState<CheckoutStage>("details");
+  const [confirmedAddress, setConfirmedAddress] = useState<ReturnType<
+    typeof addressSchema.parse
+  > | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [pendingReference, setPendingReference] = useState("");
   const [orderStage, setOrderStage] = useState<
@@ -108,7 +129,12 @@ export function CheckoutView({
     reference: string;
     paymentMethod: PaymentMethod;
   } | null>(null);
+  const [completedQuote, setCompletedQuote] = useState<Quote | null>(null);
+  const [copiedReference, setCopiedReference] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const shakeTimer = useRef<number | null>(null);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const returnToReviewRef = useRef(false);
   const idempotencyKey = useRef("");
   const submittingRef = useRef(false);
   const confirmationStartedAt = useRef<number | null>(null);
@@ -118,7 +144,68 @@ export function CheckoutView({
   );
   const idempotencyStorageKey = `morrow-order-idempotency:${itemsKey}`;
   const idempotencyStorageKeyRef = useRef(idempotencyStorageKey);
-  idempotencyStorageKeyRef.current = idempotencyStorageKey;
+
+  useEffect(() => {
+    idempotencyStorageKeyRef.current = idempotencyStorageKey;
+  }, [idempotencyStorageKey]);
+
+  useEffect(() => {
+    window.history.replaceState(
+      {
+        ...window.history.state,
+        checkoutStep: "details",
+      },
+      "",
+      window.location.href,
+    );
+
+    function restoreStep(event: PopStateEvent) {
+      if (isCheckoutStage(event.state?.checkoutStep)) {
+        setCheckoutStep(event.state.checkoutStep);
+      }
+    }
+    window.addEventListener("popstate", restoreStep);
+    return () => window.removeEventListener("popstate", restoreStep);
+  }, []);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() =>
+      stepHeadingRef.current?.focus(),
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, [checkoutStep]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const updateKeyboardOffset = () => {
+      const offset = Math.max(
+        0,
+        window.innerHeight - viewport.height - viewport.offsetTop,
+      );
+      document.documentElement.style.setProperty(
+        "--checkout-keyboard-offset",
+        `${offset}px`,
+      );
+    };
+    updateKeyboardOffset();
+    viewport.addEventListener("resize", updateKeyboardOffset);
+    viewport.addEventListener("scroll", updateKeyboardOffset);
+    return () => {
+      viewport.removeEventListener("resize", updateKeyboardOffset);
+      viewport.removeEventListener("scroll", updateKeyboardOffset);
+      document.documentElement.style.removeProperty(
+        "--checkout-keyboard-offset",
+      );
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (shakeTimer.current !== null) window.clearTimeout(shakeTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -211,9 +298,7 @@ export function CheckoutView({
   useEffect(() => {
     if (!completedOrder) return;
     const timeout = window.setTimeout(() => {
-      router.replace(
-        `/orders/${encodeURIComponent(completedOrder.reference)}`,
-      );
+      router.replace(`/orders/${encodeURIComponent(completedOrder.reference)}`);
     }, SUCCESS_SCREEN_TIMEOUT_MS);
     return () => window.clearTimeout(timeout);
   }, [completedOrder, router]);
@@ -278,22 +363,63 @@ export function CheckoutView({
 
   const quoteIsCurrent = quoteState.key === itemsKey;
   const quote = items.length ? quoteState.quote : null;
-  const quoteError =
-    items.length && quoteIsCurrent ? quoteState.error : "";
+  const quoteError = items.length && quoteIsCurrent ? quoteState.error : "";
 
   function startOrderConfirmation() {
-    confirmationStartedAt.current = Date.now();
+    confirmationStartedAt.current = window.performance.now();
     setOrderStage("confirming");
   }
 
-  async function finishOrder(reference: string, method: PaymentMethod) {
+  function goToStep(step: CheckoutStage) {
+    if (step === checkoutStep) return;
+    window.history.pushState(
+      { ...window.history.state, checkoutStep: step },
+      "",
+      window.location.href,
+    );
+    setCheckoutStep(step);
+  }
+
+  function focusFirstInvalid(errors: Record<string, string>) {
+    const firstField = Object.keys(errors)[0];
+    if (!firstField) return;
+    window.requestAnimationFrame(() => {
+      const field = formRef.current?.elements.namedItem(firstField);
+      if (field instanceof HTMLElement) field.focus();
+    });
+  }
+
+  function shakeCheckoutForm() {
+    setShakeForm(false);
+    window.requestAnimationFrame(() => setShakeForm(true));
+    if (shakeTimer.current !== null) window.clearTimeout(shakeTimer.current);
+    shakeTimer.current = window.setTimeout(() => setShakeForm(false), 420);
+  }
+
+  function validateField(field: CheckoutField) {
+    const control = formRef.current?.elements.namedItem(field);
+    const value = control instanceof HTMLInputElement ? control.value : "";
+    const result = addressSchema.shape[field].safeParse(value);
+    setFieldErrors((current) => {
+      const next = { ...current };
+      if (result.success) delete next[field];
+      else next[field] = result.error.issues[0]?.message ?? "Check this field.";
+      return next;
+    });
+  }
+
+  async function finishOrder(
+    reference: string,
+    method: PaymentMethod,
+    totals?: Pick<Quote, "subtotalPaise" | "shippingPaise" | "totalPaise">,
+  ) {
     const startedAt = confirmationStartedAt.current;
     const remainingMs =
       startedAt === null
         ? 0
         : Math.max(
             0,
-            MIN_CONFIRMATION_SCREEN_MS - (Date.now() - startedAt),
+            MIN_CONFIRMATION_SCREEN_MS - (window.performance.now() - startedAt),
           );
     if (remainingMs > 0) {
       await new Promise<void>((resolve) => {
@@ -304,6 +430,12 @@ export function CheckoutView({
     confirmationStartedAt.current = null;
     setIsDirty(false);
     removeStorageItem(getSafeSessionStorage(), idempotencyStorageKey);
+    if (quoteState.key === itemsKey && quoteState.quote) {
+      setCompletedQuote({
+        ...quoteState.quote,
+        ...totals,
+      });
+    }
     clearCart();
     setOrderStage("success");
     setCompletedOrder({ reference, paymentMethod: method });
@@ -311,6 +443,7 @@ export function CheckoutView({
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (checkoutStep !== "review") return;
     if (submittingRef.current) return;
 
     setError("");
@@ -331,8 +464,11 @@ export function CheckoutView({
 
     const parsedAddress = addressSchema.safeParse(rawAddress);
     if (!parsedAddress.success) {
-      setFieldErrors(formatZodFieldErrors(parsedAddress.error));
+      const errors = formatZodFieldErrors(parsedAddress.error);
+      setFieldErrors(errors);
       setError("Please check the highlighted delivery fields.");
+      shakeCheckoutForm();
+      focusFirstInvalid(errors);
       return;
     }
 
@@ -340,7 +476,9 @@ export function CheckoutView({
       (paymentMethod === "razorpay" && !paymentConfigured) ||
       (paymentMethod === "cash_on_delivery" && !codEnabled)
     ) {
-      setError("That payment method is currently unavailable. No order was created.");
+      setError(
+        "That payment method is currently unavailable. No order was created.",
+      );
       return;
     }
     if (!quote || !quoteIsCurrent || !quote.allInStock) {
@@ -370,7 +508,10 @@ export function CheckoutView({
         body: JSON.stringify({
           idempotencyKey: idempotencyKey.current,
           paymentMethod,
-          items: items.map(({ productId, quantity }) => ({ productId, quantity })),
+          items: items.map(({ productId, quantity }) => ({
+            productId,
+            quantity,
+          })),
           address: parsedAddress.data,
         }),
       });
@@ -391,6 +532,9 @@ export function CheckoutView({
           publicReference: string;
           status: string;
           paymentProvider: string;
+          subtotalPaise: number;
+          shippingPaise: number;
+          totalPaise: number;
         };
         inventoryReservationMinutes: number;
       };
@@ -402,7 +546,7 @@ export function CheckoutView({
       setPaymentMethod(orderPaymentMethod);
 
       if (orderPaymentMethod === "cash_on_delivery") {
-        await finishOrder(order.publicReference, orderPaymentMethod);
+        await finishOrder(order.publicReference, orderPaymentMethod, order);
         return;
       }
 
@@ -410,7 +554,9 @@ export function CheckoutView({
         `/api/orders/${encodeURIComponent(order.publicReference)}/payment`,
         { method: "POST" },
       );
-      const paymentBody: unknown = await paymentResponse.json().catch(() => null);
+      const paymentBody: unknown = await paymentResponse
+        .json()
+        .catch(() => null);
       if (!paymentResponse.ok) {
         if (paymentResponse.status === 409) {
           idempotencyKey.current = "";
@@ -474,7 +620,7 @@ export function CheckoutView({
               );
               return;
             }
-            await finishOrder(order.publicReference, "razorpay");
+            await finishOrder(order.publicReference, "razorpay", order);
           } catch (reason) {
             confirmationStartedAt.current = null;
             setOrderStage("idle");
@@ -511,7 +657,9 @@ export function CheckoutView({
       confirmationStartedAt.current = null;
       setOrderStage("idle");
       setError(
-        reason instanceof Error ? reason.message : "Could not place your order.",
+        reason instanceof Error
+          ? reason.message
+          : "Could not place your order.",
       );
     } finally {
       submittingRef.current = false;
@@ -594,7 +742,9 @@ export function CheckoutView({
       setIsDirty(false);
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : "Could not save this address.",
+        reason instanceof Error
+          ? reason.message
+          : "Could not save this address.",
       );
     } finally {
       setAddressBusy(false);
@@ -632,10 +782,10 @@ export function CheckoutView({
     }
   }
 
-  function clearFieldError(field: string) {
+  function clearFieldError(field: CheckoutField) {
     setIsDirty(true);
-    if (checkoutStep === "confirm") {
-      setCheckoutStep("address");
+    if (checkoutStep === "review") {
+      goToStep(field === "name" || field === "phone" ? "details" : "delivery");
       setConfirmedAddress(null);
     }
     if (fieldErrors[field]) {
@@ -647,12 +797,47 @@ export function CheckoutView({
     }
   }
 
-  function continueToConfirm() {
+  function continueToDelivery() {
     setError("");
     setFieldErrors({});
     const form = formRef.current;
     if (!form) return;
 
+    const formData = new FormData(form);
+    const result = detailsSchema.safeParse({
+      name: String(formData.get("name") ?? ""),
+      phone: String(formData.get("phone") ?? ""),
+    });
+    if (!result.success) {
+      const errors = formatZodFieldErrors(result.error);
+      setFieldErrors(errors);
+      setError("Please check your contact details.");
+      shakeCheckoutForm();
+      focusFirstInvalid(errors);
+      return;
+    }
+
+    if (returnToReviewRef.current) {
+      if (confirmedAddress) {
+        setConfirmedAddress({
+          ...confirmedAddress,
+          name: result.data.name,
+          phone: result.data.phone,
+        });
+      }
+      returnToReviewRef.current = false;
+      goToStep("review");
+    } else {
+      goToStep("delivery");
+    }
+    setError("");
+  }
+
+  function continueToPayment() {
+    setError("");
+    setFieldErrors({});
+    const form = formRef.current;
+    if (!form) return;
     const formData = new FormData(form);
     const result = addressSchema.safeParse({
       name: String(formData.get("name") ?? ""),
@@ -665,14 +850,39 @@ export function CheckoutView({
       country: String(formData.get("country") ?? ""),
     });
     if (!result.success) {
-      setFieldErrors(formatZodFieldErrors(result.error));
+      const errors = formatZodFieldErrors(result.error);
+      setFieldErrors(errors);
       setError("Please check the highlighted delivery fields.");
+      shakeCheckoutForm();
+      focusFirstInvalid(errors);
       return;
     }
-
     setConfirmedAddress(result.data);
-    setCheckoutStep("confirm");
+    if (returnToReviewRef.current) {
+      returnToReviewRef.current = false;
+      goToStep("review");
+    } else {
+      goToStep("payment");
+    }
+  }
+
+  function continueToReview() {
     setError("");
+    if (
+      (paymentMethod === "razorpay" && paymentConfigured !== true) ||
+      (paymentMethod === "cash_on_delivery" && !codEnabled)
+    ) {
+      setError(
+        "That payment method is currently unavailable. No order was created.",
+      );
+      return;
+    }
+    if (!quote || !quoteIsCurrent || !quote.allInStock) {
+      setError("Refresh your cart and check availability before continuing.");
+      return;
+    }
+    returnToReviewRef.current = false;
+    goToStep("review");
   }
 
   if (orderStage === "confirming") {
@@ -700,25 +910,27 @@ export function CheckoutView({
     const isCashOnDelivery =
       completedOrder.paymentMethod === "cash_on_delivery";
     return (
-      <main className="page-shell route-state-page">
+      <main className="page-shell route-state-page checkout-confirmation">
         <section
           aria-labelledby="checkout-success-title"
           aria-live="polite"
-          className="status-panel checkout-success checkout-success--complete"
+          className="checkout-confirmation__content checkout-success--complete"
         >
-          <div aria-hidden="true" className="checkout-success__icon">
-            <svg
-              fill="none"
-              height="32"
-              viewBox="0 0 32 32"
-              width="32"
-            >
+          <div aria-hidden="true" className="checkout-confirmation__ring">
+            <svg fill="none" height="38" viewBox="0 0 40 40" width="38">
+              <circle
+                className="checkout-confirmation__beads"
+                cx="20"
+                cy="20"
+                r="16"
+              />
               <path
-                d="m7 16.5 6 6L25 10"
+                d="m11 20 6 6 12-13"
+                className="checkout-confirmation__check"
                 stroke="currentColor"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth="2.5"
+                strokeWidth="2.2"
               />
             </svg>
           </div>
@@ -734,24 +946,83 @@ export function CheckoutView({
               : "Your payment is confirmed and your order has been placed."}
           </p>
           <p className="checkout-success__reference">
-            Order reference <strong>{completedOrder.reference}</strong>
+            Order reference
+            <span className="checkout-confirmation__reference-row">
+              <strong>{completedOrder.reference}</strong>
+              <button
+                aria-label={
+                  copiedReference
+                    ? "Order reference copied"
+                    : "Copy order reference"
+                }
+                className={`checkout-confirmation__copy${copiedReference ? " is-copied" : ""}`}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      completedOrder.reference,
+                    );
+                    setCopiedReference(true);
+                    window.setTimeout(() => setCopiedReference(false), 1800);
+                  } catch {
+                    setNotice("Copy is unavailable in this browser.");
+                  }
+                }}
+                type="button"
+              >
+                {copiedReference ? "Copied" : "Copy"}
+              </button>
+            </span>
           </p>
           <p className="checkout-success__redirect">
             This page will return to your order details automatically in 3
             minutes.
           </p>
+          {completedQuote ? (
+            <div className="checkout-confirmation__receipt">
+              <h2>Order receipt</h2>
+              {completedQuote.items.map((item, index) => (
+                <p
+                  className="checkout-confirmation__line"
+                  key={item.id}
+                  style={
+                    {
+                      "--receipt-line-delay": `${index * checkoutMotion.receiptLineStaggerMs}ms`,
+                    } as CSSProperties
+                  }
+                >
+                  <span>
+                    {item.name} × {item.quantity}
+                  </span>
+                  <strong>{formatPrice(item.lineTotalPaise)}</strong>
+                </p>
+              ))}
+              <p className="checkout-confirmation__line">
+                <span>Subtotal</span>
+                <strong>{formatPrice(completedQuote.subtotalPaise)}</strong>
+              </p>
+              <p className="checkout-confirmation__line">
+                <span>Delivery</span>
+                <strong>
+                  {completedQuote.shippingPaise
+                    ? formatPrice(completedQuote.shippingPaise)
+                    : "Free"}
+                </strong>
+              </p>
+              <p className="checkout-confirmation__line checkout-confirmation__line--total">
+                <span>Total</span>
+                <strong>{formatPrice(completedQuote.totalPaise)}</strong>
+              </p>
+            </div>
+          ) : null}
           <div className="status-panel__actions">
-            <Link
-              className="status-panel__action is-secondary"
-              href="/"
-            >
-              Home
+            <Link className="status-panel__action is-secondary" href="/">
+              Continue shopping
             </Link>
             <Link
               className="status-panel__action"
               href={`/orders/${encodeURIComponent(completedOrder.reference)}`}
             >
-              View order details
+              View order &amp; status
             </Link>
           </div>
         </section>
@@ -777,243 +1048,392 @@ export function CheckoutView({
   }
 
   return (
-    <main className="page-shell min-h-[60vh] py-12 md:py-20">
-      <header className="mb-8 border-b border-store-line pb-7">
+    <main
+      className="page-shell checkout-page"
+      style={
+        {
+          "--checkout-step-duration": `${checkoutMotion.stepTransitionMs}ms`,
+          "--checkout-ring-duration": `${checkoutMotion.confirmationRingMs}ms`,
+        } as CSSProperties
+      }
+    >
+      <header className="checkout-page__heading">
         <p className="section-kicker">Secure checkout</p>
-        <h1 className="mt-3 text-4xl font-medium tracking-[-0.06em] md:text-5xl">
-          {checkoutStep === "address" ? "Delivery details" : "Confirm your order"}
+        <h1 className="checkout-page__title" ref={stepHeadingRef} tabIndex={-1}>
+          {
+            {
+              details: "Your details",
+              delivery: "Delivery address",
+              payment: "Payment",
+              review: "Review your order",
+            }[checkoutStep]
+          }
         </h1>
-        <CheckoutProgress
-          currentStep={checkoutStep}
-          onStepChange={setCheckoutStep}
-        />
+        <CheckoutProgress currentStep={checkoutStep} onStepChange={goToStep} />
       </header>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
+      <div className="checkout-layout">
         <form
-          className="admin-form"
+          className={`checkout-form${shakeForm ? " is-shaking" : ""}`}
           noValidate
           onSubmit={placeOrder}
           ref={formRef}
         >
-          <div hidden={checkoutStep !== "address"}>
-          <div className="checkout-saved-addresses">
-            <fieldset className="checkout-saved-addresses__list">
-              <legend>Saved delivery addresses</legend>
-              {savedAddresses.length ? (
-                <div className="checkout-saved-addresses__options">
-                  {savedAddresses.map((address) => (
-                    <label
-                      className={`checkout-saved-address${selectedAddressId === address.id ? " is-selected" : ""}`}
-                      key={address.id}
+          <div
+            hidden={checkoutStep !== "details" && checkoutStep !== "delivery"}
+          >
+            <div hidden={checkoutStep !== "delivery"}>
+              <div className="checkout-saved-addresses">
+                <fieldset className="checkout-saved-addresses__list">
+                  <legend>Saved delivery addresses</legend>
+                  {savedAddresses.length ? (
+                    <div className="checkout-saved-addresses__options">
+                      {savedAddresses.map((address) => (
+                        <label
+                          className={`checkout-saved-address${selectedAddressId === address.id ? " is-selected" : ""}`}
+                          key={address.id}
+                        >
+                          <input
+                            checked={selectedAddressId === address.id}
+                            name="savedAddress"
+                            onChange={() => applySavedAddress(address.id)}
+                            type="radio"
+                            value={address.id}
+                          />
+                          <span className="checkout-saved-address__details">
+                            <strong>{address.name}</strong>
+                            <span>{address.phone}</span>
+                            <span>{address.addressLine1}</span>
+                            {address.addressLine2 ? (
+                              <span>{address.addressLine2}</span>
+                            ) : null}
+                            <span>
+                              {address.city}, {address.region}{" "}
+                              {address.postalCode}
+                            </span>
+                            <span>{address.country}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="checkout-saved-addresses__empty">
+                      No saved addresses yet.
+                    </p>
+                  )}
+                </fieldset>
+                <div className="checkout-saved-addresses__actions">
+                  {savedAddresses.length < 3 ? (
+                    <button
+                      className="admin-text-link"
+                      disabled={addressBusy}
+                      onClick={() => void saveCurrentAddress()}
+                      type="button"
                     >
-                      <input
-                        checked={selectedAddressId === address.id}
-                        name="savedAddress"
-                        onChange={() => applySavedAddress(address.id)}
-                        type="radio"
-                        value={address.id}
-                      />
-                      <span className="checkout-saved-address__details">
-                        <strong>{address.name}</strong>
-                        <span>{address.phone}</span>
-                        <span>{address.addressLine1}</span>
-                        {address.addressLine2 ? (
-                          <span>{address.addressLine2}</span>
-                        ) : null}
-                        <span>
-                          {address.city}, {address.region} {address.postalCode}
-                        </span>
-                        <span>{address.country}</span>
-                      </span>
-                    </label>
-                  ))}
+                      {addressBusy ? "Saving address…" : "Save this address"}
+                    </button>
+                  ) : null}
+                  {selectedAddressId ? (
+                    <button
+                      className="admin-text-link"
+                      disabled={addressBusy}
+                      onClick={() => void removeSelectedAddress()}
+                      type="button"
+                    >
+                      Remove selected
+                    </button>
+                  ) : null}
                 </div>
-              ) : (
-                <p className="checkout-saved-addresses__empty">
-                  No saved addresses yet.
+                {addressesError ? (
+                  <div className="checkout-saved-addresses__error">
+                    <p className="account-message" role="status">
+                      {addressesError}
+                    </p>
+                    <button
+                      className="admin-text-link"
+                      onClick={() =>
+                        setAddressesRefreshTick((tick) => tick + 1)
+                      }
+                      type="button"
+                    >
+                      Retry loading addresses
+                    </button>
+                  </div>
+                ) : null}
+                <p className="admin-help">
+                  Save up to three addresses to select them next time.
                 </p>
-              )}
-            </fieldset>
-            <div className="checkout-saved-addresses__actions">
-              {savedAddresses.length < 3 ? (
-                <button
-                  className="admin-text-link"
-                  disabled={addressBusy}
-                  onClick={() => void saveCurrentAddress()}
-                  type="button"
-                >
-                  {addressBusy ? "Saving address…" : "Save this address"}
-                </button>
-              ) : null}
-              {selectedAddressId ? (
-                <button
-                  className="admin-text-link"
-                  disabled={addressBusy}
-                  onClick={() => void removeSelectedAddress()}
-                  type="button"
-                >
-                  Remove selected
-                </button>
-              ) : null}
-            </div>
-            {addressesError ? (
-              <div className="checkout-saved-addresses__error">
-                <p className="account-message" role="status">{addressesError}</p>
-                <button
-                  className="admin-text-link"
-                  onClick={() =>
-                    setAddressesRefreshTick((tick) => tick + 1)
-                  }
-                  type="button"
-                >
-                  Retry loading addresses
-                </button>
               </div>
-            ) : null}
-            <p className="admin-help">
-              Save up to three addresses to select them next time.
-            </p>
+            </div>
+            <div
+              className="checkout-step-panel checkout-fields"
+              hidden={checkoutStep !== "details"}
+            >
+              <h2 className="checkout-step-panel__title">Contact details</h2>
+              <label className="account-field">
+                <span>Full name</span>
+                <input
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={
+                    fieldErrors.name ? "checkout-name-error" : undefined
+                  }
+                  autoComplete="name"
+                  className="account-input"
+                  defaultValue={customer.name}
+                  maxLength={100}
+                  minLength={2}
+                  name="name"
+                  onChange={() => clearFieldError("name")}
+                  onBlur={() => validateField("name")}
+                  placeholder=" "
+                  required
+                />
+                {fieldErrors.name ? (
+                  <span
+                    className="field-error"
+                    id="checkout-name-error"
+                    role="alert"
+                  >
+                    {fieldErrors.name}
+                  </span>
+                ) : null}
+              </label>
+              <label className="account-field">
+                <span>Email</span>
+                <input
+                  autoComplete="email"
+                  className="account-input"
+                  placeholder=" "
+                  readOnly
+                  type="email"
+                  value={customer.email}
+                />
+              </label>
+              <label className="account-field">
+                <span>Phone</span>
+                <input
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  aria-describedby={
+                    fieldErrors.phone ? "checkout-phone-error" : undefined
+                  }
+                  autoComplete="tel"
+                  className="account-input"
+                  inputMode="tel"
+                  maxLength={20}
+                  name="phone"
+                  onChange={() => clearFieldError("phone")}
+                  onBlur={() => validateField("phone")}
+                  placeholder=" "
+                  required
+                  type="tel"
+                />
+                {fieldErrors.phone ? (
+                  <span
+                    className="field-error"
+                    id="checkout-phone-error"
+                    role="alert"
+                  >
+                    {fieldErrors.phone}
+                  </span>
+                ) : null}
+              </label>
+            </div>
+            <div
+              className="checkout-step-panel checkout-fields"
+              hidden={checkoutStep !== "delivery"}
+            >
+              <h2 className="checkout-step-panel__title">Delivery address</h2>
+              <label className="account-field">
+                <span>Address</span>
+                <input
+                  aria-invalid={Boolean(fieldErrors.addressLine1)}
+                  aria-describedby={
+                    fieldErrors.addressLine1
+                      ? "checkout-address-error"
+                      : undefined
+                  }
+                  autoComplete="address-line1"
+                  className="account-input"
+                  maxLength={180}
+                  minLength={4}
+                  name="addressLine1"
+                  onChange={() => clearFieldError("addressLine1")}
+                  onBlur={() => validateField("addressLine1")}
+                  placeholder=" "
+                  required
+                />
+                {fieldErrors.addressLine1 ? (
+                  <span
+                    className="field-error"
+                    id="checkout-address-error"
+                    role="alert"
+                  >
+                    {fieldErrors.addressLine1}
+                  </span>
+                ) : null}
+              </label>
+              <label className="account-field">
+                <span>Apartment, suite, etc. (optional)</span>
+                <input
+                  aria-invalid={Boolean(fieldErrors.addressLine2)}
+                  aria-describedby={
+                    fieldErrors.addressLine2
+                      ? "checkout-address2-error"
+                      : undefined
+                  }
+                  autoComplete="address-line2"
+                  className="account-input"
+                  maxLength={180}
+                  name="addressLine2"
+                  onChange={() => clearFieldError("addressLine2")}
+                  onBlur={() => validateField("addressLine2")}
+                  placeholder=" "
+                />
+                {fieldErrors.addressLine2 ? (
+                  <span
+                    className="field-error"
+                    id="checkout-address2-error"
+                    role="alert"
+                  >
+                    {fieldErrors.addressLine2}
+                  </span>
+                ) : null}
+              </label>
+              <div className="admin-form-pair">
+                <label className="account-field">
+                  <span>City</span>
+                  <input
+                    aria-invalid={Boolean(fieldErrors.city)}
+                    aria-describedby={
+                      fieldErrors.city ? "checkout-city-error" : undefined
+                    }
+                    autoComplete="address-level2"
+                    className="account-input"
+                    maxLength={100}
+                    minLength={2}
+                    name="city"
+                    onChange={() => clearFieldError("city")}
+                    onBlur={() => validateField("city")}
+                    placeholder=" "
+                    required
+                  />
+                  {fieldErrors.city ? (
+                    <span
+                      className="field-error"
+                      id="checkout-city-error"
+                      role="alert"
+                    >
+                      {fieldErrors.city}
+                    </span>
+                  ) : null}
+                </label>
+                <label className="account-field">
+                  <span>State / region</span>
+                  <input
+                    aria-invalid={Boolean(fieldErrors.region)}
+                    aria-describedby={
+                      fieldErrors.region ? "checkout-region-error" : undefined
+                    }
+                    autoComplete="address-level1"
+                    className="account-input"
+                    maxLength={100}
+                    minLength={2}
+                    name="region"
+                    onChange={() => clearFieldError("region")}
+                    onBlur={() => validateField("region")}
+                    placeholder=" "
+                    required
+                  />
+                  {fieldErrors.region ? (
+                    <span
+                      className="field-error"
+                      id="checkout-region-error"
+                      role="alert"
+                    >
+                      {fieldErrors.region}
+                    </span>
+                  ) : null}
+                </label>
+              </div>
+              <div className="admin-form-pair">
+                <label className="account-field">
+                  <span>Postal code</span>
+                  <input
+                    aria-invalid={Boolean(fieldErrors.postalCode)}
+                    aria-describedby={
+                      fieldErrors.postalCode
+                        ? "checkout-postal-error"
+                        : undefined
+                    }
+                    autoComplete="postal-code"
+                    className="account-input"
+                    inputMode="numeric"
+                    maxLength={12}
+                    name="postalCode"
+                    onChange={() => clearFieldError("postalCode")}
+                    onBlur={() => validateField("postalCode")}
+                    placeholder=" "
+                    required
+                  />
+                  {fieldErrors.postalCode ? (
+                    <span
+                      className="field-error"
+                      id="checkout-postal-error"
+                      role="alert"
+                    >
+                      {fieldErrors.postalCode}
+                    </span>
+                  ) : null}
+                </label>
+                <label className="account-field">
+                  <span>Country</span>
+                  <input
+                    aria-invalid={Boolean(fieldErrors.country)}
+                    aria-describedby={
+                      fieldErrors.country ? "checkout-country-error" : undefined
+                    }
+                    autoComplete="country-name"
+                    className="account-input"
+                    maxLength={80}
+                    name="country"
+                    onChange={() => clearFieldError("country")}
+                    onBlur={() => validateField("country")}
+                    placeholder=" "
+                    required
+                  />
+                  {fieldErrors.country ? (
+                    <span
+                      className="field-error"
+                      id="checkout-country-error"
+                      role="alert"
+                    >
+                      {fieldErrors.country}
+                    </span>
+                  ) : null}
+                </label>
+              </div>
+            </div>
           </div>
-          <label className="account-field">
-            <span>Full name</span>
-            <input
-              aria-invalid={Boolean(fieldErrors.name)}
-              autoComplete="name"
-              className="account-input"
-              defaultValue={customer.name}
-              maxLength={100}
-              minLength={2}
-              name="name"
-              onChange={() => clearFieldError("name")}
-              required
-            />
-            {fieldErrors.name ? (
-              <span className="field-error" role="alert">{fieldErrors.name}</span>
-            ) : null}
-          </label>
-          <label className="account-field">
-            <span>Email</span>
-            <input
-              className="account-input"
-              readOnly
-              type="email"
-              value={customer.email}
-            />
-          </label>
-          <label className="account-field">
-            <span>Phone</span>
-            <input
-              aria-invalid={Boolean(fieldErrors.phone)}
-              autoComplete="tel"
-              className="account-input"
-              maxLength={20}
-              name="phone"
-              onChange={() => clearFieldError("phone")}
-              required
-              type="tel"
-            />
-            {fieldErrors.phone ? (
-              <span className="field-error" role="alert">{fieldErrors.phone}</span>
-            ) : null}
-          </label>
-          <label className="account-field">
-            <span>Address</span>
-            <input
-              aria-invalid={Boolean(fieldErrors.addressLine1)}
-              autoComplete="address-line1"
-              className="account-input"
-              maxLength={180}
-              minLength={4}
-              name="addressLine1"
-              onChange={() => clearFieldError("addressLine1")}
-              required
-            />
-            {fieldErrors.addressLine1 ? (
-              <span className="field-error" role="alert">
-                {fieldErrors.addressLine1}
-              </span>
-            ) : null}
-          </label>
-          <label className="account-field">
-            <span>Apartment, suite, etc. (optional)</span>
-            <input
-              autoComplete="address-line2"
-              className="account-input"
-              maxLength={180}
-              name="addressLine2"
-              onChange={() => clearFieldError("addressLine2")}
-            />
-          </label>
-          <div className="admin-form-pair">
-            <label className="account-field">
-              <span>City</span>
-              <input
-                aria-invalid={Boolean(fieldErrors.city)}
-                autoComplete="address-level2"
-                className="account-input"
-                maxLength={100}
-                minLength={2}
-                name="city"
-                onChange={() => clearFieldError("city")}
-                required
-              />
-              {fieldErrors.city ? (
-                <span className="field-error" role="alert">{fieldErrors.city}</span>
-              ) : null}
-            </label>
-            <label className="account-field">
-              <span>State / region</span>
-              <input
-                aria-invalid={Boolean(fieldErrors.region)}
-                autoComplete="address-level1"
-                className="account-input"
-                maxLength={100}
-                minLength={2}
-                name="region"
-                onChange={() => clearFieldError("region")}
-                required
-              />
-              {fieldErrors.region ? (
-                <span className="field-error" role="alert">{fieldErrors.region}</span>
-              ) : null}
-            </label>
-          </div>
-          <div className="admin-form-pair">
-            <label className="account-field">
-              <span>Postal code</span>
-              <input
-                aria-invalid={Boolean(fieldErrors.postalCode)}
-                autoComplete="postal-code"
-                className="account-input"
-                maxLength={12}
-                name="postalCode"
-                onChange={() => clearFieldError("postalCode")}
-                required
-              />
-              {fieldErrors.postalCode ? (
-                <span className="field-error" role="alert">
-                  {fieldErrors.postalCode}
-                </span>
-              ) : null}
-            </label>
-            <label className="account-field">
-              <span>Country</span>
-              <input
-                aria-invalid={Boolean(fieldErrors.country)}
-                autoComplete="country-name"
-                className="account-input"
-                maxLength={80}
-                name="country"
-                onChange={() => clearFieldError("country")}
-                required
-              />
-              {fieldErrors.country ? (
-                <span className="field-error" role="alert">{fieldErrors.country}</span>
-              ) : null}
-            </label>
-          </div>
-          </div>
-          {checkoutStep === "confirm" && confirmedAddress ? (
+          {checkoutStep === "review" && confirmedAddress ? (
+            <section className="checkout-review-card">
+              <div>
+                <p className="section-kicker">Contact</p>
+                <h2>{confirmedAddress.name}</h2>
+                <p>{customer.email}</p>
+                <p>{confirmedAddress.phone}</p>
+              </div>
+              <button
+                className="admin-text-link"
+                onClick={() => {
+                  returnToReviewRef.current = true;
+                  goToStep("details");
+                }}
+                type="button"
+              >
+                Edit details
+              </button>
+            </section>
+          ) : null}
+          {checkoutStep === "review" && confirmedAddress ? (
             <section
               aria-labelledby="checkout-address-confirmation"
               className="checkout-address-confirmation"
@@ -1039,7 +1459,10 @@ export function CheckoutView({
               </div>
               <button
                 className="admin-text-link"
-                onClick={() => setCheckoutStep("address")}
+                onClick={() => {
+                  returnToReviewRef.current = true;
+                  goToStep("delivery");
+                }}
                 type="button"
               >
                 Edit address
@@ -1048,7 +1471,9 @@ export function CheckoutView({
           ) : null}
           {quoteError ? (
             <div className="flex flex-wrap items-center gap-3">
-              <p className="account-message" role="alert">{quoteError}</p>
+              <p className="account-message" role="alert">
+                {quoteError}
+              </p>
               <button
                 className="admin-text-link"
                 onClick={() => setQuoteRefreshTick((tick) => tick + 1)}
@@ -1058,8 +1483,16 @@ export function CheckoutView({
               </button>
             </div>
           ) : null}
-          {error ? <p className="account-message" role="alert">{error}</p> : null}
-          {notice ? <p className="admin-help" role="status">{notice}</p> : null}
+          {error ? (
+            <p className="account-message" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {notice ? (
+            <p className="admin-help" role="status">
+              {notice}
+            </p>
+          ) : null}
           {pendingReference ? (
             <Link
               className="admin-text-link"
@@ -1070,10 +1503,11 @@ export function CheckoutView({
           ) : null}
           {paymentConfigured === false && !codEnabled ? (
             <p className="account-message" role="status">
-              No payment methods are currently available. Contact the store before placing an order.
+              No payment methods are currently available. Contact the store
+              before placing an order.
             </p>
           ) : null}
-          {checkoutStep === "confirm" && (paymentConfigured || codEnabled) ? (
+          {checkoutStep === "payment" && (paymentConfigured || codEnabled) ? (
             <fieldset className="checkout-payment-options">
               <legend>Payment method</legend>
               {paymentConfigured ? (
@@ -1110,126 +1544,232 @@ export function CheckoutView({
               ) : null}
             </fieldset>
           ) : null}
-          {checkoutStep === "address" ? (
+          {checkoutStep === "review" ? (
+            <section className="checkout-review-card">
+              <div>
+                <p className="section-kicker">Payment</p>
+                <h2>
+                  {paymentMethod === "cash_on_delivery"
+                    ? "Cash on delivery"
+                    : "Razorpay secure payment"}
+                </h2>
+              </div>
+              <button
+                className="admin-text-link"
+                onClick={() => {
+                  returnToReviewRef.current = true;
+                  goToStep("payment");
+                }}
+                type="button"
+              >
+                Edit payment
+              </button>
+            </section>
+          ) : null}
+          {checkoutStep === "details" ? (
             <button
-              className="admin-primary-action"
+              className="checkout-action"
               disabled={!quote || !quoteIsCurrent || !quote.allInStock}
-              onClick={continueToConfirm}
+              onClick={continueToDelivery}
               type="button"
             >
-              Continue to confirm
+              Continue to delivery
             </button>
           ) : null}
-          {checkoutStep === "confirm" ? (
-          <button
-            className="admin-primary-action"
-            disabled={
-              isBusy ||
-              !quote ||
-              !quoteIsCurrent ||
-              !quote.allInStock ||
-              (paymentMethod === "razorpay"
-                ? paymentConfigured !== true
-                : !codEnabled)
-            }
-          >
-            {isBusy
-              ? paymentMethod === "cash_on_delivery"
-                ? "Placing your order…"
-                : "Preparing secure payment…"
-              : pendingReference
-                ? paymentMethod === "cash_on_delivery"
-                  ? "Place cash on delivery order"
-                  : "Retry payment with Razorpay"
-                : paymentMethod === "cash_on_delivery"
-                  ? "Place cash on delivery order"
-                  : "Confirm & pay online"}
-          </button>
+          {checkoutStep === "delivery" ? (
+            <button
+              className="checkout-action"
+              disabled={!quote || !quoteIsCurrent || !quote.allInStock}
+              onClick={continueToPayment}
+              type="button"
+            >
+              Continue to payment
+            </button>
+          ) : null}
+          {checkoutStep === "payment" ? (
+            <button
+              className="checkout-action"
+              disabled={
+                !quote ||
+                !quoteIsCurrent ||
+                !quote.allInStock ||
+                (paymentMethod === "razorpay"
+                  ? paymentConfigured !== true
+                  : !codEnabled)
+              }
+              onClick={continueToReview}
+              type="button"
+            >
+              Review your order
+            </button>
+          ) : null}
+          {checkoutStep === "review" ? (
+            <button
+              className="checkout-action checkout-action--pay"
+              type="submit"
+              disabled={
+                isBusy ||
+                !quote ||
+                !quoteIsCurrent ||
+                !quote.allInStock ||
+                (paymentMethod === "razorpay"
+                  ? paymentConfigured !== true
+                  : !codEnabled)
+              }
+            >
+              {isBusy ? (
+                <span aria-hidden="true" className="checkout-action__spinner" />
+              ) : null}
+              <span>
+                {isBusy
+                  ? paymentMethod === "cash_on_delivery"
+                    ? "Placing your order…"
+                    : "Preparing secure payment…"
+                  : pendingReference
+                    ? paymentMethod === "cash_on_delivery"
+                      ? "Place cash on delivery order"
+                      : "Retry payment with Razorpay"
+                    : paymentMethod === "cash_on_delivery"
+                      ? "Place cash on delivery order"
+                      : `Pay ${quote ? formatPrice(quote.totalPaise) : ""}`}
+              </span>
+            </button>
           ) : null}
         </form>
 
-        <aside className="h-fit border border-store-line bg-white p-5">
-          <h2 className="text-lg font-medium">Order summary</h2>
-          {quote && !quoteIsCurrent ? (
-            <p className="admin-help mt-3" role="status">
-              Updating prices and availability. Your order cannot be submitted
-              until the latest check completes.
-            </p>
-          ) : null}
-          {quote ? (
-            <>
-              <ul className="checkout-items">
-                {quote.items.map((item) => (
-                  <li className="checkout-item" key={item.id}>
-                    <div className="checkout-item__image">
-                      {item.image ? (
-                        <StoreImage
-                          alt={item.imageAlt}
-                          fill
-                          sizes="56px"
-                          src={item.image}
-                        />
-                      ) : null}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="checkout-item__name">{item.name}</p>
-                      <p className="checkout-item__meta">
-                        Qty {item.quantity}
-                        {!item.inStock ? " · Not enough stock" : ""}
-                      </p>
-                    </div>
-                    <span className="checkout-item__price">
-                      {formatPrice(item.lineTotalPaise)}
+        <aside aria-label="Order summary" className="checkout-summary">
+          <details className="checkout-summary__details" open>
+            <summary className="checkout-summary__toggle">
+              <span>Order summary</span>
+              <strong>
+                {quote ? formatPrice(quote.totalPaise) : "Checking…"}
+              </strong>
+            </summary>
+            <div className="checkout-receipt">
+              <p className="checkout-receipt__mark">MORROW / CHECKOUT</p>
+              {quote && !quoteIsCurrent ? (
+                <p className="admin-help" role="status">
+                  Updating prices and availability. Your order cannot be
+                  submitted until the latest check completes.
+                </p>
+              ) : null}
+              {quote ? (
+                <>
+                  <ul className="checkout-items">
+                    {quote.items.map((item) => (
+                      <li className="checkout-item" key={item.id}>
+                        <div className="checkout-item__image">
+                          {item.image ? (
+                            <StoreImage
+                              alt={item.imageAlt}
+                              fill
+                              sizes="56px"
+                              src={item.image}
+                            />
+                          ) : null}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="checkout-item__name">{item.name}</p>
+                          <p className="checkout-item__meta">
+                            Qty {item.quantity}
+                            {!item.inStock ? " · Not enough stock" : ""}
+                          </p>
+                        </div>
+                        <span className="checkout-item__price">
+                          {formatPrice(item.lineTotalPaise)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {!quote.allInStock ? (
+                    <p className="account-message mt-4" role="alert">
+                      One or more items do not have enough stock.{" "}
+                      <Link className="underline" href="/cart">
+                        Update your bag
+                      </Link>
+                    </p>
+                  ) : null}
+                  <div className="checkout-receipt__line">
+                    <span>Subtotal</span>
+                    <span>{formatPrice(quote.subtotalPaise)}</span>
+                  </div>
+                  <div className="checkout-receipt__line">
+                    <span>Delivery</span>
+                    <span>
+                      {quote.shippingPaise
+                        ? formatPrice(quote.shippingPaise)
+                        : "Free"}
                     </span>
-                  </li>
-                ))}
-              </ul>
-              {!quote.allInStock ? (
-                <p className="account-message mt-4" role="alert">
-                  One or more items do not have enough stock.{" "}
-                  <Link className="underline" href="/cart">
-                    Update your bag
-                  </Link>
+                  </div>
+                  <div className="checkout-receipt__total">
+                    <span>Total</span>
+                    <strong>{formatPrice(quote.totalPaise)}</strong>
+                  </div>
+                  {quote.shippingPolicy.isSample ? (
+                    <p className="checkout-receipt__note">
+                      Sample delivery:{" "}
+                      {formatPrice(quote.shippingPolicy.deliveryChargePaise)}{" "}
+                      below{" "}
+                      {formatPrice(
+                        quote.shippingPolicy.freeShippingThresholdPaise,
+                      )}
+                      ; free at or above that amount. Update these rates before
+                      launch.
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="admin-help mt-4" role="status">
+                  {quoteError || "Checking current prices and stock…"}
                 </p>
-              ) : null}
-              <div className="mt-5 flex justify-between text-sm">
-                <span className="text-store-muted">Subtotal</span>
-                <span>{formatPrice(quote.subtotalPaise)}</span>
-              </div>
-              <div className="mt-3 flex justify-between text-sm">
-                <span className="text-store-muted">Delivery</span>
-                <span>
-                  {quote.shippingPaise
-                    ? formatPrice(quote.shippingPaise)
-                    : "Free"}
-                </span>
-              </div>
-              <div className="mt-4 flex justify-between border-t border-store-line pt-4 text-sm font-medium">
-                <span>Total</span>
-                <span>{formatPrice(quote.totalPaise)}</span>
-              </div>
-              {quote.shippingPolicy.isSample ? (
-                <p className="admin-help mt-4">
-                  Sample delivery:{" "}
-                  {formatPrice(quote.shippingPolicy.deliveryChargePaise)} below{" "}
-                  {formatPrice(quote.shippingPolicy.freeShippingThresholdPaise)};
-                  free at or above that amount. Update these rates before
-                  launch.
-                </p>
-              ) : null}
-            </>
-          ) : (
-            <p className="admin-help mt-4" role="status">
-              {quoteError || "Checking current prices and stock…"}
-            </p>
-          )}
-          <Link
-            className="mt-5 block text-center text-xs text-store-muted underline underline-offset-4"
-            href="/cart"
-          >
-            Return to bag
-          </Link>
+              )}
+              <Link className="checkout-receipt__back" href="/cart">
+                Return to bag
+              </Link>
+            </div>
+          </details>
         </aside>
+      </div>
+      <div className="checkout-mobile-action">
+        <div className="checkout-mobile-action__total">
+          <span>Total</span>
+          <strong>{quote ? formatPrice(quote.totalPaise) : "Checking…"}</strong>
+        </div>
+        <button
+          className="checkout-action checkout-action--pay"
+          disabled={
+            !quote ||
+            !quoteIsCurrent ||
+            !quote.allInStock ||
+            isBusy ||
+            ((checkoutStep === "payment" || checkoutStep === "review") &&
+              (paymentMethod === "razorpay"
+                ? paymentConfigured !== true
+                : !codEnabled))
+          }
+          onClick={() => {
+            if (checkoutStep === "details") continueToDelivery();
+            else if (checkoutStep === "delivery") continueToPayment();
+            else if (checkoutStep === "payment") continueToReview();
+            else formRef.current?.requestSubmit();
+          }}
+          type="button"
+        >
+          {isBusy ? (
+            <span aria-hidden="true" className="checkout-action__spinner" />
+          ) : null}
+          {isBusy
+            ? "Please wait…"
+            : checkoutStep === "details"
+              ? "Continue to delivery"
+              : checkoutStep === "delivery"
+                ? "Continue to payment"
+                : checkoutStep === "payment"
+                  ? "Review your order"
+                  : paymentMethod === "cash_on_delivery"
+                    ? "Place order"
+                    : `Pay ${quote ? formatPrice(quote.totalPaise) : ""}`}
+        </button>
       </div>
     </main>
   );

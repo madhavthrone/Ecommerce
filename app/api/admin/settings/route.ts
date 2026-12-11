@@ -10,9 +10,13 @@ const settingsSchema = z
   .object({
     codEnabled: z.boolean().optional(),
     returnWindowDays: z.number().int().min(1).max(30).optional(),
+    lowStockThreshold: z.number().int().min(1).max(100).optional(),
+    showOutOfStockProducts: z.boolean().optional(),
+    deliveryChargePaise: z.number().int().min(0).max(100_000_000).optional(),
+    freeShippingThresholdPaise: z.number().int().min(0).max(100_000_000).optional(),
   })
   .strict()
-  .refine((value) => value.codEnabled !== undefined || value.returnWindowDays !== undefined);
+  .refine((value) => Object.keys(value).length > 0);
 
 export async function GET(request: Request) {
   const admin = await requireAdmin(request.headers);
@@ -46,19 +50,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ message: "Choose a valid store setting." }, { status: 400 });
   }
 
-  const { codEnabled, returnWindowDays } = parsed.data;
-  if (codEnabled !== undefined) {
+  for (const [key, value] of Object.entries(parsed.data)) {
     await prisma.$executeRaw`
       INSERT INTO "StoreSetting" ("key", "value", "updatedAt")
-      VALUES ('codEnabled', to_jsonb(${codEnabled}::boolean), NOW())
-      ON CONFLICT ("key") DO UPDATE
-      SET "value" = EXCLUDED."value", "updatedAt" = NOW()
-    `;
-  }
-  if (returnWindowDays !== undefined) {
-    await prisma.$executeRaw`
-      INSERT INTO "StoreSetting" ("key", "value", "updatedAt")
-      VALUES ('returnWindowDays', to_jsonb(${returnWindowDays}::integer), NOW())
+      VALUES (${key}, to_jsonb(${JSON.stringify(value)}::jsonb), NOW())
       ON CONFLICT ("key") DO UPDATE
       SET "value" = EXCLUDED."value", "updatedAt" = NOW()
     `;

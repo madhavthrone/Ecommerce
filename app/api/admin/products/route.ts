@@ -6,6 +6,7 @@ import {
 } from "@/lib/admin-api";
 import {
   createSlug,
+  findUnapprovedProductImageIndexes,
   formatZodFieldErrors,
   productInputSchema,
 } from "@/lib/admin-validation";
@@ -93,8 +94,46 @@ export async function POST(request: Request) {
     );
   }
 
-  const slug = createSlug(parsed.data.name);
-  if (!slug) {
+  const copySource = parsed.data.copySourceProductId
+    ? await prisma.product.findUnique({
+        where: { id: parsed.data.copySourceProductId },
+        select: { images: { select: { url: true } } },
+      })
+    : null;
+  if (parsed.data.copySourceProductId && !copySource) {
+    return NextResponse.json(
+      {
+        message:
+          "The copied source listing is no longer available. Reload and copy it again.",
+        fieldErrors: {
+          images: "The copied source listing is no longer available.",
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  const invalidImageIndexes = findUnapprovedProductImageIndexes(
+    parsed.data.images,
+    copySource?.images.map((image) => image.url),
+  );
+  if (invalidImageIndexes.length) {
+    return NextResponse.json(
+      {
+        message: "Upload a new image or use an image from the copied listing.",
+        fieldErrors: Object.fromEntries(
+          invalidImageIndexes.map((index) => [
+            `images.${index}.url`,
+            "This image must be uploaded or belong to the copied listing.",
+          ]),
+        ),
+      },
+      { status: 400 },
+    );
+  }
+
+  const baseSlug = createSlug(parsed.data.name);
+  if (!baseSlug) {
     return NextResponse.json(
       {
         message: "The product name must contain letters or numbers.",
@@ -103,7 +142,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (reservedProductSlugs.has(slug)) {
+  if (reservedProductSlugs.has(baseSlug)) {
     return NextResponse.json(
       {
         message: "That product name conflicts with a reserved storefront page.",
@@ -111,6 +150,14 @@ export async function POST(request: Request) {
       },
       { status: 409 },
     );
+  }
+
+  let slug = baseSlug;
+  for (let suffix = 1; await prisma.product.findUnique({
+    where: { slug },
+    select: { id: true },
+  }); suffix += 1) {
+    slug = `${baseSlug}-${suffix}`;
   }
 
   const sku = parsed.data.sku.toUpperCase();
@@ -183,7 +230,12 @@ export async function POST(request: Request) {
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       return NextResponse.json(
-        { message: "That product URL or SKU is already in use." },
+        {
+          message: "That product URL or SKU is already in use.",
+          fieldErrors: {
+            sku: "This SKU is already assigned to another product. Choose a different SKU.",
+          },
+        },
         { status: 409 },
       );
     }

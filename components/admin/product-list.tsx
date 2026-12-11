@@ -277,6 +277,13 @@ export function ProductList({
                     <Link className="admin-secondary-action" href={`/admin/products/${product.id}/edit`}>
                       Edit
                     </Link>
+                    <Link
+                      aria-label={`Copy ${product.name}`}
+                      className="admin-secondary-action"
+                      href={`/admin/products/new?copy=${encodeURIComponent(product.id)}`}
+                    >
+                      Copy
+                    </Link>
                     <button
                       className="admin-secondary-action"
                       disabled={busyId === product.id}

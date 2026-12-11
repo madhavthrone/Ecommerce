@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { PolicyPage } from "@/components/store/policy-page";
+import { PolicyLayout } from "@/components/store/policy-page";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
   description: "How the Morrow storefront handles account and shopping data.",
+  alternates: { canonical: "/privacy-policy" },
 };
 
 export default function PrivacyPolicyPage() {
   return (
-    <PolicyPage
+    <PolicyLayout
+      currentPath="/privacy-policy"
       description="This draft explains the information used by the current storefront features and highlights details that still need confirmation."
       sections={[
         {

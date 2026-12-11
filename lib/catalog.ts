@@ -9,6 +9,7 @@ import {
   type StoreCategory,
   type StoreProduct,
 } from "@/lib/store-data";
+import { DEFAULT_LOW_STOCK_THRESHOLD, getStoreSettings } from "@/lib/store-settings";
 
 export type CatalogSortOrder =
   | "featured"
@@ -55,7 +56,7 @@ export function toStoreProduct(product: {
   featured: boolean;
   category: { name: string; slug: string };
   images: { url: string; altText: string }[];
-}): StoreProduct {
+}, lowStockThreshold = DEFAULT_LOW_STOCK_THRESHOLD): StoreProduct {
   const images =
     product.images.length > 0
       ? product.images
@@ -77,6 +78,7 @@ export function toStoreProduct(product: {
     pricePaise: product.pricePaise,
     compareAtPricePaise: product.compareAtPricePaise ?? undefined,
     stock: product.stock,
+    lowStockThreshold,
     image: images[0].url,
     imageAlt: images[0].altText,
     images,
@@ -89,6 +91,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
     return sampleCategories;
   }
 
+  const settings = await getStoreSettings();
   const records = await prisma.category.findMany({
     where: {
       isActive: true,
@@ -100,7 +103,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
       slug: true,
       description: true,
       imageUrl: true,
-      _count: { select: { products: { where: { isActive: true } } } },
+      _count: { select: { products: { where: { isActive: true, ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }) } } } },
     },
   });
 
@@ -121,7 +124,9 @@ export async function listStoreProducts(
   const tokens = buildSearchTokens(search);
 
   if (!hasDatabaseEnvironment()) {
+    const settings = await getStoreSettings().catch(() => null);
     const filteredProducts = sampleProducts.filter((product) => {
+      if (settings?.showOutOfStockProducts === false && product.stock <= 0) return false;
       if (categorySlug && product.categorySlug !== categorySlug) return false;
       if (featured !== undefined && product.featured !== featured) return false;
       if (tokens.length === 0) return true;
@@ -140,6 +145,8 @@ export async function listStoreProducts(
     return limit === undefined ? sorted : sorted.slice(0, limit);
   }
 
+  const settings = await getStoreSettings();
+
   const orderBy =
     sort === "price-low"
       ? [{ pricePaise: "asc" as const }, { createdAt: "desc" as const }]
@@ -154,6 +161,7 @@ export async function listStoreProducts(
   const records = await prisma.product.findMany({
     where: {
       isActive: true,
+      ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }),
       category: {
         isActive: true,
         ...(categorySlug ? { slug: categorySlug } : {}),
@@ -198,7 +206,7 @@ export async function listStoreProducts(
     },
   });
 
-  return records.map(toStoreProduct);
+  return records.map((record) => toStoreProduct(record, settings.lowStockThreshold));
 }
 
 export async function getStoreCategoryBySlug(
@@ -238,6 +246,8 @@ export async function getStoreProductBySlug(
 ): Promise<StoreProduct | undefined> {
   if (!hasDatabaseEnvironment()) return getSampleProductBySlug(slug);
 
+  const settings = await getStoreSettings();
+
   const product = await prisma.product.findFirst({
     where: {
       slug,
@@ -265,13 +275,15 @@ export async function getStoreProductBySlug(
     },
   });
 
-  return product ? toStoreProduct(product) : undefined;
+  return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
 }
 
 export async function getStoreProductBySku(
   sku: string,
 ): Promise<StoreProduct | undefined> {
   if (!hasDatabaseEnvironment()) return getSampleProductBySku(sku);
+
+  const settings = await getStoreSettings();
 
   const product = await prisma.product.findFirst({
     where: {
@@ -300,5 +312,5 @@ export async function getStoreProductBySku(
     },
   });
 
-  return product ? toStoreProduct(product) : undefined;
+  return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
 }

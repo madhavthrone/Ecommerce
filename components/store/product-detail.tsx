@@ -43,7 +43,7 @@ export function ProductDetail({
   const [shareMessage, setShareMessage] = useState("");
   const maxQuantity = Math.max(1, Math.min(product.stock, MAX_CART_LINE_QUANTITY));
   const isLowStock =
-    product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
+    product.stock > 0 && product.stock <= (product.lowStockThreshold ?? LOW_STOCK_THRESHOLD);
   const gallery =
     product.images?.length && product.images.length > 0
       ? product.images

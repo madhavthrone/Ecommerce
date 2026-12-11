@@ -5,6 +5,9 @@ import { SiteHeader } from "@/components/store/site-header";
 import { FloatingSocialLinks } from "@/components/store/floating-social-links";
 import { AppProviders } from "@/components/store/app-providers";
 import { RouteTransition } from "@/components/store/route-transition";
+import { SmoothScrollProvider } from "@/components/store/smooth-scroll-provider";
+import { Preloader } from "@/components/store/preloader";
+import { ChapterNav } from "@/components/store/chapter-nav";
 import { listStoreCategories } from "@/lib/catalog";
 import "./globals.css";
 
@@ -13,26 +16,46 @@ export const metadata: Metadata = {
     default: "Morrow — Japa malas",
     template: "%s | Morrow",
   },
-  description:
-    "A focused, mobile-first storefront for browsing japa malas.",
+  description: "A focused, mobile-first storefront for browsing japa malas.",
 };
 
 export const instant = false;
 
-export default async function RootLayout({
-  children,
-}: LayoutProps<"/">) {
+function SkipLink() {
+  return (
+    <a className="skip-to-content" href="#main-content">
+      Skip to content
+    </a>
+  );
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection();
   const categories = await listStoreCategories();
 
   return (
-    <html lang="en" className="h-full antialiased" data-theme="light">
+    <html
+      lang="en"
+      className="h-full antialiased"
+      data-scroll-behavior="smooth"
+      data-theme="light"
+    >
       <body className="min-h-full">
         <AppProviders>
-          <SiteHeader categories={categories} />
-          <RouteTransition>{children}</RouteTransition>
-          <SiteFooter categories={categories} />
-          <FloatingSocialLinks />
+          <SmoothScrollProvider>
+            <Preloader />
+            <div
+              aria-hidden="true"
+              className="store-scroll-progress"
+              data-store-scroll-progress
+            />
+            <SkipLink />
+            <SiteHeader categories={categories} />
+            <RouteTransition>{children}</RouteTransition>
+            <ChapterNav />
+            <SiteFooter categories={categories} />
+            <FloatingSocialLinks />
+          </SmoothScrollProvider>
         </AppProviders>
       </body>
     </html>

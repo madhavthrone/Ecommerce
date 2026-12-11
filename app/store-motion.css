@@ -13,6 +13,7 @@
   --motion-duration-cart-bump: 560ms;
   --motion-duration-wishlist-sprinkle: 620ms;
   --motion-duration-header: 360ms;
+  --motion-duration-checkout-step: 400ms;
   --motion-duration-cursor: 180ms;
   --motion-duration-heart-pop: 360ms;
   --motion-counter-duration: 760ms;
@@ -31,6 +32,10 @@
   --motion-bead-rotation-speed: 0.035;
   --motion-bead-scroll-spin: 0.22;
   --motion-bead-pointer-tilt: 0.18;
+  --motion-gsap-duration-short: 0.8;
+  --motion-gsap-duration-base: 1.1;
+  --motion-gsap-duration-long: 1.4;
+  --motion-gsap-power: 0.7;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -47,6 +52,7 @@
     --motion-duration-cart-bump: 1ms;
     --motion-duration-wishlist-sprinkle: 1ms;
     --motion-duration-header: 1ms;
+    --motion-duration-checkout-step: 1ms;
     --motion-duration-cursor: 1ms;
     --motion-duration-heart-pop: 1ms;
     --motion-counter-duration: 1ms;

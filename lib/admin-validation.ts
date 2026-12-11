@@ -8,6 +8,8 @@ const slugSchema = z
   .max(100)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
+const productSkuPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\(\d+\))?$/;
+
 export const categoryInputSchema = z.object({
   name: z
     .string()
@@ -53,13 +55,15 @@ export const categoryUpdateSchema = z
     message: "At least one category field is required.",
   });
 
+const uploadedProductImagePathPattern =
+  /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
+
 const productImageSchema = z.object({
   url: z
     .string()
-    .regex(
-      /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/,
-      "Upload a valid product image.",
-    ),
+    .trim()
+    .min(1, "Choose a product image.")
+    .max(2048, "Product image paths must be 2,048 characters or fewer."),
   altText: z
     .string()
     .trim()
@@ -94,8 +98,8 @@ export const productInputSchema = z
       .min(1, "Enter a unique SKU.")
       .max(80, "SKU must be 80 characters or fewer.")
       .regex(
-        /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
-        "SKU must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens.",
+        productSkuPattern,
+        "SKU must start with a letter or number and may end with a numeric copy suffix in parentheses.",
       ),
     description: z
       .string()
@@ -103,6 +107,7 @@ export const productInputSchema = z
       .max(10000, "Description must be 10,000 characters or fewer.")
       .default(""),
     tags: productTagsWithDefaultSchema,
+    copySourceProductId: z.string().trim().min(1).max(100).optional(),
     pricePaise: z
       .number({ error: "Enter a valid price." })
       .int("Price must be a whole number of paise.")
@@ -153,8 +158,8 @@ export const productUpdateSchema = z
       .min(1, "Enter a unique SKU.")
       .max(80, "SKU must be 80 characters or fewer.")
       .regex(
-        /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
-        "SKU must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens.",
+        productSkuPattern,
+        "SKU must start with a letter or number and may end with a numeric copy suffix in parentheses.",
       )
       .optional(),
     description: z
@@ -206,6 +211,19 @@ export const productUpdateSchema = z
     },
   );
 
+export function findUnapprovedProductImageIndexes(
+  images: { url: string }[],
+  reusableImageUrls: Iterable<string> = [],
+) {
+  const reusableUrls = new Set(reusableImageUrls);
+  return images.flatMap((image, index) =>
+    uploadedProductImagePathPattern.test(image.url) ||
+    reusableUrls.has(image.url)
+      ? []
+      : [index],
+  );
+}
+
 export function formatZodFieldErrors(error: z.ZodError): Record<string, string> {
   const fieldErrors: Record<string, string> = {};
   for (const issue of error.issues) {
@@ -224,6 +242,21 @@ export function createSlug(value: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+}
+
+export function createCopySku(sourceSku: string, existingSkus: Iterable<string>) {
+  const baseSku = (sourceSku.trim() || "PRODUCT").replace(/\(\d+\)$/, "");
+  const existing = new Set(
+    Array.from(existingSkus, (sku) => sku.toLocaleUpperCase()),
+  );
+
+  for (let suffix = 1; suffix <= 999_999; suffix += 1) {
+    const suffixText = `(${suffix})`;
+    const candidate = `${baseSku.slice(0, 80 - suffixText.length)}${suffixText}`;
+    if (!existing.has(candidate.toLocaleUpperCase())) return candidate;
+  }
+
+  throw new Error("Could not generate an available product SKU.");
 }
 
 export function validateSlug(value: string) {

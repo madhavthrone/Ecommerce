@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import { PolicyPage } from "@/components/store/policy-page";
+import { PolicyLayout } from "@/components/store/policy-page";
 
 export const metadata: Metadata = {
   title: "Returns & refunds",
-  description: "Draft return-request and refund information for the Morrow storefront.",
+  description:
+    "Draft return-request and refund information for the Morrow storefront.",
+  alternates: { canonical: "/returns-refunds" },
 };
 
 export default function ReturnsRefundsPage() {
   return (
-    <PolicyPage
+    <PolicyLayout
+      currentPath="/returns-refunds"
       description="The current prototype supports return requests, but final eligibility and refund terms still need confirmation."
       sections={[
         {

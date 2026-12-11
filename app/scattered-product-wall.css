@@ -1,0 +1,641 @@
+.morrowWallScrollSection {
+  position: relative;
+  height: 230svh;
+}
+
+body:has(.morrowWallScene)
+  .site-header-glass[data-wall-home="true"]:not([data-scrolled="true"]) {
+  border-bottom-color: rgb(32 35 31 / 10%);
+  background: rgb(247 247 243 / 96%);
+  box-shadow: none;
+}
+
+.morrowWallScene {
+  --headline-opacity: 1;
+  --headline-rise: 0px;
+  --headline-scale: 1;
+  --intro-opacity: 0;
+  --intro-rise: 72px;
+  --intro-scale: 0.98;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 580px;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 1;
+  background: transparent;
+  pointer-events: none;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.morrowWallScene::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% 48%,
+      rgb(255 255 255 / 54%),
+      transparent 58%
+    ),
+    linear-gradient(135deg, #e8e4d8 0%, #e8ece4 48%, #ded9cd 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.morrowWallDragSurface {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  touch-action: pan-y;
+}
+
+.morrowWallWorld {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  width: 120vw;
+  height: 120vh;
+  transform: translate3d(
+      calc(-50% + var(--world-pan-x, 0px)),
+      calc(-50% + var(--world-pan-y, 0px)),
+      0
+    )
+    scale(var(--world-scale, 1));
+  opacity: var(--world-opacity, 1);
+  filter: blur(var(--world-blur, 0px));
+  transition:
+    filter 180ms linear,
+    opacity 240ms ease;
+  pointer-events: none;
+}
+
+.morrowWallScene[data-cards-active="false"] .morrowWallCard {
+  pointer-events: none;
+}
+
+.morrowWallCard {
+  position: absolute;
+  top: var(--card-y);
+  left: var(--card-x);
+  display: grid;
+  width: clamp(128px, 12.5vw, 238px);
+  grid-template-rows: auto auto auto auto;
+  gap: 0;
+  overflow: hidden;
+  border: 0;
+  background: #f6f5f0;
+  padding: clamp(6px, 0.75vw, 12px);
+  padding-bottom: clamp(10px, 1.2vw, 18px);
+  color: #242620;
+  text-align: left;
+  pointer-events: auto;
+  box-shadow:
+    0 calc(10px + var(--card-depth, 1) * 9px)
+      calc(24px + var(--card-depth, 1) * 18px) rgb(32 35 31 / 18%),
+    0 2px 6px rgb(32 35 31 / 12%);
+  transform: translate3d(
+      calc(-50% + var(--card-pan-x, 0px)),
+      calc(-50% + var(--card-pan-y, 0px)),
+      0
+    )
+    rotate(var(--card-rotation, 0deg));
+  rotate: var(--card-tilt, 0deg);
+  animation: card-deal 900ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--card-delay, 0s) backwards;
+  transition:
+    width 480ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 480ms cubic-bezier(0.16, 1, 0.3, 1),
+    rotate 480ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 240ms ease,
+    box-shadow 360ms ease;
+}
+
+.morrowWallScene[data-interacting="true"] .morrowWallWorld {
+  will-change: transform, opacity, filter;
+}
+
+.morrowWallScene[data-interacting="true"] .morrowWallCard {
+  will-change: transform;
+}
+
+.morrowWallScene[data-expanded="true"]
+  .morrowWallCard:not([data-expanded="true"]) {
+  opacity: 0.82;
+}
+
+.morrowWallCard[data-expanded="true"] {
+  width: clamp(200px, 24vw, 340px);
+  box-shadow:
+    0 24px 56px rgb(32 35 31 / 28%),
+    0 3px 10px rgb(32 35 31 / 16%);
+  transform: translate3d(
+      calc(-50% + var(--card-pan-x, 0px)),
+      calc(-50% + var(--card-pan-y, 0px)),
+      0
+    )
+    rotate(0deg);
+  rotate: 0deg;
+}
+
+.morrowWallCard:focus-within {
+  outline: 3px solid #475b45;
+  outline-offset: 5px;
+}
+
+.morrowWallCard:not([data-expanded="true"]) .morrowWallStock {
+  display: none;
+}
+
+.morrowWallCardImage {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: linear-gradient(145deg, #e8e5da, #d6d2c4);
+  cursor: pointer;
+}
+
+.morrowWallCardImage img {
+  object-fit: cover;
+}
+
+.morrowWallCardImage:focus-visible {
+  outline: 3px solid #475b45;
+  outline-offset: -3px;
+}
+
+.morrowWallCardCaption {
+  display: grid;
+  gap: 3px;
+  padding: 9px 2px 0;
+}
+
+.morrowWallCardName {
+  overflow: hidden;
+  font-size: clamp(0.63rem, 0.85vw, 0.8rem);
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.morrowWallCardCategory {
+  overflow: hidden;
+  color: #77786f;
+  font-size: clamp(0.49rem, 0.62vw, 0.59rem);
+  letter-spacing: 0.12em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.morrowWallCard[data-size="small"] {
+  width: clamp(105px, 9.5vw, 178px);
+}
+
+.morrowWallCard[data-size="large"] {
+  width: clamp(155px, 15vw, 270px);
+}
+
+.morrowWallCard[data-expanded="true"][data-size="small"],
+.morrowWallCard[data-expanded="true"][data-size="medium"],
+.morrowWallCard[data-expanded="true"][data-size="large"] {
+  width: clamp(200px, 24vw, 340px);
+}
+
+.morrowWallActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  max-height: 0;
+  overflow: hidden;
+  padding-top: 0;
+  opacity: 0;
+  transform: translateY(8px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    max-height 320ms ease,
+    padding 320ms ease,
+    opacity 220ms ease,
+    transform 320ms ease,
+    visibility 0s linear 320ms;
+}
+
+.morrowWallCard[data-expanded="true"] .morrowWallActions {
+  max-height: 44px;
+  padding-top: 10px;
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    max-height 360ms ease,
+    padding 360ms ease,
+    opacity 260ms ease 80ms,
+    transform 360ms ease,
+    visibility 0s;
+}
+
+.morrowWallProductLink,
+.morrowWallAddButton {
+  display: grid;
+  min-width: 0;
+  min-height: 34px;
+  place-items: center;
+  border: 1px solid #203d34;
+  padding: 0 6px;
+  color: #203d34;
+  cursor: pointer;
+  font-size: clamp(0.58rem, 0.75vw, 0.72rem);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.morrowWallAddButton {
+  background: #203d34;
+  color: #fff;
+}
+
+.morrowWallAddButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.morrowWallProductLink:focus-visible,
+.morrowWallAddButton:focus-visible {
+  outline: 3px solid #a88755;
+  outline-offset: 3px;
+}
+
+.morrowWallVignette {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background:
+    linear-gradient(
+      0deg,
+      rgb(232 228 216 / 54%),
+      transparent 28%,
+      transparent 76%,
+      rgb(232 228 216 / 30%)
+    ),
+    radial-gradient(
+      ellipse at center,
+      transparent 38%,
+      rgb(32 35 31 / 11%) 100%
+    );
+  pointer-events: none;
+}
+
+.morrowWallHeadline {
+  position: absolute;
+  z-index: 6;
+  top: 16px;
+  left: max(6vw, calc((100vw - 1200px) / 2));
+  display: grid;
+  width: min(88vw, 920px);
+  pointer-events: none;
+  grid-template-areas:
+    "kicker skip"
+    "title skip";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  column-gap: 22px;
+  text-align: left;
+  pointer-events: none;
+  opacity: var(--headline-opacity);
+  transform: translate3d(0, var(--headline-rise), 0)
+    scale(var(--headline-scale, 1));
+  transform-origin: left bottom;
+}
+
+.morrowWallHeadline::before {
+  position: absolute;
+  z-index: -1;
+  inset: -22px -34px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at left,
+    rgb(247 246 239 / 88%) 0%,
+    rgb(247 246 239 / 58%) 48%,
+    transparent 78%
+  );
+  content: "";
+}
+
+.morrowWallKicker {
+  margin: 0;
+  color: #65685e;
+  font-size: 0.64rem;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.morrowWallHeadline h1 {
+  grid-area: title;
+  max-width: none;
+  margin: 5px 0 0;
+  font-size: clamp(1.7rem, 3.2vw, 2.8rem);
+  font-weight: 460;
+  letter-spacing: -0.085em;
+  line-height: 0.88;
+}
+
+.morrowWallSkipLink,
+.morrowWallExploreLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid currentColor;
+  color: #344b39;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.morrowWallSkipLink {
+  grid-area: skip;
+  min-height: 44px;
+  margin-top: 12px;
+  font-size: 0.66rem;
+  pointer-events: auto;
+}
+
+.morrowWallHeadline > .morrowWallKicker {
+  grid-area: kicker;
+}
+
+.morrowWallSkipLink:hover,
+.morrowWallExploreLink:hover {
+  gap: 16px;
+}
+
+.morrowWallScrollIntro {
+  position: absolute;
+  z-index: 6;
+  right: max(6vw, calc((100vw - 1200px) / 2));
+  bottom: clamp(40px, 8vh, 100px);
+  left: max(6vw, calc((100vw - 1200px) / 2));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 0.42fr);
+  align-items: center;
+  gap: 36px;
+  pointer-events: none;
+  opacity: var(--intro-opacity);
+  transform: translate3d(0, var(--intro-rise), 0) scale(var(--intro-scale, 1));
+}
+
+.morrowWallScrollIntro > div {
+  max-width: 620px;
+}
+
+.morrowWallScrollIntro h2 {
+  margin: 12px 0;
+  font-size: clamp(2.4rem, 5.5vw, 5.2rem);
+  font-weight: 480;
+  letter-spacing: -0.07em;
+  line-height: 0.94;
+}
+
+.morrowWallScrollIntro > div > p:not(.morrowWallKicker) {
+  max-width: 40ch;
+  color: #65685e;
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+.morrowWallExploreLink {
+  min-height: 44px;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
+.morrowWallRingArt {
+  width: min(28vw, 300px);
+  pointer-events: auto;
+}
+
+.morrowWallStock {
+  margin: 7px 2px 0;
+  color: #8a4b30;
+  font-size: 0.6rem;
+  line-height: 1.3;
+}
+
+.morrowWallAddButton:focus-visible,
+.morrowWallProductLink:focus-visible {
+  outline: 3px solid #a88755;
+  outline-offset: 3px;
+}
+
+.morrowWallNoScript {
+  padding: 16px 24px;
+  text-align: center;
+}
+
+@keyframes card-deal {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, calc(-50% - 140px), 0) rotate(0deg) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(
+        calc(-50% + var(--card-pan-x, 0px)),
+        calc(-50% + var(--card-pan-y, 0px)),
+        0
+      )
+      rotate(var(--card-rotation, 0deg));
+  }
+}
+
+@media (max-width: 767px) {
+  html:has(.morrowWallScrollSection) {
+    min-width: 0;
+  }
+
+  :root {
+    --mobile-header-height: 56px;
+    --mobile-rail-height: 60px;
+    --mobile-bottom-safe: env(safe-area-inset-bottom, 0px);
+  }
+
+  .morrowWallScrollSection {
+    height: 160svh;
+  }
+
+  .morrowWallDragSurface {
+    inset: 0;
+    pointer-events: auto;
+  }
+
+  .morrowWallScene {
+    top: var(--mobile-header-height);
+    height: calc(100vh - var(--mobile-header-height));
+    height: calc(100dvh - var(--mobile-header-height));
+    min-height: 0;
+  }
+
+  .morrowWallWorld {
+    width: 140vw;
+    height: 120svh;
+  }
+
+  .morrowWallCard {
+    width: clamp(104px, 34vw, 158px);
+    padding: 6px;
+    padding-bottom: 10px;
+  }
+
+  .morrowWallCard[data-size="small"] {
+    width: clamp(96px, 31vw, 132px);
+  }
+
+  .morrowWallCard[data-size="large"] {
+    width: clamp(116px, 38vw, 174px);
+  }
+
+  .morrowWallCard:nth-child(n + 7) {
+    display: none;
+  }
+
+  .morrowWallCard:nth-child(6n + 1) {
+    left: 24%;
+    top: 35%;
+  }
+  .morrowWallCard:nth-child(6n + 2) {
+    left: 47%;
+    top: 42%;
+  }
+  .morrowWallCard:nth-child(6n + 3) {
+    left: 72%;
+    top: 32%;
+  }
+  .morrowWallCard:nth-child(6n + 4) {
+    left: 21%;
+    top: 66%;
+  }
+  .morrowWallCard:nth-child(6n + 5) {
+    left: 50%;
+    top: 59%;
+  }
+  .morrowWallCard:nth-child(6n + 6) {
+    left: 74%;
+    top: 69%;
+  }
+
+  .morrowWallCardName {
+    font-size: 0.62rem;
+  }
+
+  .morrowWallCardCategory {
+    font-size: 0.48rem;
+  }
+
+  .morrowWallCard[data-expanded="true"] {
+    width: clamp(168px, 62vw, 240px);
+  }
+
+  .morrowWallHeadline {
+    top: max(12px, env(safe-area-inset-top, 0px));
+    left: 16px;
+    width: min(calc(100vw - 32px), 560px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "kicker"
+      "title"
+      "skip";
+    row-gap: 0;
+  }
+
+  .morrowWallHeadline h1 {
+    max-width: 12ch;
+    font-size: clamp(1.8rem, 7.5vw, 2.7rem);
+  }
+
+  .morrowWallSkipLink {
+    min-height: 38px;
+    margin-top: 8px;
+  }
+
+  .morrowWallHeadline::before {
+    inset: -18px -24px;
+  }
+
+  .morrowWallScrollIntro {
+    right: 16px;
+    bottom: calc(20px + var(--mobile-bottom-safe));
+    left: 16px;
+    grid-template-columns: minmax(0, 1fr) 108px;
+    gap: 8px;
+  }
+
+  .morrowWallScrollIntro h2 {
+    font-size: clamp(2rem, 9vw, 3.5rem);
+  }
+
+  .morrowWallScrollIntro > div > p:not(.morrowWallKicker) {
+    font-size: 0.78rem;
+  }
+
+  .morrowWallRingArt {
+    width: 108px;
+  }
+
+  .morrowWallActions {
+    gap: 5px;
+  }
+  .morrowWallProductLink,
+  .morrowWallAddButton {
+    font-size: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morrowWallScrollSection {
+    height: 100svh;
+  }
+
+  .morrowWallScene {
+    position: relative;
+    top: auto;
+  }
+
+  .morrowWallWorld {
+    transform: translate3d(-50%, -50%, 0);
+    opacity: 1;
+    filter: none;
+  }
+
+  .morrowWallCard {
+    animation: none;
+    transition: none;
+  }
+
+  .morrowWallScrollIntro,
+  .morrowWallHeadline {
+    transition: none;
+  }
+
+  .morrowWallScrollIntro {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .morrowWallDragSurface {
+    inset: 0;
+    pointer-events: auto;
+  }
+}

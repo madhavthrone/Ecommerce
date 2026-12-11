@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { BeadRating } from "@/components/store/profile/bead-rating";
 
 type ReviewItem = {
   id: string;
@@ -58,7 +59,6 @@ export function ProductReviews({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [rating, setRating] = useState(0);
-  const [hoveredRating, setHoveredRating] = useState<number | null>(null);
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -126,8 +126,6 @@ export function ProductReviews({ slug }: { slug: string }) {
     }
   }
 
-  const previewRating = hoveredRating ?? rating;
-
   return (
     <section aria-labelledby="product-reviews-heading" className="product-reviews">
       <div className="product-reviews__heading">
@@ -177,6 +175,7 @@ export function ProductReviews({ slug }: { slug: string }) {
                     <time dateTime={review.createdAt}>
                       {new Intl.DateTimeFormat("en-IN", {
                         dateStyle: "medium",
+                        timeZone: "Asia/Kolkata",
                       }).format(new Date(review.createdAt))}
                     </time>
                   </div>
@@ -205,53 +204,19 @@ export function ProductReviews({ slug }: { slug: string }) {
                   ? "Update your review"
                   : "Share your experience"}
               </h3>
-              <fieldset
-                className="product-review-form__rating"
-                onMouseLeave={() => setHoveredRating(null)}
-              >
-                <legend>Rating</legend>
-                <div className="product-review-form__rating-stars">
-                  {[1, 2, 3, 4, 5].map((value) => (
-                    <label
-                      className={`product-review-form__rating-option${value <= previewRating ? " is-selected" : ""}`}
-                      key={value}
-                      onClick={() => setRating(value)}
-                      onMouseEnter={() => setHoveredRating(value)}
-                    >
-                      <input
-                        checked={rating === value}
-                        name="review-rating"
-                        onChange={() => setRating(value)}
-                        required
-                        type="radio"
-                        value={value}
-                      />
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          color: value <= previewRating ? "#e5a000" : "#9ca3af",
-                        }}
-                      >
-                        {value <= previewRating ? "★" : "☆"}
-                      </span>
-                      <span className="sr-only">
-                        {value} {value === 1 ? "star" : "stars"}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                <span aria-live="polite" className="sr-only">
-                  {rating === 0
-                    ? "Select a rating from 1 to 5 stars"
-                    : `${rating} out of 5 stars selected`}
-                </span>
-              </fieldset>
+              <BeadRating name="review-rating" onChange={setRating} value={rating} />
               <label>
                 Review
                 <textarea
+                  className="review-autogrow"
                   maxLength={2000}
                   minLength={10}
-                  onChange={(event) => setBody(event.currentTarget.value)}
+                  onChange={(event) => {
+                    setBody(event.currentTarget.value);
+                    const field = event.currentTarget;
+                    field.style.height = "auto";
+                    field.style.height = `${field.scrollHeight}px`;
+                  }}
                   required
                   rows={4}
                   value={body}

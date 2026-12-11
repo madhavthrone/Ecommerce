@@ -1,10 +1,36 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ScrollReveal } from "@/components/store/scroll-reveal";
 import type { StoreCategory } from "@/lib/store-data";
 
 export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
+  const pathname = usePathname();
+
+  if (pathname === "/checkout") {
+    return (
+      <footer className="checkout-shell-footer">
+        <nav aria-label="Checkout policies" className="page-shell">
+          <Link href="/privacy-policy">Privacy</Link>
+          <Link href="/shipping-policy">Shipping</Link>
+          <Link href="/returns-refunds">Returns</Link>
+          <Link href="/terms-and-conditions">Terms</Link>
+        </nav>
+      </footer>
+    );
+  }
+
   return (
-    <footer id="about" className="bg-store-ink text-white">
+    <footer id="about" className="relative bg-store-ink text-white">
+      <div className="store-footer__bar page-shell">
+        <div className="store-footer__wordmark" aria-hidden="true">
+          MORROW.
+        </div>
+        <a className="store-footer__top" href="#main-content">
+          Back to top ↑
+        </a>
+      </div>
       <div className="page-shell grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_1fr_1fr] md:py-20">
         <ScrollReveal className="store-footer-column">
           <div>
@@ -15,8 +41,8 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
               MORROW.
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-7 text-white/65">
-              A focused catalogue for japa malas. Product and policy details will
-              be updated as the store is prepared.
+              A focused catalogue for japa malas. Product and policy details
+              will be updated as the store is prepared.
             </p>
           </div>
         </ScrollReveal>
@@ -55,7 +81,8 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
               ))}
             </div>
             <p className="mt-4 max-w-xs text-xs leading-6 text-white/45">
-              Social profile links are placeholders until the official URLs are provided.
+              Social profile links are placeholders until the official URLs are
+              provided.
             </p>
           </div>
         </ScrollReveal>

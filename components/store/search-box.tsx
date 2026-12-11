@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { StoreIcon } from "@/components/store/icons";
 import { StoreImage } from "@/components/store/store-image";
 import {
@@ -12,7 +18,11 @@ import {
   writeVersionedStorage,
 } from "@/lib/browser-storage";
 import { extractErrorMessage, fetchWithTimeout } from "@/lib/fetch-client";
-import { formatPrice, getProductHref, type StoreProduct } from "@/lib/store-data";
+import {
+  formatPrice,
+  getProductHref,
+  type StoreProduct,
+} from "@/lib/store-data";
 
 const RECENT_SEARCHES_KEY = "morrow-recent-searches-v1";
 const RECENT_SEARCHES_VERSION = 1;
@@ -22,7 +32,12 @@ const MAX_RECENT_SEARCHES = 6;
 function isSearchHistory(value: unknown): value is string[] {
   return (
     Array.isArray(value) &&
-    value.every((entry) => typeof entry === "string" && entry.trim().length > 0 && entry.length <= 100)
+    value.every(
+      (entry) =>
+        typeof entry === "string" &&
+        entry.trim().length > 0 &&
+        entry.length <= 100,
+    )
   );
 }
 
@@ -62,14 +77,56 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
   const [suggestionError, setSuggestionError] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   useEffect(() => {
-    if (mobile && mobileOpen) inputRef.current?.focus();
+    if (!mobile || !mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    inputRef.current?.focus();
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+        setMobileOpen(false);
+        setActiveIndex(-1);
+        setDesktopOpen(false);
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
   }, [mobile, mobileOpen]);
+
+  useEffect(() => {
+    if (mobile) return;
+    const focusSearch = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key === "/" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey
+      ) {
+        const target = event.target as HTMLElement | null;
+        if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA")
+          return;
+        event.preventDefault();
+        setDesktopOpen(true);
+        window.requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    };
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, [mobile]);
+
+  useEffect(() => {
+    if (!mobile && desktopOpen) inputRef.current?.focus();
+  }, [desktopOpen, mobile]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -79,11 +136,12 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
       ) {
         setSearchOpen(false);
         setActiveIndex(-1);
+        if (!mobile) setDesktopOpen(false);
       }
     }
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, []);
+  }, [mobile]);
 
   useEffect(() => {
     const term = query.trim();
@@ -145,6 +203,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
     setSearchOpen(false);
     setMobileOpen(false);
     setActiveIndex(-1);
+    if (!mobile) setDesktopOpen(false);
   }
 
   function submitTerm(term: string) {
@@ -157,6 +216,10 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!mobile && !desktopOpen) {
+      setDesktopOpen(true);
+      return;
+    }
     const trimmed = query.trim();
     if (trimmed.length >= 2 && activeIndex >= 0 && suggestions[activeIndex]) {
       const selected = suggestions[activeIndex];
@@ -173,12 +236,15 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
   }
 
   const showingRecent = query.trim().length < 2 && recentSearches.length > 0;
-  const optionCount = showingRecent ? recentSearches.length : suggestions.length;
+  const optionCount = showingRecent
+    ? recentSearches.length
+    : suggestions.length;
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") {
       setSearchOpen(false);
       setActiveIndex(-1);
+      if (!mobile) setDesktopOpen(false);
       return;
     }
     if (!searchOpen || optionCount === 0) return;
@@ -200,16 +266,22 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
   const form = (
     <form
       action="/search"
-      className={`store-search ${mobile ? "store-search--mobile" : ""}`}
+      className={`store-search ${mobile ? "store-search--mobile" : "store-search--desktop"}${desktopOpen ? " is-open" : ""}`}
       onSubmit={handleSubmit}
       role="search"
     >
       {mobile ? null : (
         <button
-          aria-label="Search products"
-          className="icon-button !min-h-8 !min-w-8"
-          data-tooltip="Search"
-          type="submit"
+          aria-label={desktopOpen ? "Submit search" : "Open search"}
+          className="icon-button store-search__trigger !min-h-9 !min-w-9"
+          data-tooltip={desktopOpen ? "Submit search" : "Search"}
+          onClick={() => {
+            if (!desktopOpen) {
+              setDesktopOpen(true);
+              window.requestAnimationFrame(() => inputRef.current?.focus());
+            }
+          }}
+          type={desktopOpen ? "submit" : "button"}
         >
           <StoreIcon name="search" size={17} />
         </button>
@@ -253,6 +325,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
         placeholder="Search the collection"
         ref={inputRef}
         role="combobox"
+        tabIndex={mobile || desktopOpen ? 0 : -1}
         type="search"
         value={query}
       />
@@ -275,7 +348,10 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
                 <button
                   className="search-suggestions__clear"
                   onClick={() => {
-                    removeStorageItem(getSafeLocalStorage(), RECENT_SEARCHES_KEY);
+                    removeStorageItem(
+                      getSafeLocalStorage(),
+                      RECENT_SEARCHES_KEY,
+                    );
                     setRecentSearches([]);
                     setSearchOpen(false);
                   }}
@@ -328,7 +404,10 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
                       closeSearch();
                     }}
                   >
-                    <span aria-hidden="true" className="search-suggestions__image">
+                    <span
+                      aria-hidden="true"
+                      className="search-suggestions__image"
+                    >
                       <StoreImage
                         alt=""
                         fill
@@ -341,7 +420,8 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
                         {product.name}
                       </span>
                       <span className="search-suggestions__product-meta">
-                        {product.categoryName} · {formatPrice(product.pricePaise)}
+                        {product.categoryName} ·{" "}
+                        {formatPrice(product.pricePaise)}
                       </span>
                     </div>
                   </Link>

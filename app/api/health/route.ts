@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasAuthEnvironment, hasDatabaseEnvironment } from "@/lib/auth-env";
 import { prisma } from "@/lib/prisma";
+import { sendErrorAlert } from "@/lib/error-alerts";
 
 export async function GET() {
   const databaseConfigured = hasDatabaseEnvironment();
@@ -19,6 +20,12 @@ export async function GET() {
       ]);
     } catch {
       databaseStatus = "error";
+      await sendErrorAlert({
+        source: "health-database",
+        message: "Database health check failed.",
+        route: "/api/health",
+        method: "GET",
+      });
     }
   }
 

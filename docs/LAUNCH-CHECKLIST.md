@@ -46,8 +46,8 @@ This checklist is a release gate, not evidence that the items are already comple
 ## Operations
 
 - [ ] Production host, domain, TLS, and environment variables are configured.
-- [ ] Database backups and restoration procedure are verified.
-- [ ] Monitoring, error reporting, and alert ownership are configured.
+- [ ] Scheduled off-host backups, managed snapshots/PITR, and restoration procedure are verified in the selected production environment (local operator commands are documented in `docs/OPERATIONS.md`).
+- [ ] Monitoring, error reporting, uptime checks, and alert ownership are configured in the selected production environment (server alert hook is implemented; destination is not configured).
 - [ ] Payment and shipping integrations are sandbox-tested before any live enablement.
 - [ ] Rollback and incident contact procedures are known.
 - [ ] Production smoke test and order reconciliation process are documented.

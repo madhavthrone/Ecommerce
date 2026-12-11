@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { PolicyPage } from "@/components/store/policy-page";
+import { PolicyLayout } from "@/components/store/policy-page";
 
 export const metadata: Metadata = {
   title: "Terms & conditions",
   description: "Draft terms for using the Morrow storefront.",
+  alternates: { canonical: "/terms-and-conditions" },
 };
 
 export default function TermsAndConditionsPage() {
   return (
-    <PolicyPage
+    <PolicyLayout
+      currentPath="/terms-and-conditions"
       description="These draft terms describe the current concept storefront and are not a substitute for owner and legal review."
       sections={[
         {

@@ -13,12 +13,57 @@ import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { StatusPanel } from "@/components/store/status-panel";
 import { fetchWithTimeout } from "@/lib/fetch-client";
 
-type Category = { id: string; name: string };
-type SelectedImage = { file: File; previewUrl: string };
+type Category = { id: string; name: string; isActive: boolean };
+type SelectedImage = {
+  key: string;
+  file?: File;
+  previewUrl: string;
+  altText?: string;
+};
+type InitialProduct = {
+  copySourceProductId?: string;
+  name: string;
+  sku: string;
+  description: string;
+  tags: string[];
+  pricePaise: number;
+  compareAtPricePaise: number | null;
+  stock: number;
+  categoryId: string;
+  featured: boolean;
+  images: { id: string; url: string; altText: string }[];
+};
 const MAX_PRODUCT_IMAGES = 8;
 
-export function ProductForm({ categories }: { categories: Category[] }) {
-  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+function getProductErrorLabel(key: string) {
+  if (key === "images" || key.startsWith("images.")) return "Product images";
+  const labels: Record<string, string> = {
+    name: "Product name",
+    categoryId: "Category",
+    pricePaise: "Price",
+    compareAtPricePaise: "MRP",
+    stock: "Stock",
+    sku: "Unique SKU",
+    description: "Description",
+    tags: "Search and SEO tags",
+  };
+  return labels[key] ?? "Product details";
+}
+
+export function ProductForm({
+  categories,
+  initialProduct,
+}: {
+  categories: Category[];
+  initialProduct?: InitialProduct;
+}) {
+  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>(() =>
+    initialProduct?.images.map((image) => ({
+      key: image.id,
+      previewUrl: image.url,
+      altText: image.altText,
+    })) ?? [],
+  );
   const previewUrls = useRef(new Set<string>());
   const draggedImageIndex = useRef<number | null>(null);
   const publishIntent = useRef(false);
@@ -27,11 +72,16 @@ export function ProductForm({ categories }: { categories: Category[] }) {
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [tagsText, setTagsText] = useState("");
+  const [tagsText, setTagsText] = useState(
+    initialProduct?.tags.join(", ") ?? "",
+  );
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const imageError =
+    fieldErrors.images ??
+    Object.entries(fieldErrors).find(([key]) => key.startsWith("images."))?.[1];
 
   useEffect(
     () => () => {
@@ -55,7 +105,7 @@ export function ProductForm({ categories }: { categories: Category[] }) {
     const next = files.map((file) => {
       const previewUrl = URL.createObjectURL(file);
       previewUrls.current.add(previewUrl);
-      return { file, previewUrl };
+      return { key: previewUrl, file, previewUrl };
     });
     setSelectedImages((current) => [...current, ...next]);
     setIsDirty(true);
@@ -65,6 +115,7 @@ export function ProductForm({ categories }: { categories: Category[] }) {
     previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
     previewUrls.current.clear();
     setSelectedImages([]);
+    setIsDirty(true);
   }
 
   function reorderImage(sourceIndex: number, targetIndex: number) {
@@ -92,7 +143,7 @@ export function ProductForm({ categories }: { categories: Category[] }) {
 
   function removeImage(index: number) {
     const image = selectedImages[index];
-    if (image) {
+    if (image?.file) {
       URL.revokeObjectURL(image.previewUrl);
       previewUrls.current.delete(image.previewUrl);
     }
@@ -119,9 +170,9 @@ export function ProductForm({ categories }: { categories: Category[] }) {
     const nextFieldErrors: Record<string, string> = {};
 
     if (!name) nextFieldErrors.name = "Enter a product name.";
-    if (!sku || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(sku)) {
+    if (!sku || !/^[A-Za-z0-9][A-Za-z0-9._-]*(?:\(\d+\))?$/.test(sku)) {
       nextFieldErrors.sku =
-        "Enter a valid SKU starting with a letter or number.";
+        "Enter a valid SKU; a copy suffix may use parentheses and digits.";
     }
     if (!categoryId) nextFieldErrors.categoryId = "Choose a category.";
     if (!Number.isFinite(price) || price <= 0) {
@@ -139,15 +190,30 @@ export function ProductForm({ categories }: { categories: Category[] }) {
       nextFieldErrors.stock = "Stock must be a whole number (0 or greater).";
     }
 
-    const imageFiles = selectedImages.map(({ file }) => file);
-    const validationError = validateImageFiles(imageFiles, MAX_PRODUCT_IMAGES);
+    const imageFiles = selectedImages.flatMap((image) =>
+      image.file ? [image.file] : [],
+    );
+    if (selectedImages.length > MAX_PRODUCT_IMAGES) {
+      setFieldErrors({
+        ...nextFieldErrors,
+        images: `Use no more than ${MAX_PRODUCT_IMAGES} product images.`,
+      });
+      setError(`Use no more than ${MAX_PRODUCT_IMAGES} product images.`);
+      return;
+    }
+    const validationError = imageFiles.length
+      ? validateImageFiles(imageFiles, MAX_PRODUCT_IMAGES)
+      : null;
     if (validationError) {
-      setFieldErrors(nextFieldErrors);
+      setFieldErrors({ ...nextFieldErrors, images: validationError });
       setError(validationError);
       return;
     }
-    if (imageFiles.length === 0) {
-      setFieldErrors(nextFieldErrors);
+    if (selectedImages.length === 0) {
+      setFieldErrors({
+        ...nextFieldErrors,
+        images: "Choose at least one product image.",
+      });
       setError("Choose at least one product image.");
       return;
     }
@@ -164,13 +230,17 @@ export function ProductForm({ categories }: { categories: Category[] }) {
     setNotice("");
 
     try {
-      const images = [];
-      for (const [index, file] of imageFiles.entries()) {
-        setProgress(`Uploading image ${index + 1} of ${imageFiles.length}…`);
-        const { url } = await uploadAdminImage(file);
+      const images: { url: string; altText: string }[] = [];
+      const imageAlt = String(formData.get("imageAlt") || "").trim();
+      for (const [index, image] of selectedImages.entries()) {
+        let url = image.previewUrl;
+        if (image.file) {
+          setProgress(`Uploading image ${index + 1} of ${selectedImages.length}…`);
+          url = (await uploadAdminImage(image.file)).url;
+        }
         images.push({
           url,
-          altText: String(formData.get("imageAlt") || name),
+          altText: image.altText ?? (imageAlt || name),
         });
       }
       setProgress(shouldPublish ? "Publishing product…" : "Saving as draft…");
@@ -181,6 +251,7 @@ export function ProductForm({ categories }: { categories: Category[] }) {
         body: JSON.stringify({
           name,
           sku,
+          copySourceProductId: initialProduct?.copySourceProductId,
           description: String(formData.get("description") ?? ""),
           tags: String(formData.get("tags") ?? ""),
           pricePaise: Math.round(price * 100),
@@ -230,10 +301,11 @@ export function ProductForm({ categories }: { categories: Category[] }) {
       <header className="admin-page-header">
         <div>
           <p className="section-kicker">Catalogue</p>
-          <h1>Add a product</h1>
+          <h1>{initialProduct ? "Copy product" : "Add a product"}</h1>
           <p>
-            Create a product, upload its gallery, and keep it as a draft or
-            publish it.
+            {initialProduct
+              ? "This copy starts as a draft. Review its SKU and copied stock before publishing."
+              : "Create a product, upload its gallery, and keep it as a draft or publish it."}
           </p>
         </div>
         <Link className="admin-secondary-action" href="/admin/products">
@@ -259,41 +331,61 @@ export function ProductForm({ categories }: { categories: Category[] }) {
             onChange={() => setIsDirty(true)}
             onSubmit={createProduct}
           >
+            {error ? (
+              <div className="admin-form-error-summary" role="alert">
+                <strong>We couldn’t save this product.</strong>
+                <p>{error}</p>
+                {Object.entries(fieldErrors).length ? (
+                  <ul>
+                    {Object.entries(fieldErrors).map(([key, message]) => (
+                      <li key={key}>
+                        <strong>{getProductErrorLabel(key)}:</strong> {message}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
             <label className="account-field">
               <span>Product name</span>
+              {fieldErrors.name ? (
+                <span className="field-error" role="alert">{fieldErrors.name}</span>
+              ) : null}
               <input
                 aria-invalid={Boolean(fieldErrors.name)}
                 className="account-input"
                 maxLength={160}
                 name="name"
                 required
+                defaultValue={initialProduct?.name}
               />
-              {fieldErrors.name ? (
-                <span className="field-error" role="alert">{fieldErrors.name}</span>
-              ) : null}
             </label>
             <label className="account-field">
               <span>Category</span>
+              {fieldErrors.categoryId ? (
+                <span className="field-error" role="alert">{fieldErrors.categoryId}</span>
+              ) : null}
               <select
                 aria-invalid={Boolean(fieldErrors.categoryId)}
                 className="account-input"
+                defaultValue={initialProduct?.categoryId ?? ""}
                 name="categoryId"
                 required
               >
                 <option value="">Choose a category</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
-                    {category.name}
+                    {category.name}{category.isActive ? "" : " (inactive)"}
                   </option>
                 ))}
               </select>
-              {fieldErrors.categoryId ? (
-                <span className="field-error" role="alert">{fieldErrors.categoryId}</span>
-              ) : null}
             </label>
             <div className="admin-form-pair">
               <label className="account-field">
                 <span>Price (₹)</span>
+                {fieldErrors.pricePaise ? (
+                  <span className="field-error" role="alert">{fieldErrors.pricePaise}</span>
+                ) : null}
                 <input
                   aria-invalid={Boolean(fieldErrors.pricePaise)}
                   className="account-input"
@@ -302,13 +394,20 @@ export function ProductForm({ categories }: { categories: Category[] }) {
                   required
                   step="0.01"
                   type="number"
+                  defaultValue={
+                    initialProduct
+                      ? (initialProduct.pricePaise / 100).toFixed(2)
+                      : undefined
+                  }
                 />
-                {fieldErrors.pricePaise ? (
-                  <span className="field-error" role="alert">{fieldErrors.pricePaise}</span>
-                ) : null}
               </label>
               <label className="account-field">
                 <span>MRP (₹, optional)</span>
+                {fieldErrors.compareAtPricePaise ? (
+                  <span className="field-error" role="alert">
+                    {fieldErrors.compareAtPricePaise}
+                  </span>
+                ) : null}
                 <input
                   aria-invalid={Boolean(fieldErrors.compareAtPricePaise)}
                   className="account-input"
@@ -316,17 +415,20 @@ export function ProductForm({ categories }: { categories: Category[] }) {
                   name="compareAtPrice"
                   step="0.01"
                   type="number"
+                  defaultValue={
+                    initialProduct?.compareAtPricePaise
+                      ? (initialProduct.compareAtPricePaise / 100).toFixed(2)
+                      : ""
+                  }
                 />
-                {fieldErrors.compareAtPricePaise ? (
-                  <span className="field-error" role="alert">
-                    {fieldErrors.compareAtPricePaise}
-                  </span>
-                ) : null}
               </label>
             </div>
             <div className="admin-form-pair">
               <label className="account-field">
                 <span>Stock</span>
+                {fieldErrors.stock ? (
+                  <span className="field-error" role="alert">{fieldErrors.stock}</span>
+                ) : null}
                 <input
                   aria-invalid={Boolean(fieldErrors.stock)}
                   className="account-input"
@@ -334,32 +436,34 @@ export function ProductForm({ categories }: { categories: Category[] }) {
                   name="stock"
                   required
                   type="number"
-                  defaultValue="0"
+                  defaultValue={initialProduct?.stock ?? 0}
                 />
-                {fieldErrors.stock ? (
-                  <span className="field-error" role="alert">{fieldErrors.stock}</span>
-                ) : null}
               </label>
               <label className="account-field">
                 <span>Unique SKU</span>
+                {fieldErrors.sku ? (
+                  <span className="field-error" role="alert">{fieldErrors.sku}</span>
+                ) : null}
                 <input
                   aria-invalid={Boolean(fieldErrors.sku)}
                   autoCapitalize="characters"
                   className="account-input"
+                  defaultValue={initialProduct?.sku}
                   maxLength={80}
                   name="sku"
-                  pattern="[A-Za-z0-9][A-Za-z0-9._-]*"
+                  pattern="[A-Za-z0-9][A-Za-z0-9._-]*(\([0-9]+\))?"
                   placeholder="e.g. TULSI-MALA-001"
                   required
                 />
-                {fieldErrors.sku ? (
-                  <span className="field-error" role="alert">{fieldErrors.sku}</span>
-                ) : null}
               </label>
             </div>
             <div className="account-field">
               <span>Description</span>
-              <ProductDescriptionEditor disabled={isSaving} />
+              <ProductDescriptionEditor
+                disabled={isSaving}
+                error={fieldErrors.description}
+                initialValue={initialProduct?.description}
+              />
             </div>
             <ProductTagsField
               error={fieldErrors.tags}
@@ -370,8 +474,15 @@ export function ProductForm({ categories }: { categories: Category[] }) {
               <span>
                 Product images (required: 1–8, JPEG, PNG or WebP, max 5 MB each)
               </span>
+              {imageError ? (
+                <span className="field-error" id="product-images-error" role="alert">
+                  {imageError}
+                </span>
+              ) : null}
               <span
-                className={`admin-image-picker${isSaving || selectedImages.length >= MAX_PRODUCT_IMAGES ? " is-disabled" : ""}`}
+                aria-describedby={imageError ? "product-images-error" : undefined}
+                aria-invalid={Boolean(imageError)}
+                className={`admin-image-picker${isSaving || selectedImages.length >= MAX_PRODUCT_IMAGES ? " is-disabled" : ""}${imageError ? " is-invalid" : ""}`}
               >
                 <input
                   accept="image/jpeg,image/png,image/webp"
@@ -389,12 +500,23 @@ export function ProductForm({ categories }: { categories: Category[] }) {
                       MAX_PRODUCT_IMAGES - selectedImages.length;
                     const imageError = validateImageFiles(files, remaining);
                     if (imageError) {
+                      setFieldErrors((current) => ({
+                        ...current,
+                        images: imageError,
+                      }));
                       setError(imageError);
                       return;
                     }
+                    setFieldErrors((current) => {
+                      const next = { ...current };
+                      delete next.images;
+                      for (const key of Object.keys(next)) {
+                        if (key.startsWith("images.")) delete next[key];
+                      }
+                      return next;
+                    });
                     appendSelectedImages(files);
                   }}
-                  required
                   type="file"
                 />
                 <span aria-hidden="true" className="admin-image-picker__icon">
@@ -415,92 +537,105 @@ export function ProductForm({ categories }: { categories: Category[] }) {
             </label>
             <p className="admin-help">
               Images display in full-bleed 1:1 square frames; non-square images
-              are cropped to fill.
+              are cropped to fill. Copied images keep their saved descriptions.
             </p>
             {selectedImages.length ? (
-              <ol
-                aria-label="Product image order"
-                className="admin-image-selections"
-              >
-                {selectedImages.map(({ file, previewUrl }, index) => (
-                  <li
-                    className={`admin-image-selection${dropTargetIndex === index ? " is-drop-target" : ""}`}
-                    draggable={!isSaving}
-                    key={`${file.name}-${index}`}
-                    onDragEnd={() => {
-                      draggedImageIndex.current = null;
-                      setDropTargetIndex(null);
-                    }}
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                      if (draggedImageIndex.current !== index) {
-                        setDropTargetIndex(index);
-                      }
-                    }}
-                    onDragStart={(event) => {
-                      draggedImageIndex.current = index;
-                      event.dataTransfer.effectAllowed = "move";
-                      event.dataTransfer.setData("text/plain", String(index));
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      if (draggedImageIndex.current !== null) {
-                        reorderImage(draggedImageIndex.current, index);
-                      }
-                      draggedImageIndex.current = null;
-                      setDropTargetIndex(null);
-                    }}
-                  >
-                    <div className="admin-image-selection__preview">
-                      <Image
-                        alt={`Preview of ${file.name}`}
-                        fill
-                        sizes="112px"
-                        src={previewUrl}
-                        unoptimized
-                      />
-                      <span className="admin-image-order">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <button
-                        aria-label={`Remove image ${index + 1}`}
-                        className="admin-image-remove"
-                        disabled={isSaving}
-                        onClick={() => removeImage(index)}
-                        type="button"
-                      >
-                        <span aria-hidden="true">×</span>
-                      </button>
-                    </div>
-                    <span className="admin-image-name" title={file.name}>
-                      {file.name}
-                    </span>
-                    <div className="admin-image-selection__actions">
-                      <button
-                        aria-label={`Move image ${index + 1} earlier`}
-                        disabled={isSaving || index === 0}
-                        onClick={() => moveImage(index, -1)}
-                        type="button"
-                      >
-                        ←
-                      </button>
-                      <button
-                        aria-label={`Move image ${index + 1} later`}
-                        disabled={
-                          isSaving || index === selectedImages.length - 1
+              <>
+                <button
+                  className="admin-text-link"
+                  disabled={isSaving}
+                  onClick={clearSelectedImages}
+                  type="button"
+                >
+                  Remove all images
+                </button>
+                <ol
+                  aria-label="Product image order"
+                  className="admin-image-selections"
+                >
+                  {selectedImages.map((image, index) => (
+                    <li
+                      className={`admin-image-selection${dropTargetIndex === index ? " is-drop-target" : ""}`}
+                      draggable={!isSaving}
+                      key={image.key}
+                      onDragEnd={() => {
+                        draggedImageIndex.current = null;
+                        setDropTargetIndex(null);
+                      }}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        if (draggedImageIndex.current !== index) {
+                          setDropTargetIndex(index);
                         }
-                        onClick={() => moveImage(index, 1)}
-                        type="button"
+                      }}
+                      onDragStart={(event) => {
+                        draggedImageIndex.current = index;
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData("text/plain", String(index));
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        if (draggedImageIndex.current !== null) {
+                          reorderImage(draggedImageIndex.current, index);
+                        }
+                        draggedImageIndex.current = null;
+                        setDropTargetIndex(null);
+                      }}
+                    >
+                      <div className="admin-image-selection__preview">
+                        <Image
+                          alt={`Preview of ${image.file?.name ?? `product image ${index + 1}`}`}
+                          fill
+                          sizes="112px"
+                          src={image.previewUrl}
+                          unoptimized
+                        />
+                        <span className="admin-image-order">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <button
+                          aria-label={`Remove image ${index + 1}`}
+                          className="admin-image-remove"
+                          disabled={isSaving}
+                          onClick={() => removeImage(index)}
+                          type="button"
+                        >
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      </div>
+                      <span
+                        className="admin-image-name"
+                        title={image.file?.name ?? image.previewUrl}
                       >
-                        →
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+                        {image.file?.name ?? `Image ${index + 1}`}
+                      </span>
+                      <div className="admin-image-selection__actions">
+                        <button
+                          aria-label={`Move image ${index + 1} earlier`}
+                          disabled={isSaving || index === 0}
+                          onClick={() => moveImage(index, -1)}
+                          type="button"
+                        >
+                          ←
+                        </button>
+                        <button
+                          aria-label={`Move image ${index + 1} later`}
+                          disabled={
+                            isSaving || index === selectedImages.length - 1
+                          }
+                          onClick={() => moveImage(index, 1)}
+                          type="button"
+                        >
+                          →
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </>
             ) : null}
             <label className="account-field">
-              <span>Image description (optional)</span>
+              <span>Description for added images (optional)</span>
               <input
                 className="account-input"
                 maxLength={300}
@@ -509,15 +644,14 @@ export function ProductForm({ categories }: { categories: Category[] }) {
             </label>
             <div className="admin-checks">
               <label>
-                <input name="featured" type="checkbox" />
+                <input
+                  defaultChecked={initialProduct?.featured}
+                  name="featured"
+                  type="checkbox"
+                />
                 Featured on home page
               </label>
             </div>
-            {error ? (
-              <p className="account-message" role="alert">
-                {error}
-              </p>
-            ) : null}
             {notice ? (
               <p className="admin-success" role="status">
                 {notice}

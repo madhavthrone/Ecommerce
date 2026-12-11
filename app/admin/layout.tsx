@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { AdminFrame } from "@/components/admin/admin-frame";
-import { isAccountAvailable } from "@/lib/account-access";
+import { getAccountAccess } from "@/lib/account-access";
 import { hasAuthEnvironment } from "@/lib/auth-env";
 
 export const instant = false;
@@ -40,8 +40,9 @@ export default async function AdminLayout({
   const { auth } = await import("@/lib/auth");
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
-  if (!(await isAccountAvailable(session.user.id))) redirect("/sign-in");
-  if (session.user.role !== "admin") redirect("/profile");
+  const account = await getAccountAccess(session.user.id);
+  if (!account || account.isDisabled || account.isDeleted) redirect("/sign-in");
+  if (account.role !== "admin") redirect("/profile");
 
   return <AdminFrame>{children}</AdminFrame>;
 }

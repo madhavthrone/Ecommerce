@@ -7,11 +7,11 @@ import { formatZodFieldErrors } from "@/lib/admin-validation";
 import { expirePendingPaymentOrder } from "@/lib/order-lifecycle";
 import { createOrderSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
+import { getStoreSettings } from "@/lib/store-settings";
 import {
   calculateShippingPaise,
   MAX_ORDER_TOTAL_PAISE,
   ORDER_RESERVATION_MINUTES,
-  SAMPLE_SHIPPING_POLICY,
 } from "@/lib/shipping";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import {
@@ -174,6 +174,11 @@ export async function POST(request: Request) {
   const productIds = [...quantities.keys()];
 
   try {
+    const storeSettings = await getStoreSettings();
+    const shippingPolicy = {
+      deliveryChargePaise: storeSettings.deliveryChargePaise,
+      freeShippingThresholdPaise: storeSettings.freeShippingThresholdPaise,
+    };
     const result = await prisma.$transaction(async (tx) => {
       const existing = await tx.$queryRaw<OrderSummary[]>`
         SELECT "publicReference", "status", "paymentStatus", "paymentProvider", "subtotalPaise",
@@ -273,7 +278,7 @@ export async function POST(request: Request) {
         subtotalPaise += lineTotalPaise;
         return { ...product, quantity, lineTotalPaise };
       });
-      const shippingPaise = calculateShippingPaise(subtotalPaise);
+      const shippingPaise = calculateShippingPaise(subtotalPaise, shippingPolicy);
       const totalPaise = subtotalPaise + shippingPaise;
       if (
         parsed.data.paymentMethod === "razorpay" &&
@@ -372,9 +377,7 @@ export async function POST(request: Request) {
         shippingPolicy: {
           isSample: true,
           reminder: "Replace sample delivery charges before launch.",
-          deliveryChargePaise: SAMPLE_SHIPPING_POLICY.deliveryChargePaise,
-          freeShippingThresholdPaise:
-            SAMPLE_SHIPPING_POLICY.freeShippingThresholdPaise,
+          ...shippingPolicy,
         },
         inventoryReservationMinutes: ORDER_RESERVATION_MINUTES,
       },

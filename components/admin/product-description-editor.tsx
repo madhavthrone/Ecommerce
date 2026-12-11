@@ -6,9 +6,11 @@ import { ProductDescription } from "@/components/store/product-description";
 export function ProductDescriptionEditor({
   initialValue = "",
   disabled = false,
+  error,
 }: {
   initialValue?: string;
   disabled?: boolean;
+  error?: string;
 }) {
   const [value, setValue] = useState(initialValue);
   const [isPreview, setIsPreview] = useState(false);
@@ -44,8 +46,15 @@ export function ProductDescriptionEditor({
           </button>
         </div>
       </div>
+      {error ? (
+        <span className="field-error" id="product-description-error" role="alert">
+          {error}
+        </span>
+      ) : null}
       <textarea
         aria-label="Product description"
+        aria-describedby={error ? "product-description-error" : undefined}
+        aria-invalid={Boolean(error)}
         className="account-input admin-textarea"
         disabled={disabled}
         maxLength={10000}

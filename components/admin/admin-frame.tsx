@@ -10,7 +10,6 @@ import {
 
 const navigation = [
   { label: "Overview", href: "/admin" },
-  { label: "Homepage", href: "/admin/homepage" },
   { label: "Products", href: "/admin/products" },
   { label: "Categories", href: "/admin/categories" },
   { label: "Orders", href: "/admin/orders" },

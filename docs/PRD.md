@@ -28,6 +28,7 @@ Customer accounts are required for purchase and email/password is the selected s
 ### Storefront
 
 - Responsive homepage with store identity, navigation, search, category links, promotional area, featured products, and useful footer links.
+- An editorial japa-mala feature uses an existing product image that appears whole before resolving into softly offset shards with ivory cracks and a warm-gold moving highlight; the effect is subtle, responsive, and static for reduced-motion users.
 - Category listing pages with product count, sorting, availability/price filters, and pagination or load-more behavior.
 - Homepage category collections that display all active products in horizontally scrollable product carousels, with compact links to each category.
 - Product details use `/product/{sku}` URLs and include product images, description, price, optional compare-at price, stock status, quantity selection, wishlist/share controls, thumbnail and pointer zoom, Add to bag, and Buy now; shared static shipping and returns/replacement information appears consistently on every product. Legacy slug URLs redirect to the SKU route.
@@ -48,10 +49,13 @@ Customer accounts are required for purchase and email/password is the selected s
 - Product-card quantity controls for products already in the cart, alongside the add-to-bag action.
 - Subtle motion for page/section entry, cart feedback, loading, and empty/error states, with reduced-motion support.
 - Cart that survives refresh, supports quantity changes and removal, and displays an accurate order summary.
+- Cart presentation uses a responsive item list and thermal-receipt summary, with an accessible mobile summary sheet, truthful checkout-calculated delivery details, and motion that respects reduced-motion preferences without delaying cart state updates.
 - Customer email/password account creation, sign-in, sign-out, and profile session display. An account is required before purchase, and unverified users cannot access checkout or order APIs. Email verification uses a six-digit OTP; local development captures codes in a private, ignored folder unless Resend is configured. Production delivery and password recovery require a verified sender and configured email service.
 - Customers can request deletion of their own accounts. Accounts with order history are anonymized while order/financial records remain; customers are signed out and cannot access those records afterward.
-- Checkout that collects customer contact and delivery details, validates them, summarizes the order, and provides a confirmation state.
-- Order status/lookup experience using a secure approach selected during implementation.
+- Checkout that collects customer contact and delivery details, validates them, summarizes the order, and provides a confirmation state. Purchase remains account- and verified-email-gated.
+- Calm checkout stages: Details, Delivery address, Payment, and Review, with a Bag link, browser-history navigation, retained form values, focus management, blur validation, and server-quoted totals. The delivery stage shows only the existing shipping calculation; it does not offer unconfigured carrier methods.
+- Checkout uses a secure minimal header, policy-only footer, thermal order-summary receipt, mobile summary accordion and sticky total/action, existing hosted Razorpay or configured COD choices, and an order-reference confirmation receipt. Keep payment fields hosted by the provider and do not persist sensitive payment data.
+- Owner-scoped order status/lookup with the existing Placed/Processing/Fulfilled bead timeline, retryable pending online payment where permitted, and no implication of carrier tracking before a shipping integration exists.
 - Customer account order history and owner-scoped order status detail; do not imply carrier tracking before a shipping integration exists.
 - Appropriate page metadata and not-found states.
 

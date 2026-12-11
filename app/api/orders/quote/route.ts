@@ -3,10 +3,10 @@ import { requireSameOrigin } from "@/lib/admin-api";
 import { requireCustomer } from "@/lib/order-session";
 import { quoteOrderSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
+import { getStoreSettings } from "@/lib/store-settings";
 import {
   calculateShippingPaise,
   MAX_ORDER_TOTAL_PAISE,
-  SAMPLE_SHIPPING_POLICY,
 } from "@/lib/shipping";
 import { consumeRateLimit } from "@/lib/rate-limit";
 
@@ -91,7 +91,12 @@ export async function POST(request: Request) {
     };
   });
   const subtotalPaise = items.reduce((total, item) => total + item.lineTotalPaise, 0);
-  const shippingPaise = calculateShippingPaise(subtotalPaise);
+  const storeSettings = await getStoreSettings();
+  const shippingPolicy = {
+    deliveryChargePaise: storeSettings.deliveryChargePaise,
+    freeShippingThresholdPaise: storeSettings.freeShippingThresholdPaise,
+  };
+  const shippingPaise = calculateShippingPaise(subtotalPaise, shippingPolicy);
   if (subtotalPaise + shippingPaise > MAX_ORDER_TOTAL_PAISE) {
     return NextResponse.json(
       { message: "This cart exceeds the maximum order value." },
@@ -107,10 +112,8 @@ export async function POST(request: Request) {
     allInStock: items.every((item) => item.inStock),
     shippingPolicy: {
       isSample: true,
-      reminder: "Replace sample delivery charges before launch.",
-      deliveryChargePaise: SAMPLE_SHIPPING_POLICY.deliveryChargePaise,
-      freeShippingThresholdPaise:
-        SAMPLE_SHIPPING_POLICY.freeShippingThresholdPaise,
+      reminder: "Confirm delivery charges before launch.",
+      ...shippingPolicy,
     },
   });
 }

@@ -14,11 +14,9 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
   const pathname = usePathname();
   const { itemCount, openDrawer } = useCart();
   const { products: wishlistProducts } = useWishlist();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const [headerHidden, setHeaderHidden] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
-  const lastScrollY = useRef(0);
-  const scrollFrame = useRef<number | null>(null);
   const cartIconRef = useRef<HTMLSpanElement>(null);
   const previousItemCount = useRef(itemCount);
   const hasMounted = useRef(false);
@@ -26,35 +24,39 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
   const isAdmin = session?.user.role === "admin";
   const isHomePage = pathname === "/";
   const visibleCategories = categories.slice(0, 5);
+  const menuOpen = openMenuPath === pathname;
 
   useEffect(() => {
-    lastScrollY.current = window.scrollY;
-    const handleScroll = () => {
-      if (scrollFrame.current !== null) return;
-      scrollFrame.current = window.requestAnimationFrame(() => {
-        const currentY = Math.max(0, window.scrollY);
-        const distance = currentY - lastScrollY.current;
-        if (currentY < 32) {
-          setHeaderHidden(false);
-        } else if (distance > 10) {
-          setHeaderHidden(true);
-        } else if (distance < -8) {
-          setHeaderHidden(false);
-        }
-        setHeaderScrolled(currentY > 8);
-        lastScrollY.current = currentY;
-        scrollFrame.current = null;
-      });
+    let previousScrollY = window.scrollY;
+
+    const updateHeaderVisibility = () => {
+      const currentScrollY = window.scrollY;
+      setHeaderScrolled(currentScrollY > 24);
+
+      if (menuOpen) {
+        setHeaderHidden(false);
+        previousScrollY = currentScrollY;
+        return;
+      }
+
+      const distance = currentScrollY - previousScrollY;
+      if (currentScrollY < 24) {
+        setHeaderHidden(false);
+      } else if (distance > 8) {
+        setHeaderHidden(true);
+      } else if (distance < -6) {
+        setHeaderHidden(false);
+      }
+
+      previousScrollY = currentScrollY;
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (scrollFrame.current !== null) {
-        window.cancelAnimationFrame(scrollFrame.current);
-      }
-    };
-  }, []);
+    updateHeaderVisibility();
+    window.addEventListener("scroll", updateHeaderVisibility, {
+      passive: true,
+    });
+    return () => window.removeEventListener("scroll", updateHeaderVisibility);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!hasMounted.current) {
@@ -95,17 +97,20 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
       </div>
       <header
         className={`site-header-glass sticky top-0 z-30 border-b border-store-line${headerHidden ? " site-header-glass--hidden" : ""}`}
-        data-scrolled={headerScrolled || undefined}
-        onFocusCapture={() => setHeaderHidden(false)}
+        data-scrolled={headerScrolled ? "true" : "false"}
       >
-        <div className="page-shell flex min-h-[78px] items-center justify-between gap-3 sm:gap-6">
+        <div className="page-shell flex h-[56px] items-center justify-between gap-3 md:h-[78px] md:gap-6">
           <button
             type="button"
             className="icon-button lg:hidden"
             aria-label={menuOpen ? "Close navigation" : "Open navigation"}
             data-tooltip={menuOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() =>
+              setOpenMenuPath((openPath) =>
+                openPath === pathname ? null : pathname,
+              )
+            }
           >
             <StoreIcon name={menuOpen ? "close" : "menu"} />
           </button>
@@ -119,13 +124,20 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
           </Link>
 
           <div className="flex items-center gap-2 md:gap-5">
-            <div className="hidden xl:block">
+            <div className="hidden shrink-0 lg:block">
               <SearchBox />
             </div>
-            <SearchBox mobile />
+            <Link
+              href="/search"
+              className="icon-button lg:hidden"
+              aria-label="Search products"
+              data-tooltip="Search"
+            >
+              <StoreIcon name="search" />
+            </Link>
             <Link
               href="/wishlist"
-              className="icon-button gap-1.5"
+              className="icon-button"
               aria-label={`Wishlist, ${wishlistProducts.length} saved products`}
               data-tooltip="Wishlist"
             >
@@ -189,17 +201,23 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
         ) : null}
         {menuOpen && (
           <nav aria-label="Mobile navigation" className="mobile-nav lg:hidden">
-            <Link href="/categories" onClick={() => setMenuOpen(false)}>
+            <Link href="/categories" onClick={() => setOpenMenuPath(null)}>
               All categories
             </Link>
-            <Link href="/search" onClick={() => setMenuOpen(false)}>
+            <Link href="/search" onClick={() => setOpenMenuPath(null)}>
               Search products
             </Link>
-            <Link href="/profile" onClick={() => setMenuOpen(false)}>
+            <Link href="/wishlist" onClick={() => setOpenMenuPath(null)}>
+              Wishlist
+              {wishlistProducts.length > 0
+                ? ` (${wishlistProducts.length})`
+                : ""}
+            </Link>
+            <Link href="/profile" onClick={() => setOpenMenuPath(null)}>
               Profile / sign in
             </Link>
             {isAdmin ? (
-              <Link href="/admin" onClick={() => setMenuOpen(false)}>
+              <Link href="/admin" onClick={() => setOpenMenuPath(null)}>
                 Admin panel
               </Link>
             ) : null}

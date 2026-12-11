@@ -1,3 +1,49 @@
+export const countingRingMotion = {
+  scroll: {
+    scrub: 0.6,
+    snapDurationMin: 0.18,
+    snapDurationMax: 0.5,
+    snapEase: "power2.out",
+  },
+  transition: {
+    step: 1.4,
+    fold: 0.42,
+    foldStagger: 0.06,
+    titleOut: 0.32,
+    ringOvershoot: 0.78,
+    ringSettle: 0.22,
+    fanIn: 0.58,
+    fanStagger: 0.06,
+    titleIn: 0.48,
+    counterTick: 0.28,
+  },
+  easing: {
+    fold: "power3.in",
+    titleOut: "power2.in",
+    ring: "power3.inOut",
+    ringSettle: "power2.out",
+    fanIn: "expo.out",
+    titleIn: "expo.out",
+    counterTick: "power2.out",
+  },
+} as const;
+
+export const cardDropMotion = {
+  startY: 140,
+  minStartY: 120,
+  maxStartY: 180,
+  rotationRange: 9,
+  fallDuration: 0.72,
+  stagger: 0.12,
+  velocityEnabled: false,
+} as const;
+
+export const checkoutMotion = {
+  stepTransitionMs: 400,
+  receiptLineStaggerMs: 70,
+  confirmationRingMs: 900,
+} as const;
+
 export function getMotionDuration(
   token:
     | "--motion-carousel-cycle"

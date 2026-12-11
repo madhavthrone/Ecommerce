@@ -6,7 +6,11 @@ import { useCart } from "@/components/store/cart-provider";
 import { StoreIcon } from "@/components/store/icons";
 import { ShippingProgress } from "@/components/store/shipping-progress";
 import { StoreImage } from "@/components/store/store-image";
-import { getProductBySku, getProductBySlug, getProductHref } from "@/lib/store-data";
+import {
+  getProductBySku,
+  getProductBySlug,
+  getProductHref,
+} from "@/lib/store-data";
 
 export function CartDrawer() {
   const {
@@ -20,6 +24,39 @@ export function CartDrawer() {
   } = useCart();
   const dialogRef = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+
+  function handleViewBagClick() {
+    const firstItem = items[0];
+    if (
+      firstItem &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      const drawerImage = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          ".cart-drawer__image[data-cart-image-id]",
+        ),
+      ).find((element) => element.dataset.cartImageId === firstItem.productId);
+      const image = drawerImage?.querySelector("img");
+      const rect = image?.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) {
+        try {
+          window.sessionStorage.setItem(
+            "morrow-cart-image-transition",
+            JSON.stringify({
+              productId: firstItem.productId,
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+            }),
+          );
+        } catch {
+          // The cart route still provides its regular staggered fade.
+        }
+      }
+    }
+    closeDrawer();
+  }
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -76,6 +113,7 @@ export function CartDrawer() {
         aria-label="Shopping bag"
         aria-modal="true"
         className="cart-drawer"
+        data-lenis-prevent
         onClick={(event) => event.stopPropagation()}
         ref={dialogRef}
         role="dialog"
@@ -88,7 +126,11 @@ export function CartDrawer() {
             </h2>
           </div>
           {addedMessage ? (
-            <p aria-live="polite" className="cart-drawer__confirmation" role="status">
+            <p
+              aria-live="polite"
+              className="cart-drawer__confirmation"
+              role="status"
+            >
               <span aria-hidden="true">✦</span>
               {addedMessage}
               <span aria-hidden="true">✦</span>
@@ -111,7 +153,9 @@ export function CartDrawer() {
               {items.map((item) => {
                 const fallback =
                   (item.productSku && getProductBySku(item.productSku)) ||
-                  (item.productSlug ? getProductBySlug(item.productSlug) : undefined);
+                  (item.productSlug
+                    ? getProductBySlug(item.productSlug)
+                    : undefined);
                 const name = item.preview?.name ?? fallback?.name;
                 const image = item.preview?.image ?? fallback?.image;
                 const slug = item.productSlug ?? fallback?.slug;
@@ -124,14 +168,19 @@ export function CartDrawer() {
                       : undefined;
                 return (
                   <li className="cart-drawer__item" key={item.productId}>
-                    <div className="cart-drawer__image">
+                    <div
+                      className="cart-drawer__image"
+                      data-cart-image-id={item.productId}
+                    >
                       {image ? (
                         <StoreImage alt="" fill sizes="64px" src={image} />
                       ) : null}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-store-muted">
-                        {item.preview?.categoryName ?? fallback?.categoryName ?? "Bag item"}
+                        {item.preview?.categoryName ??
+                          fallback?.categoryName ??
+                          "Bag item"}
                       </p>
                       {href ? (
                         <Link
@@ -142,7 +191,9 @@ export function CartDrawer() {
                           {name ?? "View item"}
                         </Link>
                       ) : (
-                        <p className="mt-1 text-sm">{name ?? "Product details unavailable"}</p>
+                        <p className="mt-1 text-sm">
+                          {name ?? "Product details unavailable"}
+                        </p>
                       )}
                       <p className="mt-1 text-xs text-store-muted">
                         Quantity: {item.quantity}
@@ -167,9 +218,9 @@ export function CartDrawer() {
             <Link
               className="account-primary-link cart-drawer__view"
               href="/cart"
-              onClick={closeDrawer}
+              onClick={handleViewBagClick}
             >
-              Review your bag
+              View bag
             </Link>
           </>
         ) : (

@@ -22,14 +22,34 @@ export default async function ProfileRoute() {
   const { auth } = await import("@/lib/auth");
   const session = await auth.api.getSession({ headers: await headers() });
 
-  const user =
+  const sessionUser =
     session && (await isAccountAvailable(session.user.id))
       ? session.user
       : null;
+  const createdAtValue =
+    sessionUser && "createdAt" in sessionUser ? sessionUser.createdAt : undefined;
+  const createdAt =
+    createdAtValue instanceof Date
+      ? createdAtValue.toISOString()
+      : typeof createdAtValue === "string" &&
+          !Number.isNaN(Date.parse(createdAtValue))
+        ? new Date(createdAtValue).toISOString()
+        : undefined;
+
   return (
     <AccountPage
       authConfigured
-      user={user ? { ...user, role: user.role ?? "customer" } : null}
+      user={
+        sessionUser
+          ? {
+              name: sessionUser.name,
+              email: sessionUser.email,
+              emailVerified: sessionUser.emailVerified,
+              role: sessionUser.role ?? "customer",
+              ...(createdAt ? { createdAt } : {}),
+            }
+          : null
+      }
     />
   );
 }

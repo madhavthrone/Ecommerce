@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasAuthEnvironment } from "@/lib/auth-env";
-import { isAccountAvailable } from "@/lib/account-access";
+import { getAccountAccess } from "@/lib/account-access";
 
 export async function requireAdmin(headers: Headers) {
   if (!hasAuthEnvironment()) {
@@ -20,14 +20,15 @@ export async function requireAdmin(headers: Headers) {
     );
   }
 
-  if (!(await isAccountAvailable(session.user.id))) {
+  const account = await getAccountAccess(session.user.id);
+  if (!account || account.isDisabled || account.isDeleted) {
     return NextResponse.json(
       { message: "This account is unavailable." },
       { status: 403 },
     );
   }
 
-  if (session.user.role !== "admin") {
+  if (account.role !== "admin") {
     return NextResponse.json(
       { message: "You do not have permission to manage the store." },
       { status: 403 },

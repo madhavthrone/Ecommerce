@@ -13,6 +13,41 @@ export class AccountDeletionError extends Error {
   }
 }
 
+export async function ensureNotLastActiveAdmin(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
+  const actor = await tx.$queryRaw<
+    Array<{ role: string; isDisabled: boolean; isDeleted: boolean }>
+  >`
+    SELECT "role", "isDisabled", "isDeleted"
+    FROM "user"
+    WHERE "id" = ${userId}
+  `;
+  if (!actor[0] || actor[0].role !== "admin") return;
+
+  const activeAdmins = await tx.$queryRaw<Array<{ id: string }>>`
+    SELECT "id"
+    FROM "user"
+    WHERE "role" = 'admin'
+      AND "isDisabled" = false
+      AND "isDeleted" = false
+    ORDER BY "id"
+    FOR UPDATE
+  `;
+  if (
+    actor[0].isDisabled ||
+    actor[0].isDeleted ||
+    !activeAdmins.some((admin) => admin.id === userId) ||
+    activeAdmins.length <= 1
+  ) {
+    throw new AccountDeletionError(
+      "The last active administrator cannot be deleted. Promote another active administrator first.",
+      409,
+    );
+  }
+}
+
 export function getAccountDeletionMode(orderCount: number) {
   if (!Number.isInteger(orderCount) || orderCount < 0) {
     throw new Error("Order count must be a non-negative integer.");

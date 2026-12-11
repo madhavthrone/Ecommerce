@@ -6,7 +6,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 - **Current milestone:** Phase 5 — storefront, catalogue/admin, review moderation, and payment foundations are implemented; authenticated COD/admin flows, Razorpay sandbox verification, and accessibility checks remain.
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
-- **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are labelled `TEST`; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
+- **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are documented as sample data but do not show a `TEST` badge on product cards; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
 - **Blocking business decisions:** Verified product details/prices/imagery, official brand identity (Morrow is temporary), social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and hosted database/deployment provider.
 - **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until an email provider and consent/retention policy are selected.
@@ -23,17 +23,22 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Inspect starter page, layout, global styles, and project configuration before changing UI.
 - [x] Define a responsive design system using Tailwind, Astryx neutral theme, and CSS custom properties.
 - [x] Build shared site header, navigation, search entry point, footer, and concept-store announcement.
+- [x] Restore the homepage category band as a stable image-first grid on desktop and tablet, with 1:1 category images and no scroll-trigger hidden cards.
+- [x] Redesign the shared storefront header as “Quiet Header”: slim announcement, 72px three-zone main bar, category data navigation and mega-menu, unified counters, expanding desktop search, scroll-collapse behavior, full-screen mobile menu/search, and the temporary Figma capture script removed.
 - [x] Create labeled sample categories/products with local placeholder illustrations and no subcategories.
-- [x] Build homepage sections for hero carousel, categories, and featured products using original styling/assets.
-- [x] Add an admin-managed, image-only homepage carousel with slide ordering, alt text, visibility controls, and a limit of eight slides.
-- [x] Add static, code-owned homepage introduction, feature, and editorial sections with responsive layouts and reduced-motion-aware bead illustrations.
-- [x] Add five-second carousel autoplay with play/pause, previous/next controls, keyboard navigation, and reduced-motion handling.
+- [x] Build homepage category and featured-product sections using original styling/assets; the current hero is the scattered product wall.
+- [x] Remove the unused homepage carousel controls from admin; retain legacy slide records without exposing editing UI or write API.
+- [x] Implement the homepage introduction and bead illustration as the product wall's scroll-revealed copy and 3D ring.
+- [x] Remove the mala fracture image section from the rendered homepage at the user's request; keep the Counting Ring and existing collection/product discovery.
+- [x] Stabilize Counting Ring SVG bead coordinates for hydration and scope the Tailwind CSS loader to the global stylesheet.
+- [x] Retain five-second carousel autoplay with play/pause, previous/next controls, keyboard navigation, and reduced-motion handling in the carousel component.
 - [x] Add a mobile-safe floating social dock outside admin routes; keep controls visibly unavailable until official profile URLs are supplied.
 - [x] Remove the app-wide route skeleton; stream home product carousels separately without carousel placeholders, retaining product-specific skeletons and lazy-loaded product images.
 - [x] Build category listing, search results, and empty states.
 - [x] Add footer-linked draft pages for privacy, shipping, returns/refunds, and terms; flag unknown legal and business details for confirmation.
 - [x] Add a responsive dark-green category bar below the header on non-home pages, with a Show all categories link and a responsive `/categories` directory.
 - [x] Build product detail page with availability and quantity/add-to-cart affordances.
+- [x] Revert the “Hold It Up” product-detail presentation at the user's request, restoring the pre-redesign page and preserving existing commerce behavior.
 - [x] Support safe basic Markdown in product descriptions, with an admin Write/Preview toggle and smaller description typography on detail and quick-view pages.
 - [x] Refresh product details with a structured price/purchase layout, shared shipping and returns/replacement policy accordions, and an honest empty reviews state.
 - [x] Put wishlist/share actions on the product image, add thumbnail gallery zoom with pointer magnification, compact Add to bag/Buy now actions, and use `/product/{sku}` with legacy slug redirects.
@@ -50,9 +55,18 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Support guest-local wishlists and idempotent, server-validated merge into the signed-in customer wishlist.
 - [x] Add product-card galleries/borders, scroll reveal animations, mobile sticky add-to-bag, recently viewed products, and related recommendations.
 - [x] Add subtle perspective and depth to scroll reveals, with a lightly tilted, shadowed 3D bead illustration and a reduced-motion-aware hover response.
-- [ ] Add homepage motion enhancements: masked intro, carousel progress/parallax, in-view 3D mala scenes, card tilt/drag, CTA scroll effect, and reduced-motion fallbacks (targeted typecheck/lint/tests pass; production build is blocked by sandbox junction permissions).
+- [x] Keep wheel scrolling responsive across Next.js route transitions by applying the Next.js 16 smooth-scroll override and resetting Lenis after navigation.
+- [x] Replace the carousel-focused hero with a deterministic scattered product wall using existing catalogue data, cursor parallax, touch pan, accessible product previews wired to cart/wishlist, a scroll-revealed intro, and reduced-motion fallbacks.
+- [x] Add an admin Copy action that prefills a new product form with the source listing and images, generates an available parenthesized SKU suffix, and starts the copy as a draft; validate reused images against the source product, show field-specific errors above invalid fields, and retain the one-image minimum.
+- [x] Redesign the cart with staggered item rows, stock-aware quantity controls, animated exact-value totals, removable rows with a five-second undo, a receipt-style sticky summary, a mobile summary sheet, drawer-to-row thumbnail continuity with a fade fallback, and featured-product suggestions only when available; preserve the existing cart store and server-authoritative checkout.
+- [ ] Browser-verify cart removal/undo, stock limits, drawer thumbnail handoff, mobile sheet drag dismissal, keyboard focus, and reduced-motion behavior.
+- [ ] Add collection register previews as a separate editorial homepage enhancement; this is outside the product-wall replacement.
 - [x] Add product image swipe/zoom transitions, complementary collection suggestions, animated cart drawer/add confirmation, skeletons, and reduced-motion-aware empty/error/CTA feedback.
 - [x] Show all active products in category-specific homepage carousels and use a compact horizontally scrollable category strip.
+- [ ] Replace the five stacked homepage collection rows with an accessible scroll-driven Counting Ring on large desktop and an unpinned collection rail with stacked product tracks on mobile and tablet; preserve the existing catalogue and commerce interactions. Four-product fans use one horizontal row; six-item fans use larger, repositioned cards. The six-item layout and Add to bag hit targets were checked at 1200×720; broader keyboard, reduced-motion, tablet, and overflow verification remains pending.
+- [ ] Complete the mobile-first homepage redesign for 320–767px: 56px compact header, full-screen collection menu, horizontal snap collection tracks, 78vw cards (260–340px), 7-item end cards, bottom Bag pill, horizontal-dominant wall dragging, and sticky collection chapters with rotating ring numerals and repeatable drop-and-settle card reveals. Desktop pinned effects remain gated to larger viewports. Production build and narrow-width browser checks pass; the scattered hero canvas/card composition is refined, with no document overflow observed at 320, 390, 480, or 1100 CSS px and its scroll handoff observed at 390px. Animated collection interactions, sheet history, full 320–932px/landscape matrix, Lighthouse, and real-device Safari/Android checks remain.
+- [x] Prevent the mobile Counting Ring heading from overlapping its product rail by resetting the inherited sticky offset when the heading returns to normal flow; browser-checked a 16px gap at 377 CSS px with scroll animation active.
+- [x] Add a reduced-motion-aware, repeatable mobile collection card drop: deterministic per-product tilt, 0.12s stagger, landing settle and shadow, vertical-scroll triggers on downward and upward re-entry, and clean inline-style cleanup. Keep offscreen carousel cards visible when swiped in, and use opacity-only reveals for reduced motion.
 - [ ] Reapply japa-mala-only catalogue, wishlist, checkout, and order scoping after the user removes legacy sample categories/products.
 - [x] Keep Google ratings hidden; add verified-order onsite reviews with administrator moderation and TEST labels for test records.
 - [x] Replace review-rating dropdown with a keyboard-accessible five-star selector that previews gold stars on hover and commits the clicked rating.
@@ -70,6 +84,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Browser-check the hero carousel at 484px and 819px CSS widths: one slide fills the scroller, next advances one full slide, and profile/auth routes render without horizontal overflow.
 - [x] Browser-check 17 public routes at 320px, 374-376px, and 768px CSS widths; verify category strip visibility, responsive category limits, and no document-level horizontal scrolling.
 - [ ] Verify layouts at 320px, exactly 774px, and desktop widths; complete keyboard/accessibility checks.
+- [ ] Investigate the existing React hydration error (#418) on client-side product navigation when the cart has items; standard product-card links also reproduce it, while direct product URLs render.
 - [x] Run `pnpm build` and `pnpm exec tsc --noEmit`.
 - [x] Resolve existing `pnpm lint` errors in `components/admin/admin-order-manager.tsx`, `components/admin/product-edit-form.tsx`, `components/store/checkout-view.tsx`, and unused import warning in `app/api/admin/categories/route.ts`; full `pnpm lint` passes with zero errors/warnings.
 
@@ -80,9 +95,11 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Keep cart product resolution independent of quantity changes so quantity controls update optimistically without re-fetching product details.
 - [x] Add mini-cart drawer with add, remove, and full-bag review actions.
 - [x] Implement validated checkout form and server-priced order review.
-- [x] Show a progress bar on cart and checkout for Cart → Address → Confirm your order, with address validation and an editable confirmation step before placing the order.
+- [x] Build the Calm Checkout presentation: checkout-only secure shell, Bag/Details/Delivery/Payment/Review progress, persistent staged contact/address fields, server-quoted thermal summary, mobile summary accordion and sticky action, review edit links, and order confirmation receipt; preserve existing auth, stock, shipping, COD/Razorpay, idempotency, and order handlers.
+- [x] Complete source validation for the current checkout tree: targeted ESLint, `pnpm exec tsc --noEmit`, `pnpm test` (16/16), `pnpm build`, and `git diff --check` pass.
+- [ ] Browser-verify signed-in checkout stage navigation, Back/Forward, field validation/focus, mobile keyboard/action layout, payment failures/retry, and reduced motion. The signed-out browser redirect to `/sign-in?next=/checkout` is verified; provider checkout remains sandbox-gated.
 - [x] Implement COD/manual order confirmation without misrepresenting payment as collected.
-- [x] Show an order-confirmation loading screen for at least 1.5 seconds followed by an animated success screen after COD placement or verified online payment; offer Home and Order details actions and redirect to order details after three minutes.
+- [x] Show an order-confirmation loading screen for at least 1.5 seconds followed by a restrained success receipt after COD placement or verified online payment; include a copyable reference, Continue shopping and order-status actions, and redirect to order details after three minutes.
 - [x] Add focused unit tests (`pnpm test` via `node --test`) for product/category/order validation, shipping calculations, versioned browser storage, and timeout/retry fetch helpers.
 - [ ] Verify out-of-stock, quantity limits, empty cart, and invalid form cases.
 
@@ -137,7 +154,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Apply shared numbered pagination, range summaries, and 10/25/50/100 page sizes to admin product, category, customer, order, review, request, and notification lists; render customer accounts in a responsive table.
 - [x] Add admin order/review pending-count badges, an admin-only notification dropdown, and a notifications inbox backed by current pending records.
 - [x] Add a protected Store settings page with COD and return-window controls backed by a generic persisted key/value setting model; record setting changes in the admin audit log.
-- [x] Keep the protected Homepage content page limited to managing image-carousel slides; homepage feature sections remain static.
+- [x] Remove the protected Homepage content editor; homepage feature sections remain static.
 - [x] Keep homepage editing responsive while typing, validate carousel alt text before saving, and explain that uploads require the local development server.
 - [x] Prioritize admin navigation and anchor Store settings at the bottom of the sidebar.
 - [x] Include actionable orders, reviews, and customer service requests in admin badges and notifications.
@@ -172,6 +189,8 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Complete the relevant checklist in [LAUNCH-CHECKLIST.md](./LAUNCH-CHECKLIST.md).
 - [ ] Test realistic peak concurrency, not only daily visitor totals.
 - [ ] Verify production environment variables, database backups, monitoring, and recovery.
+- [x] Add operator-run PostgreSQL custom-format backup and guarded restore commands, plus Next.js server error and database-health webhook alerts; provider scheduling, hosted snapshots, alert ownership, and recovery drills remain pending.
+- [x] Add admin operations status for app/database/auth, alert configuration, and local backup presence; add persisted shipping rates, free-shipping threshold, return window, low-stock threshold, and out-of-stock catalogue visibility.
 - [ ] Confirm privacy, terms, shipping, cancellation, return/refund, and contact policies.
 - [ ] Confirm domain, deployment target, and production rollout/rollback procedure.
 - [ ] Only claim production readiness after critical journeys and operational checks pass.
@@ -199,6 +218,7 @@ Do not enable paid/live services or publish policy claims without explicit appro
 
 ### P2 — Admin and customer experience
 
+- [x] Redesign the account profile as “The Altar Desk” with hash-linked section navigation, order thread, wishlist pinboard, and animated address forms while preserving existing account and review flows. Verified by focused ESLint, TypeScript, and a production webpack build.
 - [ ] Complete signed-in browser verification of admin product/category create, edit, publish/archive, deletion guards, stock changes, and order transitions.
 - [ ] Add audited admin activity for price, inventory, and product/order lifecycle changes.
 - [ ] Audit keyboard/screen-reader labels, focus visibility, contrast, touch targets, dialog focus trapping, Escape handling, and background scroll locking.
@@ -211,7 +231,7 @@ Do not enable paid/live services or publish policy claims without explicit appro
 ### P3 — Operations, performance, and launch
 
 - [ ] Select hosting, database, and persistent-image providers; document environment separation, secrets, migrations, backup/restore, and rollback.
-- [ ] Add health checks, centralized exception/latency monitoring, failed-payment/upload alerts, dependency scanning, and load tests at expected peak concurrency.
+- [ ] Configure recurring off-host encrypted backups, managed database snapshots/PITR, centralized event storage and latency monitoring, client-side and handled payment/upload alerts, dependency scanning, and load tests at expected peak concurrency.
 - [ ] Verify indexing/query performance, caching, response compression, font/image performance, and Core Web Vitals with representative catalogue data.
 - [ ] Confirm privacy/cookie, terms, shipping, cancellation, return/refund, and contact policies and publish only approved content.
 - [ ] Add sitemap/canonical metadata and verify SEO, 404/500/maintenance behavior, and browser back/forward handling.
@@ -231,3 +251,9 @@ The following items from the production-readiness audit remain deferred until bu
 ## Update protocol
 
 After each implementation task, mark only verified tasks complete, add newly discovered work to the correct phase, and update the status and latest handoff in `PROJECT-CONTEXT.md`. Record lasting rationale in `DECISIONS.md`.
+
+- [x] Apply the wishlist pinboard's graph-paper backdrop, white photo-sheet framing, and subtle card tilt to product-page same-collection suggestions while preserving carousel card sizing; targeted ESLint and diff check pass, production build compiled but stopped in TypeScript with environment spawn EPERM.
+
+- [x] Restyle the all-categories directory with the wishlist pinboard paper surface, larger square-image category cards, subtle scattered tilt, and reduced-motion handling; targeted ESLint and diff check pass.
+
+- [x] Extend the wishlist pinboard paper background and photo-sheet framing to category product listing pages while preserving existing product-card sizing and filters; targeted ESLint and diff check pass.

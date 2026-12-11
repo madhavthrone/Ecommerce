@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   categoryInputSchema,
+  createCopySku,
   createSlug,
+  findUnapprovedProductImageIndexes,
   formatZodFieldErrors,
   productInputSchema,
   productUpdateSchema,
@@ -112,6 +114,40 @@ test("productInputSchema and productUpdateSchema accept valid rupees-to-paise pr
     compareAtPricePaise: 50000,
   });
   assert.equal(patchInvalidMrp.success, false);
+});
+
+test("copied product SKUs use an available numeric suffix in parentheses", () => {
+  assert.equal(
+    createCopySku("TULSI-001", ["TULSI-001", "tulsi-001(1)"]),
+    "TULSI-001(2)",
+  );
+  assert.equal(
+    productUpdateSchema.safeParse({ sku: "TULSI-001(1)" }).success,
+    true,
+  );
+  assert.equal(
+    productUpdateSchema.safeParse({ sku: "TULSI-001(copy)" }).success,
+    false,
+  );
+});
+
+test("product images can only be reused from the copied or edited product", () => {
+  const sourceImage = "https://images.example.test/source-product.webp";
+  assert.deepEqual(
+    findUnapprovedProductImageIndexes(
+      [
+        { url: "/uploads/00000000-0000-0000-0000-000000000001.jpg" },
+        { url: sourceImage },
+        { url: "/uploads/not-a-valid-image.gif" },
+      ],
+      [sourceImage],
+    ),
+    [2],
+  );
+  assert.deepEqual(
+    findUnapprovedProductImageIndexes([{ url: sourceImage }]),
+    [0],
+  );
 });
 
 test("categoryInputSchema enforces valid upload path and slug generation", () => {

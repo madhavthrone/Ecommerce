@@ -13,7 +13,13 @@ const BeadRingScene = dynamic(
   { ssr: false },
 );
 
-export function BeadRing3D({ variant = "warm" }: { variant?: RingVariant }) {
+export function BeadRing3D({
+  variant = "warm",
+  className = "",
+}: {
+  variant?: RingVariant;
+  className?: string;
+}) {
   const elementRef = useRef<HTMLDivElement>(null);
   const pointer = useRef<PointerPosition>({ x: 0, y: 0 });
   const scroll = useRef<ScrollPosition>({ value: 0 });
@@ -98,7 +104,7 @@ export function BeadRing3D({ variant = "warm" }: { variant?: RingVariant }) {
   return (
     <div
       aria-hidden="true"
-      className={`home-orbit-art home-orbit-art--3d${variant === "gold" ? " home-orbit-art--gold" : ""}`}
+      className={`home-orbit-art home-orbit-art--3d${variant === "gold" ? " home-orbit-art--gold" : ""} ${className}`}
       onPointerLeave={resetPointer}
       onPointerMove={handlePointerMove}
       ref={elementRef}

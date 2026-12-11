@@ -10,6 +10,7 @@ import {
 } from "@/lib/razorpay-client";
 import { formatPrice } from "@/lib/store-data";
 import { StoreImage } from "@/components/store/store-image";
+import { OrderStatusBeads } from "@/components/store/order-status-beads";
 
 type OrderItem = {
   productName: string;
@@ -79,7 +80,9 @@ export function OrderDetailView({ reference }: { reference: string }) {
         );
         const body: unknown = await response.json().catch(() => null);
         if (!response.ok) {
-          throw new Error(extractErrorMessage(body, "Could not load this order."));
+          throw new Error(
+            extractErrorMessage(body, "Could not load this order."),
+          );
         }
         if (
           typeof body !== "object" ||
@@ -95,7 +98,9 @@ export function OrderDetailView({ reference }: { reference: string }) {
       } catch (reason) {
         if (controller.signal.aborted) return;
         setError(
-          reason instanceof Error ? reason.message : "Could not load this order.",
+          reason instanceof Error
+            ? reason.message
+            : "Could not load this order.",
         );
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -173,7 +178,9 @@ export function OrderDetailView({ reference }: { reference: string }) {
             }
             const resultBody = verificationBody as { paymentStatus?: string };
             if (resultBody.paymentStatus !== "paid") {
-              throw new Error("Payment is not confirmed yet. Refresh your order status shortly.");
+              throw new Error(
+                "Payment is not confirmed yet. Refresh your order status shortly.",
+              );
             }
             setPaymentMessage("Payment confirmed.");
             setAttempt((current) => current + 1);
@@ -207,7 +214,9 @@ export function OrderDetailView({ reference }: { reference: string }) {
       checkout.open();
     } catch (reason) {
       setPaymentBusy(false);
-      setError(reason instanceof Error ? reason.message : "Could not start payment.");
+      setError(
+        reason instanceof Error ? reason.message : "Could not start payment.",
+      );
     }
   }
 
@@ -237,7 +246,9 @@ export function OrderDetailView({ reference }: { reference: string }) {
       );
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(extractErrorMessage(body, "Could not submit your request."));
+        throw new Error(
+          extractErrorMessage(body, "Could not submit your request."),
+        );
       }
       setRequestMessage(
         kind === "cancellation"
@@ -249,7 +260,9 @@ export function OrderDetailView({ reference }: { reference: string }) {
       setAttempt((current) => current + 1);
     } catch (reason) {
       setRequestError(
-        reason instanceof Error ? reason.message : "Could not submit your request.",
+        reason instanceof Error
+          ? reason.message
+          : "Could not submit your request.",
       );
     } finally {
       setRequestBusy(false);
@@ -274,7 +287,9 @@ export function OrderDetailView({ reference }: { reference: string }) {
         </p>
       ) : error ? (
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <p className="account-message" role="alert">{error}</p>
+          <p className="account-message" role="alert">
+            {error}
+          </p>
           <button
             className="admin-text-link"
             onClick={() => {
@@ -292,28 +307,38 @@ export function OrderDetailView({ reference }: { reference: string }) {
           <div className="order-detail-card__summary">
             <div>
               <p className="text-xs text-store-muted">Reference</p>
-              <p className="mt-1 break-all text-sm font-medium">{order.publicReference}</p>
+              <p className="mt-1 break-all text-sm font-medium">
+                {order.publicReference}
+              </p>
             </div>
             <div>
               <p className="text-xs text-store-muted">Order status</p>
-              <p className="mt-1 text-sm font-medium">{order.status.replaceAll("_", " ")}</p>
+              <p className="mt-1 text-sm font-medium">
+                {order.status.replaceAll("_", " ")}
+              </p>
             </div>
             <div>
               <p className="text-xs text-store-muted">Payment method</p>
               <p className="mt-1 text-sm font-medium">
-                {order.paymentProvider === "cash_on_delivery" ? "Cash on delivery" : "Razorpay"}
+                {order.paymentProvider === "cash_on_delivery"
+                  ? "Cash on delivery"
+                  : "Razorpay"}
               </p>
             </div>
             <div>
               <p className="text-xs text-store-muted">Payment status</p>
-              <p className="mt-1 text-sm font-medium">{order.paymentStatus.replaceAll("_", " ")}</p>
+              <p className="mt-1 text-sm font-medium">
+                {order.paymentStatus.replaceAll("_", " ")}
+              </p>
             </div>
           </div>
+          <OrderStatusBeads status={order.status} />
           <p className="mt-4 text-xs text-store-muted">
             Placed on{" "}
             {new Date(order.createdAt).toLocaleString("en-IN", {
               dateStyle: "medium",
               timeStyle: "short",
+              timeZone: "Asia/Kolkata",
             })}
           </p>
           <ul className="order-detail-card__items">
@@ -327,24 +352,43 @@ export function OrderDetailView({ reference }: { reference: string }) {
                   width={64}
                 />
                 <div className="order-detail-card__item-copy">
-                  <Link href={`/product/${encodeURIComponent(item.productSku)}`}>
+                  <Link
+                    href={`/product/${encodeURIComponent(item.productSku)}`}
+                  >
                     {item.productName}
                   </Link>
-                  <span>{item.quantity} × {formatPrice(item.unitPricePaise)}</span>
+                  <span>
+                    {item.quantity} × {formatPrice(item.unitPricePaise)}
+                  </span>
                 </div>
                 <strong>{formatPrice(item.lineTotalPaise)}</strong>
               </li>
             ))}
           </ul>
           <div className="order-detail-card__totals">
-            <p><span>Subtotal</span><strong>{formatPrice(order.subtotalPaise)}</strong></p>
-            <p><span>Shipping</span><strong>{formatPrice(order.shippingPaise)}</strong></p>
-            <p><span>Total</span><strong>{formatPrice(order.totalPaise)}</strong></p>
+            <p>
+              <span>Subtotal</span>
+              <strong>{formatPrice(order.subtotalPaise)}</strong>
+            </p>
+            <p>
+              <span>Shipping</span>
+              <strong>{formatPrice(order.shippingPaise)}</strong>
+            </p>
+            <p>
+              <span>Total</span>
+              <strong>{formatPrice(order.totalPaise)}</strong>
+            </p>
           </div>
           {paymentMessage ? (
-            <p className="admin-help" role="status">{paymentMessage}</p>
+            <p className="admin-help" role="status">
+              {paymentMessage}
+            </p>
           ) : null}
-          {error ? <p className="account-message" role="alert">{error}</p> : null}
+          {error ? (
+            <p className="account-message" role="alert">
+              {error}
+            </p>
+          ) : null}
           {order.status === "pending_payment" &&
           order.paymentStatus === "pending" &&
           order.paymentProvider === "razorpay" &&
@@ -360,19 +404,27 @@ export function OrderDetailView({ reference }: { reference: string }) {
               </button>
               <p className="admin-help">
                 Complete payment before{" "}
-                {new Date(order.inventoryExpiresAt).toLocaleTimeString("en-IN", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}{" "}
+                {new Date(order.inventoryExpiresAt).toLocaleTimeString(
+                  "en-IN",
+                  {
+                    hour: "numeric",
+                    minute: "2-digit",
+                    timeZone: "Asia/Kolkata",
+                  },
+                )}{" "}
                 to keep the items reserved.
               </p>
             </div>
           ) : null}
           {requestMessage ? (
-            <p className="admin-help" role="status">{requestMessage}</p>
+            <p className="admin-help" role="status">
+              {requestMessage}
+            </p>
           ) : null}
           {requestError ? (
-            <p className="account-message" role="alert">{requestError}</p>
+            <p className="account-message" role="alert">
+              {requestError}
+            </p>
           ) : null}
           {order.serviceRequests.length ? (
             <div className="order-service-requests">
@@ -380,7 +432,8 @@ export function OrderDetailView({ reference }: { reference: string }) {
               {order.serviceRequests.map((item) => (
                 <article key={item.id}>
                   <strong>
-                    {item.kind === "return" ? "Return" : "Cancellation"} · {item.status}
+                    {item.kind === "return" ? "Return" : "Cancellation"} ·{" "}
+                    {item.status}
                   </strong>
                   <p>Reason: {item.reason}</p>
                   {item.message ? <p>Message: {item.message}</p> : null}
@@ -396,7 +449,9 @@ export function OrderDetailView({ reference }: { reference: string }) {
           ["pending_payment", "paid", "confirmed"].includes(order.status) ? (
             <form
               className="order-service-request-form"
-              onSubmit={(event) => void submitServiceRequest("cancellation", event)}
+              onSubmit={(event) =>
+                void submitServiceRequest("cancellation", event)
+              }
             >
               <h2>Request cancellation</h2>
               <p>
@@ -408,16 +463,29 @@ export function OrderDetailView({ reference }: { reference: string }) {
                 <select className="account-input" name="reason" required>
                   <option value="">Choose a reason</option>
                   {requestReasons.map((reason) => (
-                    <option key={reason} value={reason}>{reason}</option>
+                    <option key={reason} value={reason}>
+                      {reason}
+                    </option>
                   ))}
                 </select>
               </label>
               <label className="account-field">
                 <span>Additional details or question (optional)</span>
-                <textarea className="account-input" maxLength={1000} name="message" rows={3} />
+                <textarea
+                  className="account-input"
+                  maxLength={1000}
+                  name="message"
+                  rows={3}
+                />
               </label>
-              <button className="admin-secondary-action" disabled={requestBusy} type="submit">
-                {requestBusy ? "Sending request…" : "Submit cancellation request"}
+              <button
+                className="admin-secondary-action"
+                disabled={requestBusy}
+                type="submit"
+              >
+                {requestBusy
+                  ? "Sending request…"
+                  : "Submit cancellation request"}
               </button>
             </form>
           ) : null}
@@ -441,15 +509,26 @@ export function OrderDetailView({ reference }: { reference: string }) {
                 <select className="account-input" name="reason" required>
                   <option value="">Choose a reason</option>
                   {requestReasons.map((reason) => (
-                    <option key={reason} value={reason}>{reason}</option>
+                    <option key={reason} value={reason}>
+                      {reason}
+                    </option>
                   ))}
                 </select>
               </label>
               <label className="account-field">
                 <span>Additional details or question (optional)</span>
-                <textarea className="account-input" maxLength={1000} name="message" rows={3} />
+                <textarea
+                  className="account-input"
+                  maxLength={1000}
+                  name="message"
+                  rows={3}
+                />
               </label>
-              <button className="admin-secondary-action" disabled={requestBusy} type="submit">
+              <button
+                className="admin-secondary-action"
+                disabled={requestBusy}
+                type="submit"
+              >
                 {requestBusy ? "Sending request…" : "Submit return request"}
               </button>
             </form>

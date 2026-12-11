@@ -3,12 +3,19 @@
 import Link from "next/link";
 import { Fragment } from "react";
 
-export type CheckoutStep = "cart" | "address" | "confirm";
+export type CheckoutStep =
+  | "bag"
+  | "details"
+  | "delivery"
+  | "payment"
+  | "review";
 
 const steps: { id: CheckoutStep; label: string }[] = [
-  { id: "cart", label: "Cart" },
-  { id: "address", label: "Address" },
-  { id: "confirm", label: "Confirm your order" },
+  { id: "bag", label: "Bag" },
+  { id: "details", label: "Details" },
+  { id: "delivery", label: "Delivery" },
+  { id: "payment", label: "Payment" },
+  { id: "review", label: "Review" },
 ];
 
 export function CheckoutProgress({
@@ -16,35 +23,53 @@ export function CheckoutProgress({
   onStepChange,
 }: {
   currentStep: CheckoutStep;
-  onStepChange?: (step: Exclude<CheckoutStep, "cart">) => void;
+  onStepChange?: (step: Exclude<CheckoutStep, "bag">) => void;
 }) {
   const currentIndex = steps.findIndex((step) => step.id === currentStep);
+  const mobileStep =
+    currentStep === "bag"
+      ? 1
+      : currentStep === "details"
+        ? 2
+        : currentStep === "delivery"
+          ? 3
+          : 4;
 
   return (
-    <nav aria-label="Order progress" className="checkout-progress">
+    <nav aria-label="Checkout progress" className="checkout-progress">
       <ol className="checkout-progress__list">
         {steps.map((step, index) => (
           <Fragment key={step.id}>
             <li className="checkout-progress__stage">
-              {step.id === "cart" && currentStep !== "cart" ? (
+              {step.id === "bag" && currentStep !== "bag" ? (
                 <Link
-                  aria-label="Step 1: Cart"
+                  aria-label="Step 1: Bag"
                   className="checkout-progress__step is-complete"
                   href="/cart"
                 >
-                  <span className="checkout-progress__number">1</span>
+                  <span
+                    aria-hidden="true"
+                    className="checkout-progress__number"
+                  >
+                    ✓
+                  </span>
                   <span>{step.label}</span>
                 </Link>
-              ) : step.id === "address" &&
-                currentStep === "confirm" &&
-                onStepChange ? (
+              ) : step.id !== "bag" && index < currentIndex && onStepChange ? (
                 <button
-                  aria-label="Return to step 2: Address"
+                  aria-label={`Return to step ${index + 1}: ${step.label}`}
                   className="checkout-progress__step is-complete"
-                  onClick={() => onStepChange("address")}
+                  onClick={() => {
+                    if (step.id !== "bag") onStepChange(step.id);
+                  }}
                   type="button"
                 >
-                  <span className="checkout-progress__number">2</span>
+                  <span
+                    aria-hidden="true"
+                    className="checkout-progress__number"
+                  >
+                    ✓
+                  </span>
                   <span>{step.label}</span>
                 </button>
               ) : index === currentIndex ? (
@@ -77,6 +102,19 @@ export function CheckoutProgress({
           </Fragment>
         ))}
       </ol>
+      <p className="checkout-progress__mobile-count" aria-hidden="true">
+        {`Step ${mobileStep} of 4`}
+      </p>
+      <div
+        aria-label={`Checkout progress, step ${mobileStep} of 4`}
+        aria-valuemax={4}
+        aria-valuemin={0}
+        aria-valuenow={mobileStep}
+        className="checkout-progress__mobile-track"
+        role="progressbar"
+      >
+        <span style={{ width: `${(mobileStep / 4) * 100}%` }} />
+      </div>
     </nav>
   );
 }

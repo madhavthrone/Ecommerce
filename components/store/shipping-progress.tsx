@@ -33,6 +33,7 @@ function isProductPriceResponse(
 }
 
 export function ShippingProgress({ subtotalPaise, lines = [] }: Props) {
+  const [threshold, setThreshold] = useState<number>(SAMPLE_SHIPPING_POLICY.freeShippingThresholdPaise);
   const lineKey = useMemo(
     () =>
       JSON.stringify(
@@ -49,6 +50,17 @@ export function ShippingProgress({ subtotalPaise, lines = [] }: Props) {
     subtotalPaise: number | null;
     error: string;
   }>({ key: "", subtotalPaise: null, error: "" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/storefront-settings", { cache: "no-store", signal: controller.signal })
+      .then((response) => response.json())
+      .then((body: unknown) => {
+        if (typeof body === "object" && body !== null && "shipping" in body && typeof body.shipping === "object" && body.shipping !== null && "freeShippingThresholdPaise" in body.shipping && typeof body.shipping.freeShippingThresholdPaise === "number") setThreshold(body.shipping.freeShippingThresholdPaise);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (subtotalPaise !== undefined || lines.length === 0) return;
@@ -125,22 +137,21 @@ export function ShippingProgress({ subtotalPaise, lines = [] }: Props) {
     );
   }
 
-  const threshold = SAMPLE_SHIPPING_POLICY.freeShippingThresholdPaise;
   const remaining = Math.max(0, threshold - currentSubtotal);
   const percentage = Math.min(100, (currentSubtotal / threshold) * 100);
 
   return (
     <section
-      aria-label="Sample free-delivery progress"
+      aria-label="Free-delivery progress"
       className="shipping-progress"
     >
       <p aria-live="polite" className="shipping-progress__message">
         {remaining > 0
-          ? `Add ${formatPrice(remaining)} more to reach sample free delivery.`
-          : "You’ve reached the sample free-delivery threshold."}
+          ? `Add ${formatPrice(remaining)} more to reach free delivery.`
+          : "You’ve reached the free-delivery threshold."}
       </p>
       <div
-        aria-label={`${Math.round(percentage)}% of sample free-delivery threshold`}
+        aria-label={`${Math.round(percentage)}% of free-delivery threshold`}
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={Math.round(percentage)}
@@ -153,9 +164,7 @@ export function ShippingProgress({ subtotalPaise, lines = [] }: Props) {
         />
       </div>
       <p className="shipping-progress__disclaimer">
-        Sample policy: free delivery from{" "}
-        {formatPrice(SAMPLE_SHIPPING_POLICY.freeShippingThresholdPaise)}.
-        Actual shipping is confirmed at checkout.
+        Free delivery from {formatPrice(threshold)}. Actual shipping is confirmed at checkout.
       </p>
     </section>
   );
