@@ -446,12 +446,21 @@
   }
   .reel-cylinder {
     width: 100%;
-    height: min(62svh, max(300px, calc(100svh - 260px)));
-    min-height: 300px;
+    height: min(70svh, max(340px, calc(100svh - 250px)));
+    min-height: 340px;
     margin-top: 0.75rem;
   }
   .reel-cylinder__card {
-    width: min(76vw, 280px, 54svh);
+    width: min(calc(100vw - 36px), 360px, calc(70svh * 0.5625));
+    aspect-ratio: 9 / 16;
+  }
+  .reel-cylinder__card.is-center {
+    z-index: 20;
+  }
+  .reel-cylinder__visual,
+  .reel-cylinder__visual iframe {
+    width: 100%;
+    height: 100%;
   }
   .reels-section__controls {
     position: relative;
@@ -511,6 +520,15 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
+}
+
+.reels-section.is-compact .reel-cylinder__drum {
+  transform-style: flat;
+  perspective: none;
+}
+
+.reels-section.is-compact .reel-cylinder__card {
+  backface-visibility: hidden;
 }
 .reel-cylinder__loading {
   position: absolute;

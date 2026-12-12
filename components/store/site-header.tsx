@@ -105,7 +105,7 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
         ) : null}
       </div>
       <header
-        className={`site-header-glass sticky top-0 z-30${headerHidden ? " site-header-glass--hidden" : ""}`}
+        className={`site-header-glass sticky top-0 z-30${headerHidden ? " site-header-glass--hidden" : ""}${menuOpen ? " site-header-glass--menu-open" : ""}`}
         data-scrolled={headerScrolled ? "true" : "false"}
       >
         <div className="quiet-header__main page-shell">

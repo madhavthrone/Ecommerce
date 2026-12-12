@@ -299,7 +299,7 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
     <section
       ref={sectionRef}
       id="instagram-reels"
-      className={`reels-section page-shell${fallback ? " is-fallback" : ""}`}
+      className={`reels-section page-shell${fallback ? " is-fallback" : ""}${compact ? " is-compact" : ""}`}
       role="region"
       aria-roledescription="carousel"
       aria-label="Instagram reels"
@@ -384,7 +384,9 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
             const radius = compact
               ? Math.min(420, Math.max(280, viewportWidth * 0.92))
               : 700;
-            const x = Math.sin(radians) * radius;
+            const x = compact
+              ? offset * Math.min(170, viewportWidth * 0.48)
+              : Math.sin(radians) * radius;
             const z = (Math.cos(radians) - 1) * radius;
             const opacity =
               distance === 0
@@ -402,7 +404,9 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
                 aria-roledescription="slide"
                 className={`reel-cylinder__card${center ? " is-center" : ""}`}
                 style={{
-                  transform: `translate(-50%, -50%) translate3d(${x}px, 0, ${z}px) rotateY(${-angle}deg) scale(${scale})`,
+                  transform: compact
+                    ? `translate(-50%, -50%) translateX(${x}px) scale(${scale})`
+                    : `translate(-50%, -50%) translate3d(${x}px, 0, ${z}px) rotateY(${-angle}deg) scale(${scale})`,
                   zIndex: reelCount - distance,
                   opacity,
                   visibility: "visible",

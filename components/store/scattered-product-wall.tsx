@@ -789,12 +789,13 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
       delay: ((hash >>> 9) % 12) * 0.05,
     };
   }), [categories]);
+  const mobileVisibleCount = Math.min(items.length, 3);
 
   return (
     <section aria-label="Shop by category" className="morrowWallScrollSection morrowCategoryWallScroll">
       <div className="morrowWallScene morrowCategoryWallScene" data-cards-active="true" data-expanded={Boolean(activeSlug)} data-in-view="true">
         <div aria-hidden="true" className="morrowWallDragSurface" />
-        <div className="morrowWallWorld" aria-label="Store categories">
+        <div className={`morrowWallWorld morrowCategoryWallWorld morrowCategoryWallWorld--count-${mobileVisibleCount}`} aria-label="Store categories">
           {items.map(({ category, x, y, rotation, size, delay }) => (
             <article
               className="morrowWallCard"

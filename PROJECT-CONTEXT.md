@@ -1,6 +1,7 @@
 # Project context
 
 - **CI build fix:** `pnpm build` now runs `prisma generate` before `next build`, ensuring deployment type checks use Reel and category fields from the checked-in schema instead of stale generated client artifacts.
+- **Mobile deployment layout:** Category hero cards now sit in a centered row below the copy, distribute across the available width according to the visible card count, and use a viewport-sized layout to avoid clipping. Mobile Reel cards avoid 3D iframe transforms, and mobile navigation has explicit full-screen layout/background styles independent of `@supports` detection. Validate on the deployed mobile browser after release.
 
 - **Cloudinary image storage:** Admin uploads prefer signed Cloudinary delivery when credentials are set. Existing local and Neon image paths remain supported for migration compatibility. Live upload verification remains pending until credentials are available.
 - **Admin 2FA:** The six-digit email challenge and signed 15-minute cookie implementation remain in the repository, but enforcement in the admin layout and APIs is temporarily disconnected while email delivery is configured. Server-side admin-role authorization remains active.
@@ -25,7 +26,7 @@ Build an original, polished, mobile-first e-commerce storefront dedicated to jap
 ## Current verified state
 
 - **Store identity:** The storefront name is `Tulsimalas` across visible branding, metadata, account, checkout, footer, admin shell, and email copy. Internal browser-storage and event identifiers remain compatibility-stable and are not customer-facing brand text.
-- **Overlay layering:** Shared CSS layer tokens order sticky chrome, search/menu overlays, drawers, notifications, accessibility controls, and the preloader. Fullscreen mobile search/menu no longer inherit the header's transformed/backdrop-filter containing block; fixed controls were browser-checked on mobile and desktop.
+- **Overlay layering:** Shared CSS layer tokens order sticky chrome, search/menu overlays, drawers, notifications, accessibility controls, and the preloader. Fullscreen mobile search renders in a document-level portal so the sticky header cannot constrain its fixed viewport bounds; its input and suggestions use a full-width, scrollable mobile layout. Device/browser verification of the deployed search overlay remains pending.
 
 - Operations foundation: `pnpm db:backup` creates PostgreSQL custom-format dumps; `pnpm db:restore` requires an exact `--target` database name and `--apply`. Commands require exported `DATABASE_URL` and PostgreSQL client tools. See [docs/OPERATIONS.md](./docs/OPERATIONS.md). Next.js server errors and database health failures can alert through `ERROR_ALERT_WEBHOOK_URL`; no monitoring destination, schedule, hosted snapshots, or recovery drill is configured.
 - Admin Store settings now persist shipping charge/free-delivery threshold, return request window, low-stock label threshold, and out-of-stock catalogue visibility; checkout quotes and new order totals use server settings, while existing order totals are unchanged. The operations panel displays app/database/auth status and the latest local dump if present; schedule/retention remain unconfigured.

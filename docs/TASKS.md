@@ -13,6 +13,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Admin 2FA and Cloudinary:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while email delivery is configured. Cloudinary image uploads are implemented and `pnpm build` passes.
 - **Reels feature:** The additive Prisma model, shortcode-only input parser, protected admin manager/APIs, public feed, and homepage embed section are implemented. The two pending cover-column migrations were applied to Neon and Prisma Client regenerated on 2026-12-12; browser/accessibility checks remain pending.
 - **Build generation:** `pnpm build` explicitly regenerates Prisma Client from the checked-in schema before Next.js type checking, so cached deployment installs cannot leave Reel and category model types stale.
+- **Mobile production layout:** Category hero cards sit below the copy and are centered by visible card count within the viewport, the Reels carousel uses flat horizontal transforms on mobile, and the full-screen menu has explicit styles outside feature-support queries to keep it usable in embedded browsers. Deployed-device verification remains pending.
 - **Homepage category selection:** Category create/edit forms now include a “Show on homepage” checkbox. Existing categories remain selected by the migration; new categories default off. This controls only the scattered category hero, while category navigation, the directory, and collection sections retain all active categories. Apply the database migration before using this field.
 
 ## Phase 0 — Project understanding and docs
@@ -39,6 +40,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Build shared site header, navigation, search entry point, footer, and concept-store announcement.
 - [x] Restore the homepage category band as a stable image-first grid on desktop and tablet, with 1:1 category images and no scroll-trigger hidden cards.
 - [x] Redesign the shared storefront header as “Quiet Header”: slim announcement, 72px three-zone main bar, category data navigation and mega-menu, unified counters, expanding desktop search, scroll-collapse behavior, full-screen mobile menu/search, and the temporary Figma capture script removed.
+- [x] Render the full-screen mobile search panel in a document-level portal and constrain its input and suggestions to the viewport width so sticky-header containing blocks cannot offset the search UI; deployed device verification remains pending.
 - [x] Create labeled sample categories/products with local placeholder illustrations and no subcategories.
 - [x] Build homepage category and featured-product sections using original styling/assets; the hero now uses category cards, with products kept in the collection sections.
 - [x] Remove the unused homepage carousel controls from admin; retain legacy slide records without exposing editing UI or write API.

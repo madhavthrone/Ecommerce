@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
@@ -28,6 +30,9 @@ const RECENT_SEARCHES_KEY = "morrow-recent-searches-v1";
 const RECENT_SEARCHES_VERSION = 1;
 const RECENT_SEARCHES_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_RECENT_SEARCHES = 6;
+const subscribeToNothing = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 function isSearchHistory(value: unknown): value is string[] {
   return (
@@ -78,8 +83,14 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopOpen, setDesktopOpen] = useState(false);
+  const portalReady = useSyncExternalStore(
+    subscribeToNothing,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const mobilePanelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -132,7 +143,8 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
     function handleOutsideClick(event: MouseEvent) {
       if (
         containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
+        !containerRef.current.contains(event.target as Node) &&
+        !mobilePanelRef.current?.contains(event.target as Node)
       ) {
         setSearchOpen(false);
         setActiveIndex(-1);
@@ -464,6 +476,12 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
     </form>
   );
 
+  const mobilePanel = mobileOpen ? (
+    <div className="mobile-search__form" ref={mobilePanelRef}>
+      {form}
+    </div>
+  ) : null;
+
   if (!mobile) {
     return <div ref={containerRef}>{form}</div>;
   }
@@ -480,7 +498,9 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
       >
         <StoreIcon name={mobileOpen ? "close" : "search"} />
       </button>
-      {mobileOpen ? <div className="mobile-search__form">{form}</div> : null}
+      {portalReady && mobilePanel
+        ? createPortal(mobilePanel, document.body)
+        : null}
     </div>
   );
 }
