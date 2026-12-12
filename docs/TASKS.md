@@ -12,6 +12,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until an email provider and consent/retention policy are selected.
 - **Admin 2FA and Cloudinary:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while email delivery is configured. Cloudinary image uploads are implemented and `pnpm build` passes.
 - **Reels feature:** The additive Prisma model, shortcode-only input parser, protected admin manager/APIs, public feed, and homepage embed section are implemented. The two pending cover-column migrations were applied to Neon and Prisma Client regenerated on 2026-12-12; browser/accessibility checks remain pending.
+- **Build generation:** `pnpm build` explicitly regenerates Prisma Client from the checked-in schema before Next.js type checking, so cached deployment installs cannot leave Reel and category model types stale.
 - **Homepage category selection:** Category create/edit forms now include a “Show on homepage” checkbox. Existing categories remain selected by the migration; new categories default off. This controls only the scattered category hero, while category navigation, the directory, and collection sections retain all active categories. Apply the database migration before using this field.
 
 ## Phase 0 — Project understanding and docs
