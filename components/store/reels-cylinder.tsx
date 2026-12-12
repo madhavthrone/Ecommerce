@@ -167,20 +167,11 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
   }, []);
 
   useEffect(() => {
-    if (
-      !autoPlaying ||
-      !inView ||
-      prefersReducedMotion() ||
-      document.hidden
-    )
+    if (!autoPlaying || !inView || prefersReducedMotion() || document.hidden)
       return;
     const timer = window.setInterval(() => go(1), reelsMotion.autoAdvanceMs);
     return () => window.clearInterval(timer);
-  }, [
-    autoPlaying,
-    go,
-    inView,
-  ]);
+  }, [autoPlaying, go, inView]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -188,14 +179,13 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
 
     gsap.registerPlugin(ScrollTrigger);
     const cards = Array.from(
-      section.querySelectorAll<HTMLElement>(
-        ".reel-cylinder__card",
-      ),
+      section.querySelectorAll<HTMLElement>(".reel-cylinder__card"),
     )
       .filter((card) => getComputedStyle(card).visibility !== "hidden")
       .sort(
         (left, right) =>
-          left.getBoundingClientRect().left - right.getBoundingClientRect().left,
+          left.getBoundingClientRect().left -
+          right.getBoundingClientRect().left,
       )
       .map((card) => card.querySelector<HTMLElement>(".reel-cylinder__visual"))
       .filter((visual): visual is HTMLElement => visual !== null);
@@ -353,7 +343,10 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
         )
           return;
         const delta = amount > 0 ? 1 : -1;
-        if (canLoop || (delta > 0 ? currentIndex < reelCount - 1 : currentIndex > 0)) {
+        if (
+          canLoop ||
+          (delta > 0 ? currentIndex < reelCount - 1 : currentIndex > 0)
+        ) {
           event.preventDefault();
           wheelRef.current = now;
           go(delta);
@@ -385,7 +378,8 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
             if (!reel) return null;
             const center = offset === 0;
             const distance = Math.abs(offset);
-            const angle = offset * (compact ? 14 : reelCount >= 8 ? 360 / reelCount : 22);
+            const angle =
+              offset * (compact ? 14 : reelCount >= 8 ? 360 / reelCount : 22);
             const radians = (angle * Math.PI) / 180;
             const radius = compact
               ? Math.min(420, Math.max(280, viewportWidth * 0.92))
@@ -538,13 +532,14 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
             type="button"
             className={dotIndex === index ? "is-active" : ""}
             aria-label={`Go to reel ${dotIndex + 1}`}
-              aria-current={dotIndex === currentIndex ? "true" : undefined}
-              onClick={() => jumpTo(dotIndex)}
+            aria-current={dotIndex === currentIndex ? "true" : undefined}
+            onClick={() => jumpTo(dotIndex)}
           />
         ))}
       </nav>
       <p className="sr-only" aria-live="polite">
-        Reel {currentIndex + 1} of {reelCount}: {active.title || "Instagram reel"}
+        Reel {currentIndex + 1} of {reelCount}:{" "}
+        {active.title || "Instagram reel"}
       </p>
       <ul className="sr-only">
         {safeReels.map((reel) => (

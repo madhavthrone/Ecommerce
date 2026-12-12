@@ -669,7 +669,6 @@ body:has(.morrowWallScene)
   line-height: 1.55;
 }
 
-
 .morrowCategoryWallScene .morrowWallCard {
   grid-template-rows: auto auto;
 }
@@ -686,7 +685,9 @@ body:has(.morrowWallScene)
   font-size: 0.56rem;
 }
 
-.morrowCategoryWallScene .morrowWallCard[data-expanded="true"] .morrowWallActions {
+.morrowCategoryWallScene
+  .morrowWallCard[data-expanded="true"]
+  .morrowWallActions {
   max-height: 56px;
   padding-top: 8px;
 }
@@ -716,7 +717,6 @@ body:has(.morrowWallScene)
     visibility: visible;
     pointer-events: auto;
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
