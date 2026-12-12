@@ -43,7 +43,8 @@ export function HomeLocationSection() {
               Template coordinates
             </span>
             <br />
-            {sampleLocation.latitude.toFixed(4)}° N, {sampleLocation.longitude.toFixed(4)}° E
+            {sampleLocation.latitude.toFixed(4)}° N,{" "}
+            {sampleLocation.longitude.toFixed(4)}° E
           </p>
           <a
             className="mt-5 inline-flex min-h-11 items-center gap-2 border-b border-[#40594a] text-sm font-semibold text-[#315746] transition-colors hover:text-[#203d34] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#40594a]"
