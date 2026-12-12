@@ -17,27 +17,20 @@ export async function ensureNotLastActiveAdmin(
   tx: Prisma.TransactionClient,
   userId: string,
 ) {
-  const actor = await tx.$queryRaw<
-    Array<{ role: string; isDisabled: boolean; isDeleted: boolean }>
-  >`
-    SELECT "role", "isDisabled", "isDeleted"
-    FROM "user"
-    WHERE "id" = ${userId}
-  `;
-  if (!actor[0] || actor[0].role !== "admin") return;
+  const actor = await tx.user.findUnique({
+    where: { id: userId },
+    select: { role: true, isDisabled: true, isDeleted: true },
+  });
+  if (!actor || actor.role !== "admin") return;
 
-  const activeAdmins = await tx.$queryRaw<Array<{ id: string }>>`
-    SELECT "id"
-    FROM "user"
-    WHERE "role" = 'admin'
-      AND "isDisabled" = false
-      AND "isDeleted" = false
-    ORDER BY "id"
-    FOR UPDATE
-  `;
+  const activeAdmins = await tx.user.findMany({
+    where: { role: "admin", isDisabled: false, isDeleted: false },
+    orderBy: { id: "asc" },
+    select: { id: true },
+  });
   if (
-    actor[0].isDisabled ||
-    actor[0].isDeleted ||
+    actor.isDisabled ||
+    actor.isDeleted ||
     !activeAdmins.some((admin) => admin.id === userId) ||
     activeAdmins.length <= 1
   ) {
@@ -114,18 +107,18 @@ export async function deleteOrAnonymizeAccount(
     where: { userId },
     data: { reason: "Account deleted", message: "" },
   });
-  await tx.$executeRaw`
-    UPDATE "user"
-    SET "name" = 'Deleted customer',
-        "email" = ${`deleted-${randomUUID()}@accounts.invalid`},
-        "emailVerified" = false,
-        "image" = NULL,
-        "role" = 'customer',
-        "isDisabled" = true,
-        "isDeleted" = true,
-        "updatedAt" = NOW()
-    WHERE "id" = ${userId}
-  `;
+  await tx.user.update({
+    where: { id: userId },
+    data: {
+      name: "Deleted customer",
+      email: `deleted-${randomUUID()}@accounts.invalid`,
+      emailVerified: false,
+      image: null,
+      role: "customer",
+      isDisabled: true,
+      isDeleted: true,
+    },
+  });
 
   return { mode, orderCount };
 }

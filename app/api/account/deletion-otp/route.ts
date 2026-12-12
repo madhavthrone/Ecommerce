@@ -53,6 +53,8 @@ export async function POST(request: Request) {
           expiresAt: new Date(Date.now() + ACCOUNT_DELETION_OTP_LIFETIME_MS),
         },
       });
+    }, {
+      isolationLevel: "Serializable",
     });
     await deliverVerificationOtp(account.email, otp);
 

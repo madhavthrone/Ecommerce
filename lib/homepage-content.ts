@@ -1,6 +1,5 @@
 import { hasDatabaseEnvironment } from "@/lib/auth-env";
 import { prisma } from "@/lib/prisma";
-import type { HomepageCarouselSlide } from "@/lib/homepage-content-schema";
 
 export {
   homepageCarouselUpdateSchema,
@@ -9,12 +8,10 @@ export {
 
 export async function getPublicHomepageCarouselSlides() {
   if (!hasDatabaseEnvironment()) return [];
-  return prisma.$queryRaw<HomepageCarouselSlide[]>`
-    SELECT "id", "imageUrl", "altText", "position", "isActive"
-    FROM "HomeCarouselSlide"
-    WHERE "isActive" = true
-    ORDER BY "position" ASC, "createdAt" ASC
-  `;
+  return prisma.homeCarouselSlide.findMany({
+    where: { isActive: true },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+  });
 }
 
 async function readHomepageSlides(includeInactiveSlides: boolean) {
@@ -22,18 +19,10 @@ async function readHomepageSlides(includeInactiveSlides: boolean) {
     return { slides: [] };
   }
 
-  const slides = includeInactiveSlides
-    ? await prisma.$queryRaw<HomepageCarouselSlide[]>`
-        SELECT "id", "imageUrl", "altText", "position", "isActive"
-        FROM "HomeCarouselSlide"
-        ORDER BY "position" ASC, "createdAt" ASC
-      `
-    : await prisma.$queryRaw<HomepageCarouselSlide[]>`
-        SELECT "id", "imageUrl", "altText", "position", "isActive"
-        FROM "HomeCarouselSlide"
-        WHERE "isActive" = true
-        ORDER BY "position" ASC, "createdAt" ASC
-      `;
+  const slides = await prisma.homeCarouselSlide.findMany({
+    where: includeInactiveSlides ? undefined : { isActive: true },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+  });
 
   return { slides };
 }

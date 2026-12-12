@@ -13,16 +13,14 @@
     "db:studio": "prisma studio",
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs",
+    "db:mysql-backup": "node scripts/mysql-backup.mjs",
+    "db:mysql-restore": "node scripts/mysql-restore.mjs",
     "db:seed-catalog": "node scripts/seed-catalog.mjs",
     "auth:promote-admin": "node scripts/promote-admin.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.17",
     "@astryxdesign/theme-neutral": "0.7.17",
-    "@aws-sdk/client-s3": "^3.1188.0",
-    "@neon/auth": "^0.8.2",
-    "@neon/config": "^1.14.18",
-    "@neon/env": "^2.1.21",
     "@prisma/client": "6.19.0",
     "@react-three/fiber": "^9.8.2",
     "@stylexjs/stylex": "0.19.2",

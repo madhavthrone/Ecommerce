@@ -5,44 +5,6 @@ import { orderReferenceSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
 import { getStoreSettings } from "@/lib/store-settings";
 
-type OrderRow = {
-  id: string;
-  publicReference: string;
-  status: string;
-  paymentStatus: string;
-  paymentProvider: string;
-  trackingUrl: string | null;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  subtotalPaise: number;
-  shippingPaise: number;
-  totalPaise: number;
-  createdAt: Date;
-  updatedAt: Date;
-  fulfilledAt: Date | null;
-  inventoryExpiresAt: Date;
-};
-
-type ServiceRequestRow = {
-  id: string;
-  kind: string;
-  status: string;
-  reason: string;
-  message: string;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type OrderItemRow = {
-  productName: string;
-  productSku: string;
-  imageUrl: string;
-  unitPricePaise: number;
-  quantity: number;
-  lineTotalPaise: number;
-};
-
 export async function GET(
   request: Request,
   context: { params: Promise<{ reference: string }> },
@@ -63,34 +25,39 @@ export async function GET(
     return NextResponse.json({ message: "Order not found." }, { status: 404 });
   }
 
-  const rows = await prisma.$queryRaw<OrderRow[]>`
-    SELECT "id", "publicReference", "status", "paymentStatus", "paymentProvider",
-      "trackingUrl", "customerName", "customerEmail", "customerPhone", "subtotalPaise",
-      "shippingPaise", "totalPaise", "createdAt", "updatedAt", "fulfilledAt",
-      "inventoryExpiresAt"
-    FROM "Order"
-    WHERE "userId" = ${customer.userId} AND "publicReference" = ${reference}
-    LIMIT 1
-  `;
-  const row = rows[0];
+  const row = await prisma.order.findFirst({
+    where: { userId: customer.userId, publicReference: reference },
+  });
 
   if (!row) {
     return NextResponse.json({ message: "Order not found." }, { status: 404 });
   }
 
-  const items = await prisma.$queryRaw<OrderItemRow[]>`
-    SELECT "productName", "productSku", "imageUrl", "unitPricePaise",
-      "quantity", "lineTotalPaise"
-    FROM "OrderItem"
-    WHERE "orderId" = ${row.id}
-    ORDER BY "createdAt" ASC, "id" ASC
-  `;
-  const serviceRequests = await prisma.$queryRaw<ServiceRequestRow[]>`
-    SELECT "id", "kind", "status", "reason", "message", "createdAt", "updatedAt"
-    FROM "OrderServiceRequest"
-    WHERE "orderId" = ${row.id} AND "userId" = ${customer.userId}
-    ORDER BY "createdAt" DESC
-  `;
+  const items = await prisma.orderItem.findMany({
+    where: { orderId: row.id },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      productName: true,
+      productSku: true,
+      imageUrl: true,
+      unitPricePaise: true,
+      quantity: true,
+      lineTotalPaise: true,
+    },
+  });
+  const serviceRequests = await prisma.orderServiceRequest.findMany({
+    where: { orderId: row.id, userId: customer.userId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      kind: true,
+      status: true,
+      reason: true,
+      message: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
   const settings = await getStoreSettings();
   const canRetryPayment =
     row.status === "pending_payment" &&

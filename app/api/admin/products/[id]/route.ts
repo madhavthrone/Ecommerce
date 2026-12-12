@@ -14,6 +14,10 @@ import { recordAdminAudit } from "@/lib/audit-log";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
+type RouteContext = {
+  params: Promise<Record<string, string>>;
+};
+
 const reservedProductSlugs = new Set([
   "admin",
   "api",
@@ -33,7 +37,7 @@ const reservedProductSlugs = new Set([
 
 export async function PATCH(
   request: Request,
-  context: RouteContext<"/api/admin/products/[id]">,
+  context: RouteContext,
 ) {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
@@ -238,7 +242,7 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  context: RouteContext<"/api/admin/products/[id]">,
+  context: RouteContext,
 ) {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
@@ -255,10 +259,11 @@ export async function DELETE(
 
   try {
     await prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id" FROM "Product" WHERE "id" = ${id} FOR UPDATE
-      `;
-      if (!locked.length) {
+      const product = await tx.product.findUnique({
+        where: { id },
+        select: { id: true },
+      });
+      if (!product) {
         throw new Error("PRODUCT_NOT_FOUND");
       }
       const orderItemCount = await tx.orderItem.count({

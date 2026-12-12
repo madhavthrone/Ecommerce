@@ -12,6 +12,10 @@ import {
   rateLimitResponse,
 } from "@/lib/rate-limit";
 
+type RouteContext = {
+  params: Promise<Record<string, string>>;
+};
+
 type ReviewRow = {
   id: string;
   rating: number;
@@ -32,7 +36,7 @@ class ReviewRequestError extends Error {
 
 export async function GET(
   request: Request,
-  context: RouteContext<"/api/products/[slug]/reviews">,
+  context: RouteContext,
 ) {
   const rate = consumeRateLimit(
     `product-reviews:${getClientIp(request.headers)}`,
@@ -50,37 +54,50 @@ export async function GET(
 
   const { slug } = await context.params;
   try {
-    const products = await prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT p."id"
-      FROM "Product" p
-      JOIN "Category" c ON c."id" = p."categoryId"
-      WHERE p."slug" = ${slug} AND p."isActive" = true AND c."isActive" = true
-      LIMIT 1
-    `;
-    const product = products[0];
+    const product = await prisma.product.findFirst({
+      where: {
+        slug,
+        isActive: true,
+        category: { isActive: true },
+      },
+      select: { id: true },
+    });
     if (!product) {
       return NextResponse.json({ message: "Product not found." }, { status: 404 });
     }
 
-    const [reviews, summaries] = await Promise.all([
-      prisma.$queryRaw<ReviewRow[]>`
-        SELECT r."id", r."rating", r."body",
-          split_part(u."name", ' ', 1) AS "reviewerName",
-          r."createdAt", r."isTest"
-        FROM "ProductReview" r
-        JOIN "user" u ON u."id" = r."userId"
-        WHERE r."productId" = ${product.id} AND r."status" = 'approved'
-        ORDER BY r."createdAt" DESC
-        LIMIT 50
-      `,
-      prisma.$queryRaw<Array<{ total: number; averageRating: number | null }>>`
-        SELECT COUNT(*)::int AS "total",
-          ROUND(AVG("rating")::numeric, 1)::float8 AS "averageRating"
-        FROM "ProductReview"
-        WHERE "productId" = ${product.id} AND "status" = 'approved'
-          AND "isTest" = false
-      `,
+    const [records, summary] = await Promise.all([
+      prisma.productReview.findMany({
+        where: { productId: product.id, status: "approved" },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: {
+          id: true,
+          rating: true,
+          body: true,
+          createdAt: true,
+          isTest: true,
+          user: { select: { name: true } },
+        },
+      }),
+      prisma.productReview.aggregate({
+        where: {
+          productId: product.id,
+          status: "approved",
+          isTest: false,
+        },
+        _count: { _all: true },
+        _avg: { rating: true },
+      }),
     ]);
+    const reviews: ReviewRow[] = records.map((review) => ({
+      id: review.id,
+      rating: review.rating,
+      body: review.body,
+      reviewerName: review.user.name.split(/\s+/)[0] || review.user.name,
+      createdAt: review.createdAt,
+      isTest: review.isTest,
+    }));
 
     let signedIn = false;
     let canReview = false;
@@ -95,37 +112,39 @@ export async function GET(
         (await isAccountAvailable(session.user.id))
       ) {
         signedIn = true;
-        const [eligibleOrders, customerReviews] = await Promise.all([
-          prisma.$queryRaw<Array<{ eligible: boolean }>>`
-            SELECT EXISTS (
-              SELECT 1
-              FROM "Order" o
-              JOIN "OrderItem" i ON i."orderId" = o."id"
-              WHERE o."userId" = ${session.user.id}
-                AND o."status" = 'fulfilled'
-                AND o."paymentStatus" = 'paid'
-                AND i."productId" = ${product.id}
-            ) AS "eligible"
-          `,
-          prisma.$queryRaw<
-            Array<{ rating: number; body: string; status: string }>
-          >`
-            SELECT "rating", "body", "status"
-            FROM "ProductReview"
-            WHERE "userId" = ${session.user.id} AND "productId" = ${product.id}
-            LIMIT 1
-          `,
+        const [eligibleOrder, customerReview] = await Promise.all([
+          prisma.order.findFirst({
+            where: {
+              userId: session.user.id,
+              status: "fulfilled",
+              paymentStatus: "paid",
+              items: { some: { productId: product.id } },
+            },
+            select: { id: true },
+          }),
+          prisma.productReview.findUnique({
+            where: {
+              userId_productId: {
+                userId: session.user.id,
+                productId: product.id,
+              },
+            },
+            select: { rating: true, body: true, status: true },
+          }),
         ]);
-        canReview = eligibleOrders[0]?.eligible ?? false;
-        existingReview = customerReviews[0] ?? null;
+        canReview = Boolean(eligibleOrder);
+        existingReview = customerReview;
       }
     }
 
     return NextResponse.json(
       {
         reviews,
-        total: summaries[0]?.total ?? 0,
-        averageRating: summaries[0]?.averageRating ?? null,
+        total: summary._count._all,
+        averageRating:
+          summary._avg.rating === null
+            ? null
+            : Math.round(summary._avg.rating * 10) / 10,
         signedIn,
         canReview,
         existingReview,
@@ -143,7 +162,7 @@ export async function GET(
 
 export async function POST(
   request: Request,
-  context: RouteContext<"/api/products/[slug]/reviews">,
+  context: RouteContext,
 ) {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
@@ -171,28 +190,26 @@ export async function POST(
   const { slug } = await context.params;
   try {
     const result = await prisma.$transaction(async (tx) => {
-      const products = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT p."id"
-        FROM "Product" p
-        JOIN "Category" c ON c."id" = p."categoryId"
-        WHERE p."slug" = ${slug} AND p."isActive" = true AND c."isActive" = true
-        LIMIT 1
-      `;
-      const product = products[0];
+      const product = await tx.product.findFirst({
+        where: {
+          slug,
+          isActive: true,
+          category: { isActive: true },
+        },
+        select: { id: true },
+      });
       if (!product) throw new ReviewRequestError("Product not found.", 404);
 
-      const orders = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT o."id"
-        FROM "Order" o
-        JOIN "OrderItem" i ON i."orderId" = o."id"
-        WHERE o."userId" = ${customer.userId}
-          AND o."status" = 'fulfilled'
-          AND o."paymentStatus" = 'paid'
-          AND i."productId" = ${product.id}
-        ORDER BY o."createdAt" DESC
-        LIMIT 1
-      `;
-      const order = orders[0];
+      const order = await tx.order.findFirst({
+        where: {
+          userId: customer.userId,
+          status: "fulfilled",
+          paymentStatus: "paid",
+          items: { some: { productId: product.id } },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      });
       if (!order) {
         throw new ReviewRequestError(
           "A completed, paid order is required before reviewing this product.",
@@ -200,32 +217,47 @@ export async function POST(
         );
       }
 
-      const inserted = await tx.$queryRaw<Array<{ id: string }>>`
-        INSERT INTO "ProductReview" (
-          "id", "productId", "userId", "orderId", "rating", "body",
-          "status", "isTest", "createdAt", "updatedAt"
-        )
-        VALUES (
-          ${randomUUID()}, ${product.id}, ${customer.userId}, ${order.id},
-          ${parsed.data.rating}, ${parsed.data.body}, 'pending', false, NOW(), NOW()
-        )
-        ON CONFLICT ("userId", "productId") DO UPDATE
-          SET "orderId" = EXCLUDED."orderId",
-              "rating" = EXCLUDED."rating",
-              "body" = EXCLUDED."body",
-              "status" = 'pending',
-              "isTest" = false,
-              "updatedAt" = NOW()
-          WHERE "ProductReview"."status" = 'rejected'
-        RETURNING "id"
-      `;
-      if (!inserted[0]) {
+      const existing = await tx.productReview.findUnique({
+        where: {
+          userId_productId: {
+            userId: customer.userId,
+            productId: product.id,
+          },
+        },
+        select: { id: true, status: true },
+      });
+      if (existing && existing.status !== "rejected") {
         throw new ReviewRequestError(
           "You have already submitted a review for this product.",
           409,
         );
       }
-      return inserted[0];
+      const review = existing
+        ? await tx.productReview.update({
+            where: { id: existing.id },
+            data: {
+              orderId: order.id,
+              rating: parsed.data.rating,
+              body: parsed.data.body,
+              status: "pending",
+              isTest: false,
+            },
+            select: { id: true },
+          })
+        : await tx.productReview.create({
+            data: {
+              id: randomUUID(),
+              productId: product.id,
+              userId: customer.userId,
+              orderId: order.id,
+              rating: parsed.data.rating,
+              body: parsed.data.body,
+              status: "pending",
+              isTest: false,
+            },
+            select: { id: true },
+          });
+      return review;
     });
 
     return NextResponse.json(

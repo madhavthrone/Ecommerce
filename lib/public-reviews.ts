@@ -12,15 +12,23 @@ export async function listPublicReviews(limit = 3): Promise<PublicReview[]> {
   if (!hasDatabaseEnvironment()) return [];
 
   try {
-    return await prisma.$queryRaw<PublicReview[]>`
-      SELECT r."id", r."rating", r."body",
-        u."name" AS "reviewerName"
-      FROM "ProductReview" r
-      JOIN "user" u ON u."id" = r."userId"
-      WHERE r."status" = 'approved' AND r."isTest" = false
-      ORDER BY r."createdAt" DESC
-      LIMIT ${limit}
-    `;
+    const records = await prisma.productReview.findMany({
+      where: { status: "approved", isTest: false },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        rating: true,
+        body: true,
+        user: { select: { name: true } },
+      },
+    });
+    return records.map((review) => ({
+      id: review.id,
+      rating: review.rating,
+      body: review.body,
+      reviewerName: review.user.name,
+    }));
   } catch (error) {
     console.error("Public reviews fetch error:", error);
     return [];

@@ -9,15 +9,6 @@ const decisionSchema = z.object({
   decision: z.enum(["approved", "rejected"]),
 });
 
-type LockedRequest = {
-  id: string;
-  orderId: string;
-  kind: string;
-  status: string;
-  orderStatus: string;
-  paymentStatus: string;
-};
-
 class InvalidRequestDecision extends Error {}
 
 export async function PATCH(
@@ -46,62 +37,72 @@ export async function PATCH(
 
   try {
     const result = await prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<LockedRequest[]>`
-        SELECT r."id", r."orderId", r."kind", r."status",
-          o."status" AS "orderStatus", o."paymentStatus"
-        FROM "OrderServiceRequest" r
-        JOIN "Order" o ON o."id" = r."orderId"
-        WHERE r."id" = ${id}
-        LIMIT 1
-        FOR UPDATE OF r, o
-      `;
-      const item = rows[0];
+      const item = await tx.orderServiceRequest.findUnique({
+        where: { id },
+        include: {
+          order: {
+            select: { status: true, paymentStatus: true },
+          },
+        },
+      });
       if (!item) throw new InvalidRequestDecision("Order request not found.");
       if (item.status !== "pending") {
         throw new InvalidRequestDecision("This request has already been reviewed.");
       }
 
+      const decided = await tx.orderServiceRequest.updateMany({
+        where: { id: item.id, status: "pending" },
+        data: { status: parsed.data.decision, updatedAt: new Date() },
+      });
+      if (decided.count !== 1) {
+        throw new InvalidRequestDecision("This request has already been reviewed.");
+      }
+
       if (parsed.data.decision === "approved" && item.kind === "cancellation") {
         if (
-          !["paid", "confirmed"].includes(item.orderStatus) ||
-          !["paid", "cod_due"].includes(item.paymentStatus)
+          !["paid", "confirmed"].includes(item.order.status) ||
+          !["paid", "cod_due"].includes(item.order.paymentStatus)
         ) {
           throw new InvalidRequestDecision(
             "The order can no longer be cancelled at this fulfilment stage.",
           );
         }
-        await tx.$executeRaw`
-          UPDATE "Order"
-          SET "status" = 'cancelled',
-            "paymentStatus" = CASE
-              WHEN "paymentStatus" = 'paid' THEN 'refund_pending'
-              ELSE 'cod_cancelled'
-            END,
-            "updatedAt" = NOW()
-          WHERE "id" = ${item.orderId}
-        `;
-        const orderItems = await tx.$queryRaw<
-          Array<{ productId: string; quantity: number }>
-        >`
-          SELECT "productId", "quantity"
-          FROM "OrderItem"
-          WHERE "orderId" = ${item.orderId} AND "productId" IS NOT NULL
-          ORDER BY "productId" ASC
-        `;
+        const now = new Date();
+        const cancelled = await tx.order.updateMany({
+          where: {
+            id: item.orderId,
+            status: { in: ["paid", "confirmed"] },
+            paymentStatus: { in: ["paid", "cod_due"] },
+          },
+          data: {
+            status: "cancelled",
+            paymentStatus:
+              item.order.paymentStatus === "paid"
+                ? "refund_pending"
+                : "cod_cancelled",
+            updatedAt: now,
+          },
+        });
+        if (cancelled.count !== 1) {
+          throw new InvalidRequestDecision(
+            "The order can no longer be cancelled at this fulfilment stage.",
+          );
+        }
+        const orderItems = await tx.orderItem.findMany({
+          where: { orderId: item.orderId, productId: { not: null } },
+          select: { productId: true, quantity: true },
+        });
         for (const orderItem of orderItems) {
-          await tx.$executeRaw`
-            UPDATE "Product"
-            SET "stock" = "stock" + ${orderItem.quantity}, "updatedAt" = NOW()
-            WHERE "id" = ${orderItem.productId}
-          `;
+          if (!orderItem.productId) continue;
+          await tx.product.update({
+            where: { id: orderItem.productId },
+            data: {
+              stock: { increment: orderItem.quantity },
+              updatedAt: now,
+            },
+          });
         }
       }
-
-      await tx.$executeRaw`
-        UPDATE "OrderServiceRequest"
-        SET "status" = ${parsed.data.decision}, "updatedAt" = NOW()
-        WHERE "id" = ${item.id} AND "status" = 'pending'
-      `;
       return { id: item.id, kind: item.kind, status: parsed.data.decision };
     });
 

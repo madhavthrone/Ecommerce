@@ -20,7 +20,8 @@ export function SiteHeader() {
   const previousItemCount = useRef(itemCount);
   const hasMounted = useRef(false);
   const { data: session } = authClient.useSession();
-  const isAdmin = session?.user.role === "admin";
+  const isAdmin =
+    (session?.user as { role?: string } | undefined)?.role === "admin";
   const menuOpen = openMenuPath === pathname;
 
   useEffect(() => {

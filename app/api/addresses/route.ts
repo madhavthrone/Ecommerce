@@ -26,13 +26,21 @@ export async function GET(request: Request) {
   const customer = await requireCustomer(request.headers);
   if (customer instanceof Response) return customer;
 
-  const addresses = await prisma.$queryRaw<SavedAddress[]>`
-    SELECT "id", "name", "phone", "addressLine1", "addressLine2",
-      "city", "region", "postalCode", "country"
-    FROM "Address"
-    WHERE "userId" = ${customer.userId}
-    ORDER BY "createdAt" DESC, "id" ASC
-  `;
+  const records = await prisma.address.findMany({
+    where: { userId: customer.userId },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+  });
+  const addresses: SavedAddress[] = records.map((address) => ({
+    id: address.id,
+    name: address.name,
+    phone: address.phone,
+    addressLine1: address.addressLine1,
+    addressLine2: address.addressLine2,
+    city: address.city,
+    region: address.region,
+    postalCode: address.postalCode,
+    country: address.country,
+  }));
 
   return NextResponse.json(
     { addresses },
@@ -75,28 +83,28 @@ export async function POST(request: Request) {
   const id = randomUUID();
   try {
     await prisma.$transaction(async (transaction) => {
-      await transaction.$queryRaw`
-        SELECT "id" FROM "user" WHERE "id" = ${customer.userId} FOR UPDATE
-      `;
-      const count = await transaction.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(*) AS "count"
-        FROM "Address"
-        WHERE "userId" = ${customer.userId}
-      `;
-      if (Number(count[0]?.count ?? 0) >= MAX_SAVED_ADDRESSES) {
+      const user = await transaction.user.findUnique({
+        where: { id: customer.userId },
+        select: { id: true },
+      });
+      if (!user) throw new SavedAddressLimitError();
+
+      const count = await transaction.address.count({
+        where: { userId: customer.userId },
+      });
+      if (count >= MAX_SAVED_ADDRESSES) {
         throw new SavedAddressLimitError();
       }
 
-      await transaction.$executeRaw`
-        INSERT INTO "Address" (
-          "id", "userId", "name", "phone", "addressLine1", "addressLine2",
-          "city", "region", "postalCode", "country", "createdAt", "updatedAt"
-        ) VALUES (
-          ${id}, ${customer.userId}, ${address.name}, ${address.phone},
-          ${address.addressLine1}, ${address.addressLine2}, ${address.city},
-          ${address.region}, ${address.postalCode}, ${address.country}, NOW(), NOW()
-        )
-      `;
+      await transaction.address.create({
+        data: {
+          id,
+          userId: customer.userId,
+          ...address,
+        },
+      });
+    }, {
+      isolationLevel: "Serializable",
     });
   } catch (error) {
     if (!(error instanceof SavedAddressLimitError)) throw error;

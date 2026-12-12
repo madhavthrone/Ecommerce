@@ -69,54 +69,62 @@ export async function POST(request: Request) {
   }
 
   const result = await prisma.$transaction(async (tx) => {
-    const recorded = await tx.$queryRaw<Array<{ id: string }>>`
-      INSERT INTO "PaymentWebhookEvent" (
-        "id", "providerEventId", "eventType", "processedAt"
-      ) VALUES (
-        ${randomUUID()}, ${eventId}, ${parsed.data.event}, NOW()
-      )
-      ON CONFLICT ("providerEventId") DO NOTHING
-      RETURNING "id"
-    `;
-    if (!recorded.length) return { duplicate: true, matched: false };
+    const existingEvent = await tx.paymentWebhookEvent.findUnique({
+      where: { providerEventId: eventId },
+    });
+    if (existingEvent) return { duplicate: true, matched: false };
 
-    const orders = await tx.$queryRaw<Array<{
-      id: string;
-      totalPaise: number;
-      inventoryExpiresAt: Date;
-    }>>`
-      SELECT "id", "totalPaise", "inventoryExpiresAt"
-      FROM "Order"
-      WHERE "razorpayOrderId" = ${payment.order_id}
-      LIMIT 1
-      FOR UPDATE
-    `;
-    const order = orders[0];
+    try {
+      await tx.paymentWebhookEvent.create({
+        data: {
+          id: randomUUID(),
+          providerEventId: eventId,
+          eventType: parsed.data.event,
+          processedAt: new Date(),
+        },
+      });
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        return { duplicate: true, matched: false };
+      }
+      throw error;
+    }
+
+    const order = await tx.order.findFirst({
+      where: { razorpayOrderId: payment.order_id },
+    });
     if (!order) return { duplicate: false, matched: false };
     if (payment.currency !== "INR" || payment.amount !== order.totalPaise) {
       return { duplicate: false, matched: false };
     }
 
-    await tx.$executeRaw`
-      UPDATE "PaymentWebhookEvent"
-      SET "orderReference" = (
-        SELECT "publicReference" FROM "Order" WHERE "id" = ${order.id}
-      )
-      WHERE "providerEventId" = ${eventId}
-    `;
-    await tx.$executeRaw`
-      UPDATE "Order"
-      SET "paymentStatus" = 'paid',
-        "status" = CASE
-          WHEN "status" IN ('cancelled', 'expired', 'payment_review')
-            OR "inventoryExpiresAt" <= NOW() THEN 'payment_review'
-          ELSE 'paid'
-        END,
-        "razorpayPaymentId" = ${payment.id},
-        "updatedAt" = NOW()
-      WHERE "id" = ${order.id}
-        AND "paymentStatus" IN ('pending', 'cancelled', 'expired')
-    `;
+    await tx.paymentWebhookEvent.update({
+      where: { providerEventId: eventId },
+      data: { orderReference: order.publicReference },
+    });
+    const now = new Date();
+    const nextStatus =
+      ["cancelled", "expired", "payment_review"].includes(order.status) ||
+      order.inventoryExpiresAt <= now
+        ? "payment_review"
+        : "paid";
+    await tx.order.updateMany({
+      where: {
+        id: order.id,
+        paymentStatus: { in: ["pending", "cancelled", "expired"] },
+      },
+      data: {
+        paymentStatus: "paid",
+        status: nextStatus,
+        razorpayPaymentId: payment.id,
+        updatedAt: now,
+      },
+    });
     return { duplicate: false, matched: true };
   });
 

@@ -154,22 +154,28 @@ export async function POST(
     );
   }
 
-  const saved = await prisma.$queryRaw<Array<{ razorpayOrderId: string }>>`
-    UPDATE "Order"
-    SET "razorpayOrderId" = ${providerOrder.data.id}, "updatedAt" = NOW()
-    WHERE "id" = ${order.id}
-      AND "razorpayOrderId" IS NULL
-      AND "status" = 'pending_payment'
-      AND "inventoryExpiresAt" > NOW()
-    RETURNING "razorpayOrderId"
-  `;
+  const now = new Date();
+  const saved = await prisma.order.updateMany({
+    where: {
+      id: order.id,
+      razorpayOrderId: null,
+      status: "pending_payment",
+      inventoryExpiresAt: { gt: now },
+    },
+    data: {
+      razorpayOrderId: providerOrder.data.id,
+      updatedAt: now,
+    },
+  });
   const providerOrderId =
-    saved[0]?.razorpayOrderId ??
-    (
-      await prisma.$queryRaw<Array<{ razorpayOrderId: string | null }>>`
-        SELECT "razorpayOrderId" FROM "Order" WHERE "id" = ${order.id} LIMIT 1
-      `
-    )[0]?.razorpayOrderId;
+    saved.count === 1
+      ? providerOrder.data.id
+      : (
+          await prisma.order.findUnique({
+            where: { id: order.id },
+            select: { razorpayOrderId: true },
+          })
+        )?.razorpayOrderId;
   if (!providerOrderId) {
     return NextResponse.json(
       { message: "This order expired before payment could start." },

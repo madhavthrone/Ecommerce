@@ -2,35 +2,45 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-api";
 import { prisma } from "@/lib/prisma";
 
-type OrderRequestRow = {
-  id: string;
-  orderId: string;
-  publicReference: string;
-  customerName: string;
-  customerEmail: string;
-  kind: string;
-  status: string;
-  reason: string;
-  message: string;
-  createdAt: Date;
-};
-
 export async function GET(request: Request) {
   const admin = await requireAdmin(request.headers);
   if (admin instanceof Response) return admin;
 
   try {
-    const requests = await prisma.$queryRaw<OrderRequestRow[]>`
-      SELECT r."id", r."orderId", o."publicReference", o."customerName",
-        o."customerEmail", r."kind", r."status", r."reason", r."message",
-        r."createdAt"
-      FROM "OrderServiceRequest" r
-      JOIN "Order" o ON o."id" = r."orderId"
-      WHERE r."status" = 'pending'
-      ORDER BY r."createdAt" ASC
-      LIMIT 100
-    `;
-    return NextResponse.json({ requests });
+    const requests = await prisma.orderServiceRequest.findMany({
+      where: { status: "pending" },
+      orderBy: { createdAt: "asc" },
+      take: 100,
+      select: {
+        id: true,
+        orderId: true,
+        kind: true,
+        status: true,
+        reason: true,
+        message: true,
+        createdAt: true,
+        order: {
+          select: {
+            publicReference: true,
+            customerName: true,
+            customerEmail: true,
+          },
+        },
+      },
+    });
+    const mapped = requests.map((request) => ({
+      id: request.id,
+      orderId: request.orderId,
+      publicReference: request.order.publicReference,
+      customerName: request.order.customerName,
+      customerEmail: request.order.customerEmail,
+      kind: request.kind,
+      status: request.status,
+      reason: request.reason,
+      message: request.message,
+      createdAt: request.createdAt,
+    }));
+    return NextResponse.json({ requests: mapped });
   } catch (error) {
     console.error("Admin order request fetch error:", error);
     return NextResponse.json(

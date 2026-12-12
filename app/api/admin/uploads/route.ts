@@ -9,9 +9,9 @@ import {
   uploadCloudinaryImage,
 } from "@/lib/cloudinary-storage";
 import {
-  hasNeonStorageConfiguration,
+  hasPersistentStorageConfiguration,
   putUpload,
-} from "@/lib/neon-storage";
+} from "@/lib/hostinger-storage";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const minImageBytes = 64;
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
         { status: 503 },
       );
     }
-  } else if (hasNeonStorageConfiguration()) {
+  } else if (hasPersistentStorageConfiguration()) {
     try {
       url = await putUpload({
         key: fileName,

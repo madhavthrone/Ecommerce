@@ -162,7 +162,7 @@ export async function POST(request: Request) {
 
   const sku = parsed.data.sku.toUpperCase();
   const existingSku = await prisma.product.findFirst({
-    where: { sku: { equals: sku, mode: "insensitive" } },
+    where: { sku: { equals: sku } },
     select: { id: true },
   });
   if (existingSku) {

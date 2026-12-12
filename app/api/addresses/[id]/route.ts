@@ -25,11 +25,10 @@ export async function DELETE(
     );
   }
 
-  const deleted = await prisma.$executeRaw`
-    DELETE FROM "Address"
-    WHERE "id" = ${id} AND "userId" = ${customer.userId}
-  `;
-  if (deleted === 0) {
+  const deleted = await prisma.address.deleteMany({
+    where: { id, userId: customer.userId },
+  });
+  if (deleted.count === 0) {
     return NextResponse.json(
       { message: "Saved address not found." },
       { status: 404 },
