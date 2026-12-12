@@ -15,7 +15,7 @@ export function ReceiptSummary({
     <div className="cart-receipt">
       <div className="cart-receipt__top">
         <span aria-hidden="true" className="cart-receipt__mark">
-          MORROW / BAG
+          Tulsimalas / Bag
         </span>
         <p className="cart-receipt__eyebrow">Order summary</p>
         <h2>Printed for you</h2>
@@ -24,7 +24,9 @@ export function ReceiptSummary({
       <dl className="cart-receipt__lines">
         <div>
           <dt>Subtotal</dt>
-          <dd><Odometer value={formatPrice(subtotalPaise)} /></dd>
+          <dd>
+            <Odometer value={formatPrice(subtotalPaise)} />
+          </dd>
         </div>
         <div>
           <dt>Shipping</dt>
@@ -35,7 +37,9 @@ export function ReceiptSummary({
       <div className="cart-receipt__rule" aria-hidden="true" />
       <div className="cart-receipt__total">
         <span>Items subtotal</span>
-        <strong><Odometer value={formatPrice(subtotalPaise)} /></strong>
+        <strong>
+          <Odometer value={formatPrice(subtotalPaise)} />
+        </strong>
       </div>
       <p className="cart-receipt__note">
         Final shipping, current prices, and stock are confirmed by the server
@@ -54,10 +58,7 @@ export function ReceiptSummary({
         isDisabled={hasStockIssues}
         width="100%"
       />
-      <Link
-        href="/"
-        className="cart-receipt__continue"
-      >
+      <Link href="/" className="cart-receipt__continue">
         Continue browsing
       </Link>
     </div>

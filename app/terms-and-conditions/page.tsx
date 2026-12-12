@@ -3,7 +3,7 @@ import { PolicyLayout } from "@/components/store/policy-page";
 
 export const metadata: Metadata = {
   title: "Terms & conditions",
-  description: "Draft terms for using the Morrow storefront.",
+  description: "Draft terms for using Tulsimalas.",
   alternates: { canonical: "/terms-and-conditions" },
 };
 
@@ -11,12 +11,12 @@ export default function TermsAndConditionsPage() {
   return (
     <PolicyLayout
       currentPath="/terms-and-conditions"
-      description="These draft terms describe the current concept storefront and are not a substitute for owner and legal review."
+      description="These draft terms are not a substitute for owner and legal review."
       sections={[
         {
           heading: "Store and catalogue",
           paragraphs: [
-            "This storefront is still being prepared. Sample products, images, prices, availability, and checkout settings may be demonstration content and must be confirmed before live sales.",
+            "Product details, images, prices, availability, and checkout settings must be confirmed by the store owner before live sales.",
           ],
         },
         {

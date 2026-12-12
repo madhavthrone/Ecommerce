@@ -4,7 +4,7 @@ import { PolicyLayout } from "@/components/store/policy-page";
 export const metadata: Metadata = {
   title: "Shipping & delivery",
   description:
-    "Draft shipping and delivery information for the Morrow storefront.",
+    "Draft shipping and delivery information for Tulsimalas.",
   alternates: { canonical: "/shipping-policy" },
 };
 
@@ -12,7 +12,7 @@ export default function ShippingPolicyPage() {
   return (
     <PolicyLayout
       currentPath="/shipping-policy"
-      description="Shipping coverage, charges, and delivery estimates are not yet confirmed for this storefront."
+      description="Shipping coverage, charges, and delivery estimates are not yet confirmed."
       sections={[
         {
           heading: "Delivery areas",

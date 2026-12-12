@@ -1,0 +1,5 @@
+ALTER TABLE "Category"
+ADD COLUMN "showOnHome" BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE "Category"
+ALTER COLUMN "showOnHome" SET DEFAULT false;

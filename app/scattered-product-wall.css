@@ -305,7 +305,8 @@ body:has(.morrowWallScene)
   pointer-events: none;
   grid-template-areas:
     "kicker skip"
-    "title skip";
+    "title skip"
+    "note skip";
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-items: start;
@@ -554,6 +555,7 @@ body:has(.morrowWallScene)
     grid-template-areas:
       "kicker"
       "title"
+      "note"
       "skip";
     row-gap: 0;
   }
@@ -637,5 +639,90 @@ body:has(.morrowWallScene)
   .morrowWallDragSurface {
     inset: 0;
     pointer-events: auto;
+  }
+}
+
+.morrowWallScrollSection.morrowCategoryWallScroll {
+  height: 100svh;
+  min-height: 620px;
+}
+
+.morrowWallScene.morrowCategoryWallScene {
+  position: relative;
+  top: 0;
+  height: 100svh;
+  min-height: 620px;
+  pointer-events: none;
+}
+
+.morrowCategoryWallScroll {
+  view-timeline-name: --category-wall;
+  view-timeline-axis: block;
+}
+
+.morrowCategoryWallHeadline__note {
+  grid-area: note;
+  max-width: min(42vw, 440px);
+  margin: 10px 0 0;
+  color: #4e5e4d;
+  font-size: clamp(0.8rem, 1.15vw, 0.98rem);
+  line-height: 1.55;
+}
+
+
+.morrowCategoryWallScene .morrowWallCard {
+  grid-template-rows: auto auto;
+}
+
+.morrowCategoryWallScene .morrowWallCardCaption {
+  padding: 10px 3px 2px;
+}
+
+.morrowCategoryWallScene .morrowWallCardName {
+  font-size: clamp(0.72rem, 1vw, 0.9rem);
+}
+
+.morrowCategoryWallScene .morrowWallCardCategory {
+  font-size: 0.56rem;
+}
+
+.morrowCategoryWallScene .morrowWallCard[data-expanded="true"] .morrowWallActions {
+  max-height: 56px;
+  padding-top: 8px;
+}
+
+.morrowCategoryWallScene .morrowWallProductLink {
+  min-height: 44px;
+  background: #203d34;
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  .morrowWallScrollSection.morrowCategoryWallScroll,
+  .morrowWallScene.morrowCategoryWallScene {
+    height: calc(100dvh - var(--mobile-header-height));
+    min-height: 560px;
+  }
+
+  .morrowCategoryWallScene .morrowWallCard {
+    grid-template-rows: auto auto auto;
+  }
+
+  .morrowCategoryWallScene .morrowWallActions {
+    max-height: 56px;
+    padding-top: 8px;
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morrowCategoryWallHeadline__note {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }

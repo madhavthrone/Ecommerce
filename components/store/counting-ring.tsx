@@ -52,7 +52,6 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
   const ringRef = useRef<SVGGElement>(null);
   const threadRef = useRef<SVGPathElement>(null);
   const counterRef = useRef<HTMLOutputElement>(null);
-  const beadCounterRef = useRef<HTMLOutputElement>(null);
   const panelRefs = useRef<Array<HTMLDivElement | null>>([]);
   const copyRefs = useRef<Array<HTMLDivElement | null>>([]);
   const mobileStopRefs = useRef<Array<HTMLElement | null>>([]);
@@ -73,7 +72,6 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
     ringRef,
     threadRef,
     counterRef,
-    beadCounterRef,
     panelRefs,
     copyRefs,
     scrollTriggerRef,
@@ -449,11 +447,6 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
         <div className="counting-ring__readout">
           <output aria-label="Current collection" ref={counterRef}>
             01 / {String(collections.length).padStart(2, "0")}
-          </output>
-          <span className="counting-ring__readout-divider" />
-          <span className="section-kicker">Beads crossed</span>
-          <output aria-label="Mala bead progress" ref={beadCounterRef}>
-            000
           </output>
         </div>
         <BeadThread

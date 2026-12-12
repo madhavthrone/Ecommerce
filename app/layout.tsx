@@ -13,10 +13,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Morrow — Japa malas",
-    template: "%s | Morrow",
+    default: "Tulsimalas — Japa malas",
+    template: "%s | Tulsimalas",
   },
-  description: "A focused, mobile-first storefront for browsing japa malas.",
+  description: "A focused, mobile-first place to explore japa malas.",
 };
 
 export const instant = false;

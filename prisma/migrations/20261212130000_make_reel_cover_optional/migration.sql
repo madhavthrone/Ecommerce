@@ -1,0 +1,1 @@
+ALTER TABLE "Reel" ALTER COLUMN "coverImage" DROP NOT NULL;

@@ -20,7 +20,7 @@ export default function ErrorPage({
         <p className="section-kicker">Something went wrong</p>
         <h1 id="route-error-title">This page couldn’t load</h1>
         <p>
-          Please try again. If the problem continues, return to the storefront
+          Please try again. If the problem continues, return to the store
           and try again later.
         </p>
         {error.digest ? (
@@ -33,7 +33,7 @@ export default function ErrorPage({
             Try again
           </button>
           <Link className="status-panel__action is-secondary" href="/">
-            Go to storefront
+            Go to the store
           </Link>
         </div>
       </section>

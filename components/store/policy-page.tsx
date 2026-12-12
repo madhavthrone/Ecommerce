@@ -54,7 +54,7 @@ export function PolicyLayout({
         ) : null}
         <p className="policy-description">{description}</p>
         <p className="policy-draft-note" role="note">
-          Draft for the Morrow concept storefront. Business identity,
+          Draft for Tulsimalas. Business identity,
           jurisdiction, contact details, and final operating policies must be
           confirmed before this page is used as a live customer policy.
         </p>

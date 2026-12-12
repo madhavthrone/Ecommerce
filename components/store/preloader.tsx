@@ -42,7 +42,7 @@ export function Preloader() {
   return (
     <div aria-hidden="true" className="morrow-preloader">
       <div className="morrow-preloader__mark">
-        <span>MORROW.</span>
+        <span>Tulsimalas.</span>
         <div className="morrow-preloader__track">
           <span style={{ transform: `scaleX(${count / 108})` }} />
         </div>

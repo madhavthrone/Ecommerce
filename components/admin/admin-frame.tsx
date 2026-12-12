@@ -16,6 +16,7 @@ const navigation = [
   { label: "Customers", href: "/admin/users" },
   { label: "Order requests", href: "/admin/order-requests" },
   { label: "Reviews", href: "/admin/reviews" },
+  { label: "Reels", href: "/admin/reels" },
   { label: "Notifications", href: "/admin/notifications" },
 ];
 
@@ -27,12 +28,11 @@ export function AdminFrame({ children }: { children: ReactNode }) {
     <>
       <header className="admin-global-header">
         <Link className="admin-global-header__brand" href="/admin">
-          MORROW<span>.</span>
-          <small>STUDIO</small>
+          Tulsimalas<span>.</span>
         </Link>
         <div className="admin-global-header__actions">
           <Link className="admin-global-header__store-link" href="/">
-            View storefront
+            View store
           </Link>
           <AdminNotificationDropdown
             data={data}

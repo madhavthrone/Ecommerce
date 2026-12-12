@@ -3,7 +3,7 @@ import { WishlistPageView } from "@/components/store/wishlist-page-view";
 
 export const metadata: Metadata = {
   title: "Wishlist",
-  description: "Products saved to your Morrow account.",
+  description: "Products saved to your Tulsimalas account.",
 };
 
 export default function WishlistPage() {

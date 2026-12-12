@@ -4,7 +4,7 @@ import { PolicyLayout } from "@/components/store/policy-page";
 export const metadata: Metadata = {
   title: "Returns & refunds",
   description:
-    "Draft return-request and refund information for the Morrow storefront.",
+    "Draft return-request and refund information for Tulsimalas.",
   alternates: { canonical: "/returns-refunds" },
 };
 

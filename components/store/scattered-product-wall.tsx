@@ -15,7 +15,7 @@ import {
 import { BeadRing3D } from "@/components/store/bead-ring-3d";
 import { StoreImage } from "@/components/store/store-image";
 import { useCart } from "@/components/store/cart-provider";
-import type { StoreProduct } from "@/lib/store-data";
+import type { StoreCategory, StoreProduct } from "@/lib/store-data";
 import {
   formatPrice,
   getProductHref,
@@ -771,5 +771,70 @@ export function ScatteredProductWall({
         </p>
       </noscript>
     </>
+  );
+}
+
+/** The homepage hero uses category discovery cards; product shopping controls stay in the collection sections. */
+export function ScatteredCategoryWall({ categories }: { categories: StoreCategory[] }) {
+  const [activeSlug, setActiveSlug] = useState<string | null>(null);
+  const items = useMemo(() => categories.slice(0, WALL_POSITIONS.length).map((category, index) => {
+    const hash = stableHash(category.slug);
+    const [x, y] = WALL_POSITIONS[index];
+    return {
+      category,
+      x: x + (((hash >>> 2) % 501) / 500) * 4 - 2,
+      y: y + (((hash >>> 11) % 501) / 500) * 4 - 2,
+      rotation: (hash % 1401) / 100 - 7,
+      size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
+      delay: ((hash >>> 9) % 12) * 0.05,
+    };
+  }), [categories]);
+
+  return (
+    <section aria-label="Shop by category" className="morrowWallScrollSection morrowCategoryWallScroll">
+      <div className="morrowWallScene morrowCategoryWallScene" data-cards-active="true" data-expanded={Boolean(activeSlug)} data-in-view="true">
+        <div aria-hidden="true" className="morrowWallDragSurface" />
+        <div className="morrowWallWorld" aria-label="Store categories">
+          {items.map(({ category, x, y, rotation, size, delay }) => (
+            <article
+              className="morrowWallCard"
+              data-size={size}
+              data-expanded={activeSlug === category.slug}
+              key={category.slug}
+              onMouseEnter={() => setActiveSlug(category.slug)}
+              onMouseLeave={(event) => {
+                if (!event.currentTarget.contains(document.activeElement)) setActiveSlug(null);
+              }}
+              onFocusCapture={() => setActiveSlug(category.slug)}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !event.currentTarget.matches(":hover")) setActiveSlug(null);
+              }}
+              style={{ "--card-x": `${x}%`, "--card-y": `${y}%`, "--card-rotation": `${rotation.toFixed(2)}deg`, "--card-delay": `${delay.toFixed(3)}s`, zIndex: activeSlug === category.slug ? 50 : 1 } as CSSProperties}
+            >
+              <Link className="morrowWallCardImage" href={`/category/${encodeURIComponent(category.slug)}`} aria-label={`Explore ${category.name}`}>
+                <StoreImage alt="" fill sizes="(max-width: 767px) 62vw, (max-width: 1199px) 24vw, 340px" src={category.image} />
+              </Link>
+              <span className="morrowWallCardCaption">
+                <span className="morrowWallCardName">{category.name}</span>
+                <span className="morrowWallCardCategory">{category.productCount === 1 ? "1 item" : category.productCount ? `${category.productCount} items` : "Collection"}</span>
+              </span>
+              <div className="morrowWallActions">
+                <Link className="morrowWallProductLink" href={`/category/${encodeURIComponent(category.slug)}`}>View category</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div aria-hidden="true" className="morrowWallVignette" />
+        <div className="morrowWallHeadline">
+          <p className="morrowWallKicker">Objects for a little space in your day</p>
+          <h1>Find a rhythm that feels like yours.</h1>
+          <p className="morrowCategoryWallHeadline__note">
+            Take a moment with each collection and find a piece that feels at
+            home in your day.
+          </p>
+          <a className="morrowWallSkipLink" href="#home-categories">Skip to categories <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
   );
 }

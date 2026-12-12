@@ -636,7 +636,7 @@
 
 .counting-ring__cursor {
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-cursor);
   width: 58px;
   height: 58px;
   place-items: center;
@@ -1519,7 +1519,7 @@ body:has(.counting-ring) .chapter-nav {
 
   .counting-ring__chapter-sheet-backdrop {
     position: fixed;
-    z-index: 100;
+    z-index: var(--layer-drawer);
     inset: 0;
     display: flex;
     align-items: flex-end;

@@ -72,6 +72,7 @@ export function CategoryCreateForm() {
           name,
           description: String(formData.get("description") ?? ""),
           imageUrl: url,
+          showOnHome: formData.get("showOnHome") === "on",
         }),
       });
       if (!response.ok) {
@@ -147,6 +148,12 @@ export function CategoryCreateForm() {
               rows={3}
             />
           </label>
+          <div className="admin-checks">
+            <label>
+              <input name="showOnHome" type="checkbox" />
+              Show on homepage
+            </label>
+          </div>
           <div className="account-field">
             <span>Category image</span>
             {fieldErrors.imageUrl ? (

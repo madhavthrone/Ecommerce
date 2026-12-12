@@ -16,7 +16,7 @@ export function ProductGrid({
     kicker: "Catalogue",
     title: "No products available yet",
     description: "Published products will appear here when the catalogue is ready.",
-    action: { href: "/", label: "Back to the storefront" },
+    action: { href: "/", label: "Back to the store" },
   },
 }: {
   items: StoreProduct[];

@@ -14,10 +14,11 @@ export function HomeCategoriesBand({
   categories: StoreCategory[];
 }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const homeCategories = categories.filter((category) => category.showOnHome);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
-    if (!section || categories.length === 0) return;
+    if (!section || homeCategories.length === 0) return;
 
     gsap.registerPlugin(ScrollTrigger);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -84,9 +85,9 @@ export function HomeCategoriesBand({
     }, section);
 
     return () => context.revert();
-  }, [categories.length]);
+  }, [homeCategories.length]);
 
-  if (categories.length === 0) return null;
+  if (homeCategories.length === 0) return null;
 
   return (
     <section
@@ -110,7 +111,7 @@ export function HomeCategoriesBand({
             aria-label="All categories"
             className="home-categories-band__track"
           >
-            {categories.map((category, index) => (
+            {homeCategories.map((category, index) => (
               <Link
                 className="home-categories-band__card"
                 href={`/category/${category.slug}`}

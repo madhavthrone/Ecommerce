@@ -15,7 +15,7 @@ export type ProductMarkdownBlock =
 
 const inlinePattern =
   /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\([^)]+\))/g;
-const localOrigin = "https://morrow.invalid";
+const localOrigin = "https://tulsimalas.invalid";
 
 function getSafeLink(href: string) {
   try {

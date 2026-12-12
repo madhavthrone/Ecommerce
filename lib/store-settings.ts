@@ -7,11 +7,18 @@ export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 type StoreSettingRow = { key: string; value: unknown };
 
 export async function getStoreSettings() {
-  const rows = await prisma.$queryRaw<StoreSettingRow[]>`
-    SELECT "key", "value"
-    FROM "StoreSetting"
-    WHERE "key" IN ('codEnabled', 'returnWindowDays', 'lowStockThreshold', 'showOutOfStockProducts', 'deliveryChargePaise', 'freeShippingThresholdPaise')
-  `;
+  let rows: StoreSettingRow[] = [];
+
+  try {
+    rows = await prisma.$queryRaw<StoreSettingRow[]>`
+      SELECT "key", "value"
+      FROM "StoreSetting"
+      WHERE "key" IN ('codEnabled', 'returnWindowDays', 'lowStockThreshold', 'showOutOfStockProducts', 'deliveryChargePaise', 'freeShippingThresholdPaise')
+    `;
+  } catch {
+    // Public pages and sample catalogue fallback to the existing demo defaults
+    // while database connectivity is unavailable.
+  }
   const settings = new Map(rows.map(({ key, value }) => [key, value]));
   const returnDays = settings.get("returnWindowDays");
   const lowStockThreshold = settings.get("lowStockThreshold");

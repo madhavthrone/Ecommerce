@@ -8,9 +8,11 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
 - **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are documented as sample data but do not show a `TEST` badge on product cards; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
-- **Blocking business decisions:** Verified product details/prices/imagery, official brand identity (Morrow is temporary), social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and application hosting provider. Neon is selected for the database and object storage.
+- **Blocking business decisions:** Verified product details/prices/imagery, official brand assets, social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and application hosting provider. Neon is selected for the database and object storage.
 - **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until an email provider and consent/retention policy are selected.
 - **Admin 2FA and Cloudinary:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while email delivery is configured. Cloudinary image uploads are implemented and `pnpm build` passes.
+- **Reels feature:** The additive Prisma model, shortcode-only input parser, protected admin manager/APIs, public feed, and homepage embed section are implemented. The two pending cover-column migrations were applied to Neon and Prisma Client regenerated on 2026-12-12; browser/accessibility checks remain pending.
+- **Homepage category selection:** Category create/edit forms now include a “Show on homepage” checkbox. Existing categories remain selected by the migration; new categories default off. This controls only the scattered category hero, while category navigation, the directory, and collection sections retain all active categories. Apply the database migration before using this field.
 
 ## Phase 0 — Project understanding and docs
 
@@ -20,6 +22,16 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 ## Phase 1 — Storefront foundation and UI
 
+- [ ] Complete the Instagram Reels section: the carousel displays vertical Instagram embeds without stored cover images, uses viewport-aware sizing, and drops visible cards into place in a staggered scroll entrance; finish browser, responsive, accessibility, and performance verification. Existing upload requirements and the 3D wheel have been removed.
+- [x] Apply the pending Reel migrations to Neon, including dropping `Reel.coverImage`, and regenerate Prisma Client.
+- [x] Replace the scattered homepage hero product cards with active category cards linking directly to their category pages; keep product actions in the collection sections below.
+- [x] Keep the editorial line inside the category hero headline and fade it as the hero scrolls away; respect reduced motion.
+- [x] Add a persisted “Show on homepage” option to category create/edit and use it to curate the scattered category hero without hiding categories elsewhere.
+- [x] Suppress scrolling inside Instagram reel iframes where the embed honors the iframe scrolling setting; keep the full active reel list loaded by the public API and reachable through carousel navigation.
+- [x] Place the homepage reels section after All Collections and before the product collections.
+- [x] Restore the reels carousel's perspective 3D arc and continuous card movement, including with two active reels; render one eager Instagram embed for each active reel, including reels beyond the first seven.
+- [x] Eagerly load displayed Instagram reel embeds before the section enters view and show reel embeds in side cards instead of generic “View reel” labels.
+
 - [ ] Confirm brand name, logo, product type/content, and imagery rights.
 - [x] Inspect starter page, layout, global styles, and project configuration before changing UI.
 - [x] Define a responsive design system using Tailwind, Astryx neutral theme, and CSS custom properties.
@@ -27,9 +39,9 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Restore the homepage category band as a stable image-first grid on desktop and tablet, with 1:1 category images and no scroll-trigger hidden cards.
 - [x] Redesign the shared storefront header as “Quiet Header”: slim announcement, 72px three-zone main bar, category data navigation and mega-menu, unified counters, expanding desktop search, scroll-collapse behavior, full-screen mobile menu/search, and the temporary Figma capture script removed.
 - [x] Create labeled sample categories/products with local placeholder illustrations and no subcategories.
-- [x] Build homepage category and featured-product sections using original styling/assets; the current hero is the scattered product wall.
+- [x] Build homepage category and featured-product sections using original styling/assets; the hero now uses category cards, with products kept in the collection sections.
 - [x] Remove the unused homepage carousel controls from admin; retain legacy slide records without exposing editing UI or write API.
-- [x] Implement the homepage introduction and bead illustration as the product wall's scroll-revealed copy and 3D ring.
+- [x] Implement homepage introduction and bead illustration content; the separate category hero occupies one viewport.
 - [x] Remove the mala fracture image section from the rendered homepage at the user's request; keep the Counting Ring and existing collection/product discovery.
 - [x] Stabilize Counting Ring SVG bead coordinates for hydration and scope the Tailwind CSS loader to the global stylesheet.
 - [x] Retain five-second carousel autoplay with play/pause, previous/next controls, keyboard navigation, and reduced-motion handling in the carousel component.
@@ -57,7 +69,8 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add product-card galleries/borders, scroll reveal animations, mobile sticky add-to-bag, recently viewed products, and related recommendations.
 - [x] Add subtle perspective and depth to scroll reveals, with a lightly tilted, shadowed 3D bead illustration and a reduced-motion-aware hover response.
 - [x] Keep wheel scrolling responsive across Next.js route transitions by applying the Next.js 16 smooth-scroll override and resetting Lenis after navigation.
-- [x] Replace the carousel-focused hero with a deterministic scattered product wall using existing catalogue data, cursor parallax, touch pan, accessible product previews wired to cart/wishlist, a scroll-revealed intro, and reduced-motion fallbacks.
+- [x] Replace the product-card hero with a deterministic scattered category wall using active category data and direct category links; retain hover/focus zoom, add a “View category” action for pointer and touch users, and keep product commerce actions in the collection sections below.
+- [x] Replace the homepage's hard-coded category-name marquee with links generated from the active category data.
 - [x] Add an admin Copy action that prefills a new product form with the source listing and images, generates an available parenthesized SKU suffix, and starts the copy as a draft; validate reused images against the source product, show field-specific errors above invalid fields, and retain the one-image minimum.
 - [x] Redesign the cart with staggered item rows, stock-aware quantity controls, animated exact-value totals, removable rows with a five-second undo, a receipt-style sticky summary, a mobile summary sheet, drawer-to-row thumbnail continuity with a fade fallback, and featured-product suggestions only when available; preserve the existing cart store and server-authoritative checkout.
 - [ ] Browser-verify cart removal/undo, stock limits, drawer thumbnail handoff, mobile sheet drag dismissal, keyboard focus, and reduced-motion behavior.
@@ -65,12 +78,13 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add product image swipe/zoom transitions, complementary collection suggestions, animated cart drawer/add confirmation, skeletons, and reduced-motion-aware empty/error/CTA feedback.
 - [x] Show all active products in category-specific homepage carousels and use a compact horizontally scrollable category strip.
 - [ ] Replace the five stacked homepage collection rows with an accessible scroll-driven Counting Ring on large desktop and an unpinned collection rail with stacked product tracks on mobile and tablet; preserve the existing catalogue and commerce interactions. Four-product fans use one horizontal row; six-item fans use larger, repositioned cards. The six-item layout and Add to bag hit targets were checked at 1200×720; broader keyboard, reduced-motion, tablet, and overflow verification remains pending.
-- [ ] Complete the mobile-first homepage redesign for 320–767px: 56px compact header, full-screen collection menu, horizontal snap collection tracks, 78vw cards (260–340px), 7-item end cards, bottom Bag pill, horizontal-dominant wall dragging, and sticky collection chapters with rotating ring numerals and repeatable drop-and-settle card reveals. Desktop pinned effects remain gated to larger viewports. Production build and narrow-width browser checks pass; the scattered hero canvas/card composition is refined, with no document overflow observed at 320, 390, 480, or 1100 CSS px and its scroll handoff observed at 390px. Animated collection interactions, sheet history, full 320–932px/landscape matrix, Lighthouse, and real-device Safari/Android checks remain.
+- [ ] Complete the mobile-first homepage redesign for 320–767px: 56px compact header, full-screen collection menu, horizontal snap collection tracks, 78vw cards (260–340px), 7-item end cards, bottom Bag pill, a category-card hero with direct category links, and sticky collection chapters with rotating ring numerals and repeatable drop-and-settle card reveals. Desktop pinned effects remain gated to larger viewports. Production build and narrow-width browser checks pass; the category hero composition is refined, with no document overflow observed at 320, 390, 480, or 1100 CSS px and its scroll handoff observed at 390px. Animated collection interactions, sheet history, full 320–932px/landscape matrix, Lighthouse, and real-device Safari/Android checks remain.
 - [x] Prevent the mobile Counting Ring heading from overlapping its product rail by resetting the inherited sticky offset when the heading returns to normal flow; browser-checked a 16px gap at 377 CSS px with scroll animation active.
 - [x] Add a reduced-motion-aware, repeatable mobile collection card drop: deterministic per-product tilt, 0.12s stagger, landing settle and shadow, vertical-scroll triggers on downward and upward re-entry, and clean inline-style cleanup. Keep offscreen carousel cards visible when swiped in, and use opacity-only reveals for reduced motion.
 - [ ] Reapply japa-mala-only catalogue, wishlist, checkout, and order scoping after the user removes legacy sample categories/products.
 - [x] Keep Google ratings hidden; add verified-order onsite reviews with administrator moderation and TEST labels for test records.
 - [x] Replace review-rating dropdown with a keyboard-accessible five-star selector that previews gold stars on hover and commits the clicked rating.
+- [x] Show approved, non-test database reviews in the homepage review carousel; hide the section when none exist and do not display placeholder review copy.
 - [x] Remove the TEST pill from admin review cards while retaining the test-data toggle and public test-review label.
 - [x] Add social footer placeholders; defer real URLs and story/photo posts until original approved content is supplied.
 - [x] Bound catalogue-list image reads to four images per product.
@@ -193,6 +207,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 ## Phase 6 — Launch readiness
 
+- [x] Establish shared app-wide stacking layers and fix mobile fullscreen search/menu, floating-control, and drawer/toast collisions; verify responsive overlay hit-testing.
 - [ ] Complete the relevant checklist in [LAUNCH-CHECKLIST.md](./LAUNCH-CHECKLIST.md).
 - [ ] Test realistic peak concurrency, not only daily visitor totals.
 - [ ] Verify production environment variables, database backups, monitoring, and recovery.

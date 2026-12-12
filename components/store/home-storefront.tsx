@@ -7,28 +7,46 @@ import { BottomBagPill } from "@/components/store/bottom-bag-pill";
 import { BreathBeads } from "@/components/store/breath-beads";
 import { HomeCategoriesBand } from "@/components/store/home-categories-band";
 import { ScrollReveal } from "@/components/store/scroll-reveal";
-import { ScatteredProductWall } from "@/components/store/scattered-product-wall";
+import { ScatteredCategoryWall } from "@/components/store/scattered-product-wall";
 import { StatusPanel } from "@/components/store/status-panel";
 import type { StoreCategory, StoreProduct } from "@/lib/store-data";
 import { listStoreProducts } from "@/lib/catalog";
+import {
+  ReelsCylinder,
+  ReelsSkeleton,
+  type StoreReel,
+} from "@/components/store/reels-cylinder";
+import { getActiveStoreReels } from "@/lib/reels";
+import { listPublicReviews } from "@/lib/public-reviews";
+import { HomeReviewCarousel } from "@/components/store/home-review-carousel";
 
-export function HomeStorefront({
+export async function HomeStorefront({
   categories,
 }: {
   categories: StoreCategory[];
 }) {
+  const publicReviews = await listPublicReviews(8);
+
   return (
     <main id="main-content">
       <div id="home" className="sr-only" aria-hidden="true" />
       <Suspense fallback={null}>
-        <HomepageProductWall />
+        <ScatteredCategoryWall
+          categories={categories.filter((category) => category.showOnHome)}
+        />
       </Suspense>
 
       <HomeCategoriesBand categories={categories} />
 
+      <Suspense fallback={<ReelsSkeleton />}>
+        <HomeReels />
+      </Suspense>
+
       <Suspense fallback={null}>
         <HomeProductCollections categories={categories} />
       </Suspense>
+
+      <HomeReviewCarousel reviews={publicReviews} />
 
       <ScrollReveal className="home-community page-shell">
         <section
@@ -50,21 +68,25 @@ export function HomeStorefront({
         </section>
       </ScrollReveal>
 
+
       <ScrollReveal className="editorial-grid-band">
         <section className="page-shell py-10 md:py-16">
-          <div className="store-trust-marquee" aria-label="Store collections">
-            <div>
-              <span>Devotional Decor</span>
-              <span>✦</span>
-              <span>Earrings</span>
-              <span>✦</span>
-              <span>Malas &amp; Bead Necklaces</span>
-              <span>✦</span>
-              <span>Wall Hangings</span>
-              <span>✦</span>
-              <span>Wrist Beads</span>
-            </div>
-          </div>
+          {categories.length ? (
+            <nav className="store-trust-marquee" aria-label="Shop categories">
+              <div>
+                {categories.map((category, index) => (
+                  <span className="store-trust-marquee__item" key={category.slug}>
+                    <Link href={`/category/${encodeURIComponent(category.slug)}`}>
+                      {category.name}
+                    </Link>
+                    {index < categories.length - 1 ? (
+                      <span aria-hidden="true">✦</span>
+                    ) : null}
+                  </span>
+                ))}
+              </div>
+            </nav>
+          ) : null}
           <div className="home-notes">
             <div>
               <CountUpNumber value={1} />
@@ -102,9 +124,9 @@ export function HomeStorefront({
   );
 }
 
-async function HomepageProductWall() {
-  const products = await listStoreProducts();
-  return <ScatteredProductWall products={products} />;
+async function HomeReels() {
+  const reels: StoreReel[] = await getActiveStoreReels();
+  return reels.length ? <ReelsCylinder reels={reels} /> : null;
 }
 
 async function HomeProductCollections({

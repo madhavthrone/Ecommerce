@@ -17,7 +17,7 @@ export function VerifyEmailView({
     <main className="page-shell py-12 md:py-20">
       <div className="account-layout">
         <section className="account-intro">
-          <p className="section-kicker">Your Morrow account</p>
+          <p className="section-kicker">Your Tulsimalas account</p>
           <h1 className="mt-4 text-4xl font-medium tracking-[-0.06em] md:text-6xl">
             Verify your email.
           </h1>
@@ -27,7 +27,10 @@ export function VerifyEmailView({
           </p>
         </section>
 
-        <section className="account-card" aria-label="Verify your email address">
+        <section
+          className="account-card"
+          aria-label="Verify your email address"
+        >
           <EmailVerificationPanel
             email={email}
             onVerified={() => {

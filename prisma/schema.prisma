@@ -37,6 +37,7 @@ model Category {
   description String    @default("")
   imageUrl    String?
   isActive    Boolean   @default(true)
+  showOnHome  Boolean   @default(false)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   products    Product[]
@@ -148,6 +149,20 @@ model HomeCarouselSlide {
   updatedAt DateTime @updatedAt
 
   @@index([isActive, position])
+}
+
+model Reel {
+  id         String   @id @default(cuid())
+  shortcode  String   @unique
+  url        String
+  title      String?  @db.VarChar(80)
+  caption    String?  @db.VarChar(160)
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
 }
 
 model Session {

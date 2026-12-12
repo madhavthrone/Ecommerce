@@ -11,7 +11,6 @@ type UseStopProgressOptions = {
   ringRef: RefObject<SVGGElement | null>;
   threadRef: RefObject<SVGPathElement | null>;
   counterRef: RefObject<HTMLOutputElement | null>;
-  beadCounterRef: RefObject<HTMLOutputElement | null>;
   panelRefs: RefObject<Array<HTMLDivElement | null>>;
   copyRefs: RefObject<Array<HTMLDivElement | null>>;
   scrollTriggerRef: RefObject<ScrollTriggerInstance | null>;
@@ -25,7 +24,6 @@ export function useStopProgress({
   ringRef,
   threadRef,
   counterRef,
-  beadCounterRef,
   panelRefs,
   copyRefs,
   scrollTriggerRef,
@@ -160,9 +158,6 @@ export function useStopProgress({
             );
             if (counterRef.current) {
               counterRef.current.textContent = `${String(activeStop + 1).padStart(2, "0")} / ${String(stopCount).padStart(2, "0")}`;
-            }
-            if (beadCounterRef.current) {
-              beadCounterRef.current.textContent = String(Math.round(progress * 108)).padStart(3, "0");
             }
             gsap.set(thread, { strokeDashoffset: pathLength * (1 - progress) });
             if (previousStop !== activeStop) {
@@ -316,7 +311,6 @@ export function useStopProgress({
       root?.removeAttribute("data-enhanced");
     };
   }, [
-    beadCounterRef,
     copyRefs,
     counterRef,
     onStopChange,

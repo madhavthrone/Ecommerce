@@ -3,7 +3,8 @@ import { PolicyLayout } from "@/components/store/policy-page";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "How the Morrow storefront handles account and shopping data.",
+  description:
+    "How Tulsimalas handles account and shopping data.",
   alternates: { canonical: "/privacy-policy" },
 };
 
@@ -11,12 +12,12 @@ export default function PrivacyPolicyPage() {
   return (
     <PolicyLayout
       currentPath="/privacy-policy"
-      description="This draft explains the information used by the current storefront features and highlights details that still need confirmation."
+      description="This draft explains the information used by the current site and highlights details that still need confirmation."
       sections={[
         {
-          heading: "Information used by the storefront",
+          heading: "Information used on this site",
           paragraphs: [
-            "When you use account and shopping features, the storefront may process account and contact details, email verification state, delivery addresses, wishlist and cart activity, order and payment status records, and product reviews or order-service requests you submit.",
+            "When you use account and shopping features, this site may process account and contact details, email verification state, delivery addresses, wishlist and cart activity, order and payment status records, and product reviews or order-service requests you submit.",
           ],
         },
         {
@@ -28,7 +29,7 @@ export default function PrivacyPolicyPage() {
         {
           heading: "Browser storage",
           paragraphs: [
-            "The current storefront uses an authentication session cookie. It may also store cart contents, guest wishlist items, recent searches, and recently viewed products in your browser so those features can work between visits.",
+            "This site uses an authentication session cookie. It may also store cart contents, guest wishlist items, recent searches, and recently viewed products in your browser so those features can work between visits.",
           ],
         },
         {

@@ -59,6 +59,15 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
   }, [menuOpen]);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenuPath(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  useEffect(() => {
     if (!hasMounted.current) {
       hasMounted.current = true;
       previousItemCount.current = itemCount;
@@ -96,45 +105,66 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
         ) : null}
       </div>
       <header
-        className={`site-header-glass sticky top-0 z-30 border-b border-store-line${headerHidden ? " site-header-glass--hidden" : ""}`}
+        className={`site-header-glass sticky top-0 z-30${headerHidden ? " site-header-glass--hidden" : ""}`}
         data-scrolled={headerScrolled ? "true" : "false"}
       >
-        <div className="page-shell flex h-[56px] items-center justify-between gap-3 md:h-[78px] md:gap-6">
-          <button
-            type="button"
-            className="icon-button lg:hidden"
-            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-            data-tooltip={menuOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={menuOpen}
-            onClick={() =>
-              setOpenMenuPath((openPath) =>
-                openPath === pathname ? null : pathname,
-              )
-            }
-          >
-            <StoreIcon name={menuOpen ? "close" : "menu"} />
-          </button>
+        <div className="quiet-header__main page-shell">
+          <div className="quiet-header__left">
+            <button
+              type="button"
+              className="quiet-header__menu icon-button"
+              aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+              data-tooltip={menuOpen ? "Close navigation" : "Open navigation"}
+              aria-expanded={menuOpen}
+              onClick={() =>
+                setOpenMenuPath((openPath) =>
+                  openPath === pathname ? null : pathname,
+                )
+              }
+            >
+              <StoreIcon name={menuOpen ? "close" : "menu"} />
+            </button>
 
-          <Link
-            href="/"
-            className="mr-auto text-[1.25rem] font-semibold tracking-[0.18em] text-store-ink no-underline"
-            aria-label="Morrow home"
+            <Link
+              href="/"
+              className="quiet-header__brand"
+              aria-label="Tulsimalas home"
+            >
+              Tulsimalas<span className="text-store-accent">.</span>
+            </Link>
+          </div>
+          <nav
+            aria-label="Shop categories"
+            className="quiet-header__categories"
           >
-            MORROW<span className="text-store-accent">.</span>
-          </Link>
-
-          <div className="flex items-center gap-2 md:gap-5">
-            <div className="hidden shrink-0 lg:block">
+            {visibleCategories.map((category) => {
+              const isActive = pathname === `/category/${category.slug}`;
+              return (
+                <Link
+                  aria-current={isActive ? "page" : undefined}
+                  className="quiet-header__category-link"
+                  href={`/category/${category.slug}`}
+                  key={category.slug}
+                >
+                  {category.name}
+                </Link>
+              );
+            })}
+            <Link
+              aria-current={pathname === "/categories" ? "page" : undefined}
+              className="quiet-header__category-link quiet-header__all"
+              href="/categories"
+            >
+              All <span aria-hidden="true">+</span>
+            </Link>
+          </nav>
+          <div className="quiet-header__right">
+            <div className="quiet-header__desktop-search">
               <SearchBox />
             </div>
-            <Link
-              href="/search"
-              className="icon-button lg:hidden"
-              aria-label="Search products"
-              data-tooltip="Search"
-            >
-              <StoreIcon name="search" />
-            </Link>
+            <div className="quiet-header__mobile-search">
+              <SearchBox mobile />
+            </div>
             <Link
               href="/wishlist"
               className="icon-button"
@@ -200,7 +230,15 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
           </nav>
         ) : null}
         {menuOpen && (
-          <nav aria-label="Mobile navigation" className="mobile-nav lg:hidden">
+          <nav aria-label="Mobile navigation" className="mobile-nav">
+            <button
+              className="mobile-nav__close"
+              onClick={() => setOpenMenuPath(null)}
+              type="button"
+            >
+              <StoreIcon name="close" size={18} />
+              Close
+            </button>
             <Link href="/categories" onClick={() => setOpenMenuPath(null)}>
               All categories
             </Link>

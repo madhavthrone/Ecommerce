@@ -2,7 +2,7 @@
 
 ## 1. Product summary
 
-Build an original, mobile-first e-commerce website using React through the existing Next.js application. The catalogue is dedicated to japa malas. Keep the existing Morrow name temporarily; the user plans to replace it later. The storefront should be premium, modern, and restrained, not a copy of the reference site's branding, writing, layout, or assets. Customers should be able to discover products, review product details, add items to a cart, and eventually place or track orders. A small admin team should manage the catalogue, stock, orders, and review moderation. The initial sizing goal is approximately 1,000 visitors per day; this is a planning target, not a measured traffic profile or a performance guarantee.
+Build an original, mobile-first e-commerce website using React through the existing Next.js application. The catalogue is dedicated to japa malas. Use the approved store name Tulsimalas. The storefront should be premium, modern, and restrained, not a copy of the reference site's branding, writing, layout, or assets. Customers should be able to discover products, review product details, add items to a cart, and eventually place or track orders. A small admin team should manage the catalogue, stock, orders, and review moderation. The initial sizing goal is approximately 1,000 visitors per day; this is a planning target, not a measured traffic profile or a performance guarantee.
 
 The shopping experience may take inspiration from vrajwasi.in, but must not copy its branding, source, text, images, or distinctive page design.
 

@@ -28,9 +28,9 @@ export async function captureLocalVerificationOtp(
   const html = `<!doctype html>
 <html lang="en">
   <meta charset="utf-8">
-  <title>Morrow email verification code</title>
+  <title>Tulsimalas email verification code</title>
   <body style="font: 16px Arial, sans-serif; max-width: 640px; margin: 48px auto; line-height: 1.6">
-    <h1>Verify your Morrow account</h1>
+    <h1>Verify your Tulsimalas account</h1>
     <p>Recipient: ${safeEmail}</p>
     <p>Your one-time verification code is <strong>${safeOtp}</strong>.</p>
     <p>This code expires in five minutes and can only be used once.</p>

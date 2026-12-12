@@ -25,7 +25,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
     <footer id="about" className="relative bg-store-ink text-white">
       <div className="store-footer__bar page-shell">
         <div className="store-footer__wordmark" aria-hidden="true">
-          MORROW.
+          Tulsimalas.
         </div>
         <a className="store-footer__top" href="#main-content">
           Back to top ↑
@@ -38,7 +38,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
               href="/"
               className="text-lg font-semibold tracking-[0.18em] text-white no-underline"
             >
-              MORROW.
+              Tulsimalas.
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-7 text-white/65">
               A focused catalogue for japa malas. Product and policy details
@@ -117,8 +117,8 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
       </div>
       <div className="border-t border-white/15">
         <div className="page-shell flex flex-col gap-2 py-5 text-xs text-white/50 sm:flex-row sm:justify-between">
-          <span>© Morrow concept storefront</span>
-          <span>Original concept storefront</span>
+          <span>© Tulsimalas</span>
+          <span>Made for a more mindful everyday</span>
         </div>
       </div>
     </footer>

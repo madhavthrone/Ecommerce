@@ -37,6 +37,7 @@ export const categoryInputSchema = z.object({
     .max(1000, "Description must be 1,000 characters or fewer.")
     .default(""),
   imageUrl: uploadedImageUrlSchema,
+  showOnHome: z.boolean().default(false),
 });
 
 export const categoryUpdateSchema = z
@@ -53,6 +54,7 @@ export const categoryUpdateSchema = z
       .max(1000, "Description must be 1,000 characters or fewer.")
       .optional(),
     imageUrl: uploadedImageUrlSchema.optional(),
+    showOnHome: z.boolean().optional(),
     isActive: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {

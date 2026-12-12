@@ -145,8 +145,8 @@ export async function POST(request: Request) {
   if (reservedProductSlugs.has(baseSlug)) {
     return NextResponse.json(
       {
-        message: "That product name conflicts with a reserved storefront page.",
-        fieldErrors: { name: "Choose a name that does not conflict with a storefront route." },
+        message: "That product name conflicts with a reserved page.",
+        fieldErrors: { name: "Choose a name that does not conflict with a reserved page." },
       },
       { status: 409 },
     );

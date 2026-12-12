@@ -56,9 +56,9 @@ export async function deliverVerificationOtp(email: string, otp: string) {
       body: JSON.stringify({
         from,
         to: [email],
-        subject: "Your Morrow verification code",
-        html: `<p>Your Morrow verification code is <strong>${safeOtp}</strong>.</p><p>It expires in five minutes and can only be used once.</p>`,
-        text: `Your Morrow verification code is ${otp}. It expires in five minutes and can only be used once.`,
+        subject: "Your Tulsimalas verification code",
+        html: `<p>Your Tulsimalas verification code is <strong>${safeOtp}</strong>.</p><p>It expires in five minutes and can only be used once.</p>`,
+        text: `Your Tulsimalas verification code is ${otp}. It expires in five minutes and can only be used once.`,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),

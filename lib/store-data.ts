@@ -5,6 +5,7 @@ export type StoreCategory = {
   description: string;
   image: string;
   productCount?: number;
+  showOnHome: boolean;
 };
 
 export type StoreProduct = {
@@ -34,6 +35,7 @@ export const categories: StoreCategory[] = [
     slug: "malas",
     description: "Explore japa malas.",
     image: "/products/tulsi-mala.svg",
+    showOnHome: true,
   },
 ];
 

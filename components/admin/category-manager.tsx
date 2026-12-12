@@ -22,6 +22,7 @@ type Category = {
   description: string;
   imageUrl: string | null;
   isActive: boolean;
+  showOnHome: boolean;
   _count: { products: number };
 };
 
@@ -80,6 +81,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
       const body: Record<string, unknown> = {
         name,
         description: String(formData.get("description") ?? ""),
+        showOnHome: formData.get("showOnHome") === "on",
       };
       if (editImage) {
         const imageError = validateImageFiles([editImage], 1);
@@ -308,6 +310,16 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
                       <span>Description</span>
                       <textarea className="account-input" defaultValue={category.description} maxLength={1000} name="description" rows={2} />
                     </label>
+                    <div className="admin-checks">
+                      <label>
+                        <input
+                          defaultChecked={category.showOnHome}
+                          name="showOnHome"
+                          type="checkbox"
+                        />
+                        Show on homepage
+                      </label>
+                    </div>
                     <label className="account-field">
                       <span>Replace image (optional)</span>
                       <input
@@ -329,7 +341,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
                 ) : null}
                 {confirmDeactivateId === category.id ? (
                   <div className="admin-delete-confirm" role="group" aria-label={`Deactivate ${category.name}`}>
-                    <span>Deactivate this category? Its {category._count.products} products will hide from the storefront until reactivated.</span>
+                    <span>Deactivate this category? Its {category._count.products} products will be hidden from the store until reactivated.</span>
                     <button className="admin-row-action" disabled={busyId === category.id} onClick={() => void toggleCategory(category)} type="button">
                       Confirm deactivate
                     </button>

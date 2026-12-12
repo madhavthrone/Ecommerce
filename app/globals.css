@@ -5,6 +5,8 @@
 @import "./counting-ring.css";
 @import "./scattered-product-wall.css";
 @import "./home-categories-band.css";
+@import "./reels.css";
+@import "./home-reviews.css";
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
 @import "@astryxdesign/core/reset.css";
@@ -25,6 +27,22 @@
   --store-accent: #475b45;
   --store-accent-soft: #e8ede4;
   --store-warm: #f0eee6;
+  --layer-cursor: 10;
+  --layer-floating: 20;
+  --layer-header: 30;
+  --layer-announcement: 29;
+  --layer-chapter-nav: 35;
+  --layer-search-popover: 50;
+  --layer-floating-action: 60;
+  --layer-mobile-bar: 65;
+  --layer-scroll-progress: 70;
+  --layer-mobile-overlay: 80;
+  --layer-search-overlay: 90;
+  --layer-drawer: 100;
+  --layer-mobile-chrome: 110;
+  --layer-accessibility: 120;
+  --layer-preloader: 200;
+  --layer-critical-overlay: 1000;
 }
 
 /* stylelint-disable at-rule-no-unknown */
@@ -92,7 +110,7 @@ a {
 }
 
 .route-transition:not(.route-transition--quiet) {
-  animation: route-transition-enter 260ms ease both;
+  animation: route-transition-enter 260ms ease;
 }
 
 .route-transition--quiet {
@@ -1316,7 +1334,7 @@ a {
 
 .bead-trail {
   position: fixed;
-  z-index: 500;
+  z-index: var(--layer-cursor);
   inset: 0;
   overflow: hidden;
   pointer-events: none;
@@ -3228,7 +3246,7 @@ a {
 
 .admin-global-header {
   position: sticky;
-  z-index: 20;
+  z-index: var(--layer-floating);
   top: 0;
   display: flex;
   min-height: 70px;
@@ -5702,7 +5720,7 @@ body:has(.admin-shell) footer#about {
 
 .floating-social-links {
   position: fixed;
-  z-index: 20;
+  z-index: var(--layer-floating);
   right: 14px;
   bottom: calc(88px + env(safe-area-inset-bottom));
   display: flex;
@@ -5789,7 +5807,7 @@ body:has(.admin-shell) footer#about {
   }
 
   .floating-social-links {
-    bottom: calc(18px + env(safe-area-inset-bottom));
+    bottom: calc(56px + env(safe-area-inset-bottom));
   }
 
   .home-community {
@@ -6093,6 +6111,7 @@ body:has(.admin-shell) footer#about {
 }
 
 .site-header-glass {
+  z-index: var(--layer-header);
   transform: translateY(0);
   transition:
     background-color var(--motion-duration-header) ease,
@@ -6116,6 +6135,17 @@ body:has(.admin-shell) footer#about {
   box-shadow: 0 7px 24px rgb(32 35 31 / 9%);
 }
 
+.site-header-glass:has(.mobile-nav),
+.site-header-glass:has(.mobile-search__form) {
+  z-index: var(--layer-mobile-chrome);
+  transform: none;
+  transition:
+    background-color var(--motion-duration-header) ease,
+    box-shadow var(--motion-duration-header) ease;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .site-header-glass[data-wall-home="true"]:not([data-scrolled="true"]),
 .site-header-glass[data-wall-home="true"]:not([data-scrolled="true"])
   .quiet-header__main {
@@ -6136,7 +6166,7 @@ body:has(.admin-shell) footer#about {
 
 .store-announcement {
   position: relative;
-  z-index: 31;
+  z-index: var(--layer-announcement);
   height: 32px;
   min-height: 32px;
   transition:
@@ -6242,6 +6272,26 @@ body:has(.admin-shell) footer#about {
 .quiet-header__right {
   justify-content: flex-end;
   gap: 4px;
+}
+
+.quiet-header__menu,
+.quiet-header__mobile-search {
+  display: none;
+}
+
+.quiet-header__right .icon-button,
+.quiet-header__mobile-search .icon-button,
+.quiet-header__desktop-search .icon-button {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.quiet-header__right .icon-button:hover,
+.quiet-header__mobile-search .icon-button:hover,
+.quiet-header__desktop-search .icon-button:hover {
+  border: 0;
+  background: transparent;
 }
 
 .header-counter-button {
@@ -6390,6 +6440,11 @@ body:has(.admin-shell) footer#about {
 }
 
 @media (max-width: 767px) {
+  .quiet-header__menu,
+  .quiet-header__mobile-search {
+    display: inline-flex;
+  }
+
   .quiet-header__categories {
     display: none;
   }
@@ -6937,7 +6992,7 @@ body:has(.admin-shell) footer#about {
 
 .search-suggestions {
   position: absolute;
-  z-index: 50;
+  z-index: var(--layer-search-popover);
   top: calc(100% + 9px);
   right: 0;
   left: 0;
@@ -7064,7 +7119,7 @@ body:has(.admin-shell) footer#about {
 
 .mobile-search__form {
   position: absolute;
-  z-index: 45;
+  z-index: var(--layer-search-popover);
   top: calc(100% + 13px);
   right: -78px;
   width: min(88vw, 360px);
@@ -7076,7 +7131,7 @@ body:has(.admin-shell) footer#about {
 
 .cart-drawer-backdrop {
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-drawer);
   inset: 0;
   display: flex;
   justify-content: flex-end;
@@ -7727,7 +7782,7 @@ body:has(.admin-shell) footer#about {
 
 .mobile-sticky-add {
   position: fixed;
-  z-index: 30;
+  z-index: var(--layer-header);
   right: 0;
   bottom: 0;
   left: 0;
@@ -7768,7 +7823,7 @@ body:has(.admin-shell) footer#about {
 
 .store-feedback {
   position: fixed;
-  z-index: 120;
+  z-index: var(--layer-accessibility);
   right: 16px;
   bottom: calc(20px + env(safe-area-inset-bottom));
   display: flex;
@@ -9215,7 +9270,7 @@ body:has(.admin-shell) footer#about {
 
 .custom-cursor {
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-cursor);
   top: 0;
   left: 0;
   width: 28px;
@@ -9337,7 +9392,7 @@ body:has(.admin-shell) footer#about {
 
   .bottom-bag-pill {
     position: fixed;
-    z-index: 60;
+    z-index: var(--layer-floating-action);
     right: 12px;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     display: inline-flex;
@@ -9517,7 +9572,7 @@ body:has(.admin-shell) footer#about {
 
   .mobile-nav {
     position: fixed;
-    z-index: 80;
+    z-index: var(--layer-mobile-overlay);
     inset: 0;
     height: 100vh;
     height: 100dvh;
@@ -9564,7 +9619,7 @@ body:has(.admin-shell) footer#about {
 
   .mobile-search__form {
     position: fixed;
-    z-index: 90;
+    z-index: var(--layer-search-overlay);
     inset: 0;
     width: 100%;
     height: 100vh;
@@ -9646,7 +9701,7 @@ body:has(.admin-shell) footer#about {
 /* Editorial motion foundation */
 .skip-to-content {
   position: fixed;
-  z-index: 120;
+  z-index: var(--layer-accessibility);
   top: 10px;
   left: 10px;
   border: 1px solid var(--store-ink);
@@ -9664,7 +9719,7 @@ body:has(.admin-shell) footer#about {
 
 .store-scroll-progress {
   position: fixed;
-  z-index: 70;
+  z-index: var(--layer-scroll-progress);
   top: 0;
   right: 0;
   left: 0;
@@ -9677,7 +9732,7 @@ body:has(.admin-shell) footer#about {
 
 .morrow-preloader {
   position: fixed;
-  z-index: 200;
+  z-index: var(--layer-preloader);
   inset: 0;
   display: grid;
   place-items: center;
@@ -9734,7 +9789,7 @@ body:has(.admin-shell) footer#about {
 
 .chapter-nav {
   position: fixed;
-  z-index: 35;
+  z-index: var(--layer-chapter-nav);
   right: 12px;
   bottom: 12px;
   display: flex;
@@ -10064,8 +10119,28 @@ body:has(.admin-shell) footer#about {
   animation: trust-marquee 28s linear infinite;
 }
 
-.store-trust-marquee span:nth-child(even) {
+.store-trust-marquee > div > .store-trust-marquee__item > span {
   color: #a88755;
+}
+
+.store-trust-marquee__item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 22px;
+  white-space: nowrap;
+}
+
+.store-trust-marquee__item > a {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.store-trust-marquee__item > a:hover,
+.store-trust-marquee__item > a:focus-visible {
+  color: var(--store-ink);
+  text-decoration: underline;
 }
 
 @keyframes trust-marquee {

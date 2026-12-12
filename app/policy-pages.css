@@ -339,8 +339,8 @@
 
 .policy-back-to-top {
   position: fixed;
-  z-index: 50;
-  right: 18px;
+  z-index: var(--layer-floating-action);
+  left: 18px;
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   min-height: 44px;
   border: 1px solid var(--store-line);
@@ -365,7 +365,7 @@
 
 .policy-toc-sheet-backdrop {
   position: fixed;
-  z-index: 100;
+  z-index: var(--layer-drawer);
   inset: 0;
   display: flex;
   align-items: flex-end;

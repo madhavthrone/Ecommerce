@@ -20,10 +20,10 @@ export default function GlobalError({
             className="status-panel"
             role="alert"
           >
-            <p className="section-kicker">Storefront unavailable</p>
+            <p className="section-kicker">Store unavailable</p>
             <h1 id="global-error-title">We couldn’t load the store</h1>
             <p>
-              Please try again. You can also return to the storefront and come
+              Please try again. You can also return to the store and come
               back later.
             </p>
             {error.digest ? (
@@ -40,7 +40,7 @@ export default function GlobalError({
                 Try again
               </button>
               <Link className="status-panel__action is-secondary" href="/">
-                Go to storefront
+                Go to the store
               </Link>
             </div>
           </section>

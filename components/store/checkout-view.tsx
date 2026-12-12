@@ -578,7 +578,7 @@ export function CheckoutView({
         key: payment.keyId,
         amount: payment.amountPaise,
         currency: payment.currency,
-        name: "Morrow",
+        name: "Tulsimalas",
         description: `Order ${order.publicReference}`,
         order_id: payment.providerOrderId,
         prefill: {
@@ -1646,7 +1646,7 @@ export function CheckoutView({
               </strong>
             </summary>
             <div className="checkout-receipt">
-              <p className="checkout-receipt__mark">MORROW / CHECKOUT</p>
+              <p className="checkout-receipt__mark">Tulsimalas / Checkout</p>
               {quote && !quoteIsCurrent ? (
                 <p className="admin-help" role="status">
                   Updating prices and availability. Your order cannot be

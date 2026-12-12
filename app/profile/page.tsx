@@ -7,7 +7,7 @@ import { isAccountAvailable } from "@/lib/account-access";
 
 export const metadata: Metadata = {
   title: "Your profile",
-  description: "Your Morrow customer account.",
+  description: "Your Tulsimalas customer account.",
 };
 
 export const instant = false;
@@ -27,7 +27,9 @@ export default async function ProfileRoute() {
       ? session.user
       : null;
   const createdAtValue =
-    sessionUser && "createdAt" in sessionUser ? sessionUser.createdAt : undefined;
+    sessionUser && "createdAt" in sessionUser
+      ? sessionUser.createdAt
+      : undefined;
   const createdAt =
     createdAtValue instanceof Date
       ? createdAtValue.toISOString()

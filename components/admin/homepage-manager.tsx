@@ -151,7 +151,7 @@ export function HomepageManager({
     <div className="admin-page homepage-content-manager">
       <header className="admin-page-header">
         <div>
-          <p className="section-kicker">Storefront</p>
+          <p className="section-kicker">Store content</p>
           <h1>Homepage content</h1>
           <p>Manage the image-only carousel shown on the home page.</p>
         </div>
@@ -167,7 +167,7 @@ export function HomepageManager({
             <h2 id="homepage-carousel-title">Homepage carousel</h2>
             <p>
               Add up to {MAX_CAROUSEL_SLIDES} images. Reorder them with the
-              controls; the storefront displays images without text overlays.
+              controls; the home page displays images without text overlays.
             </p>
           </div>
           <label className="admin-secondary-action homepage-upload-action">
@@ -265,7 +265,7 @@ export function HomepageManager({
 
       <div className="homepage-save-row">
         <p className="admin-help">
-          Changes appear on the storefront after saving. Uploads are local-only
+          Changes appear on the home page after saving. Uploads are local-only
           until permanent image storage is configured.
         </p>
         <button

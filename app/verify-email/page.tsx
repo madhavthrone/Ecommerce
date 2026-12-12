@@ -7,7 +7,7 @@ import { hasAuthEnvironment } from "@/lib/auth-env";
 
 export const metadata: Metadata = {
   title: "Verify your email",
-  description: "Verify your email address for your Morrow account.",
+  description: "Verify your email address for your Tulsimalas account.",
 };
 
 type VerifyEmailPageProps = {
@@ -19,9 +19,9 @@ export const instant = false;
 function safeInternalPath(path: string | undefined) {
   if (!path) return "/profile";
   try {
-    const url = new URL(path, "https://morrow.invalid");
+    const url = new URL(path, "https://tulsimalas.invalid");
     if (
-      url.origin !== "https://morrow.invalid" ||
+      url.origin !== "https://tulsimalas.invalid" ||
       url.pathname === "/verify-email"
     ) {
       return "/profile";

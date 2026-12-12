@@ -11,7 +11,7 @@ import { listStoreCategories, listStoreProducts } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Search",
-  description: "Search the Morrow catalogue.",
+  description: "Search the Tulsimalas catalogue.",
   alternates: { canonical: "/search" },
 };
 

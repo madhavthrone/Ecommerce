@@ -26,6 +26,7 @@ export async function GET(request: Request) {
       description: true,
       imageUrl: true,
       isActive: true,
+      showOnHome: true,
       _count: { select: { products: true } },
     },
   });
@@ -84,6 +85,7 @@ export async function POST(request: Request) {
         description: true,
         imageUrl: true,
         isActive: true,
+        showOnHome: true,
         _count: { select: { products: true } },
       },
     });

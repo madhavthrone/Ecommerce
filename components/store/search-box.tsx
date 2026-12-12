@@ -339,6 +339,16 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
           <StoreIcon name="search" size={17} />
         </button>
       ) : null}
+      {mobile ? (
+        <button
+          aria-label="Close search"
+          className="icon-button !min-h-11 !min-w-11"
+          onClick={closeSearch}
+          type="button"
+        >
+          <StoreIcon name="close" size={18} />
+        </button>
+      ) : null}
       {searchOpen ? (
         <div className="search-suggestions">
           {showingRecent ? (

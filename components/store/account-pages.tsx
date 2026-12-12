@@ -28,7 +28,7 @@ const authContent: Record<
     title: "Welcome back.",
     description: "Sign in to keep your details and orders together.",
     button: "Sign in",
-    otherLabel: "New to Morrow?",
+    otherLabel: "New to Tulsimalas?",
     otherHref: "/sign-up",
     otherAction: "Create an account",
     fields: [
@@ -189,7 +189,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     <main className="page-shell py-12 md:py-20">
       <div className="account-layout">
         <section className="account-intro">
-          <p className="section-kicker">Your Morrow account</p>
+          <p className="section-kicker">Your Tulsimalas account</p>
           <h1 className="mt-4 text-4xl font-medium tracking-[-0.06em] md:text-6xl">
             {content.title}
           </h1>
@@ -319,7 +319,7 @@ export function AccountPage({
     <main className="page-shell py-12 md:py-20">
       <div className="account-layout">
         <section className="account-intro">
-          <p className="section-kicker">Your Morrow account</p>
+          <p className="section-kicker">Your Tulsimalas account</p>
           <h1 className="mt-4 text-4xl font-medium tracking-[-0.06em] md:text-6xl">
             Your account.
           </h1>

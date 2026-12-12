@@ -66,6 +66,7 @@ export async function PATCH(
         description: true,
         imageUrl: true,
         isActive: true,
+        showOnHome: true,
         _count: { select: { products: true } },
       },
     });

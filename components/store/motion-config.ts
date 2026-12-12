@@ -44,6 +44,21 @@ export const checkoutMotion = {
   confirmationRingMs: 900,
 } as const;
 
+export const reelsMotion = {
+  snapDuration: 0.65,
+  snapEase: "power3.out",
+  introDuration: 1.2,
+  introEase: "expo.out",
+  embedDelayMs: 400,
+  embedTimeoutMs: 8000,
+  wheelDebounceMs: 450,
+  autoAdvanceMs: 6000,
+  radiusGap: 16,
+  pointerTiltDegrees: 3,
+  dragThresholdPx: 42,
+  dragInertiaThreshold: 0.5,
+} as const;
+
 export function getMotionDuration(
   token:
     | "--motion-carousel-cycle"

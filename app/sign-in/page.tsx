@@ -3,7 +3,7 @@ import { AuthPage } from "@/components/store/account-pages";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to your Morrow customer account.",
+  description: "Sign in to your Tulsimalas customer account.",
 };
 
 export default function SignInPage() {

@@ -369,7 +369,7 @@ export function ProductList({
                   ) : null}
                   {archiveId === product.id ? (
                     <div className="admin-delete-confirm" role="group" aria-label={`Archive ${product.name}`}>
-                      <span>Archive this product? It will immediately hide from the public storefront.</span>
+                      <span>Archive this product? It will immediately be hidden from the store.</span>
                       <button
                         className="admin-row-action"
                         disabled={busyId === product.id}

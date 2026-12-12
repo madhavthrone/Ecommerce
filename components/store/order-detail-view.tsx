@@ -146,7 +146,7 @@ export function OrderDetailView({ reference }: { reference: string }) {
         key: body.keyId,
         amount: body.amountPaise,
         currency: body.currency,
-        name: "Morrow",
+        name: "Tulsimalas",
         description: `Order ${order.publicReference}`,
         order_id: body.providerOrderId,
         prefill: {

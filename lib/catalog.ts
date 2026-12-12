@@ -91,8 +91,9 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
     return sampleCategories;
   }
 
-  const settings = await getStoreSettings();
-  const records = await prisma.category.findMany({
+  try {
+    const settings = await getStoreSettings();
+    const records = await prisma.category.findMany({
     where: {
       isActive: true,
     },
@@ -103,18 +104,23 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
       slug: true,
       description: true,
       imageUrl: true,
+      showOnHome: true,
       _count: { select: { products: { where: { isActive: true, ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }) } } } },
     },
   });
 
-  return records.map((category) => ({
-    id: category.id,
-    name: category.name,
-    slug: category.slug,
-    description: category.description,
-    image: category.imageUrl ?? categoryPlaceholder(category.slug),
-    productCount: category._count.products,
-  }));
+    return records.map((category) => ({
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+      image: category.imageUrl ?? categoryPlaceholder(category.slug),
+      productCount: category._count.products,
+      showOnHome: category.showOnHome,
+    }));
+  } catch {
+    return sampleCategories;
+  }
 }
 
 export async function listStoreProducts(
@@ -145,9 +151,10 @@ export async function listStoreProducts(
     return limit === undefined ? sorted : sorted.slice(0, limit);
   }
 
-  const settings = await getStoreSettings();
+  try {
+    const settings = await getStoreSettings();
 
-  const orderBy =
+    const orderBy =
     sort === "price-low"
       ? [{ pricePaise: "asc" as const }, { createdAt: "desc" as const }]
       : sort === "price-high"
@@ -158,7 +165,7 @@ export async function listStoreProducts(
             ? [{ createdAt: "desc" as const }]
             : [{ featured: "desc" as const }, { createdAt: "desc" as const }];
 
-  const records = await prisma.product.findMany({
+    const records = await prisma.product.findMany({
     where: {
       isActive: true,
       ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }),
@@ -206,7 +213,10 @@ export async function listStoreProducts(
     },
   });
 
-  return records.map((record) => toStoreProduct(record, settings.lowStockThreshold));
+    return records.map((record) => toStoreProduct(record, settings.lowStockThreshold));
+  } catch {
+    return sampleProducts;
+  }
 }
 
 export async function getStoreCategoryBySlug(
@@ -214,7 +224,8 @@ export async function getStoreCategoryBySlug(
 ): Promise<StoreCategory | undefined> {
   if (!hasDatabaseEnvironment()) return getSampleCategoryBySlug(slug);
 
-  const category = await prisma.category.findFirst({
+  try {
+    const category = await prisma.category.findFirst({
     where: {
       slug,
       isActive: true,
@@ -225,20 +236,25 @@ export async function getStoreCategoryBySlug(
       slug: true,
       description: true,
       imageUrl: true,
+      showOnHome: true,
       _count: { select: { products: { where: { isActive: true } } } },
     },
   });
 
-  return category
-    ? {
+    return category
+      ? {
         id: category.id,
         name: category.name,
         slug: category.slug,
         description: category.description,
         image: category.imageUrl ?? categoryPlaceholder(category.slug),
         productCount: category._count.products,
+        showOnHome: category.showOnHome,
       }
-    : undefined;
+      : undefined;
+  } catch {
+    return getSampleCategoryBySlug(slug);
+  }
 }
 
 export async function getStoreProductBySlug(
@@ -246,36 +262,39 @@ export async function getStoreProductBySlug(
 ): Promise<StoreProduct | undefined> {
   if (!hasDatabaseEnvironment()) return getSampleProductBySlug(slug);
 
-  const settings = await getStoreSettings();
-
-  const product = await prisma.product.findFirst({
-    where: {
-      slug,
-      isActive: true,
-      category: {
+  try {
+    const settings = await getStoreSettings();
+    const product = await prisma.product.findFirst({
+      where: {
+        slug,
         isActive: true,
+        category: {
+          isActive: true,
+        },
       },
-    },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      sku: true,
-      description: true,
-      tags: true,
-      pricePaise: true,
-      compareAtPricePaise: true,
-      stock: true,
-      featured: true,
-      category: { select: { name: true, slug: true } },
-      images: {
-        orderBy: { position: "asc" },
-        select: { url: true, altText: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        sku: true,
+        description: true,
+        tags: true,
+        pricePaise: true,
+        compareAtPricePaise: true,
+        stock: true,
+        featured: true,
+        category: { select: { name: true, slug: true } },
+        images: {
+          orderBy: { position: "asc" },
+          select: { url: true, altText: true },
+        },
       },
-    },
-  });
+    });
 
-  return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
+    return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
+  } catch {
+    return getSampleProductBySlug(slug);
+  }
 }
 
 export async function getStoreProductBySku(
@@ -283,34 +302,37 @@ export async function getStoreProductBySku(
 ): Promise<StoreProduct | undefined> {
   if (!hasDatabaseEnvironment()) return getSampleProductBySku(sku);
 
-  const settings = await getStoreSettings();
-
-  const product = await prisma.product.findFirst({
-    where: {
-      sku,
-      isActive: true,
-      category: {
+  try {
+    const settings = await getStoreSettings();
+    const product = await prisma.product.findFirst({
+      where: {
+        sku,
         isActive: true,
+        category: {
+          isActive: true,
+        },
       },
-    },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      sku: true,
-      description: true,
-      tags: true,
-      pricePaise: true,
-      compareAtPricePaise: true,
-      stock: true,
-      featured: true,
-      category: { select: { name: true, slug: true } },
-      images: {
-        orderBy: { position: "asc" },
-        select: { url: true, altText: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        sku: true,
+        description: true,
+        tags: true,
+        pricePaise: true,
+        compareAtPricePaise: true,
+        stock: true,
+        featured: true,
+        category: { select: { name: true, slug: true } },
+        images: {
+          orderBy: { position: "asc" },
+          select: { url: true, altText: true },
+        },
       },
-    },
-  });
+    });
 
-  return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
+    return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
+  } catch {
+    return getSampleProductBySku(sku);
+  }
 }
