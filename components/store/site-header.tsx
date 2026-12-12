@@ -7,10 +7,9 @@ import { useCart } from "@/components/store/cart-provider";
 import { StoreIcon } from "@/components/store/icons";
 import { SearchBox } from "@/components/store/search-box";
 import { useWishlist } from "@/components/store/wishlist-provider";
-import type { StoreCategory } from "@/lib/store-data";
 import { authClient } from "@/lib/auth-client";
 
-export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
+export function SiteHeader() {
   const pathname = usePathname();
   const { itemCount, openDrawer } = useCart();
   const { products: wishlistProducts } = useWishlist();
@@ -22,8 +21,6 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
   const hasMounted = useRef(false);
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === "admin";
-  const isHomePage = pathname === "/";
-  const visibleCategories = categories.slice(0, 5);
   const menuOpen = openMenuPath === pathname;
 
   useEffect(() => {
@@ -133,31 +130,6 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
               Tulsimalas<span className="text-store-accent">.</span>
             </Link>
           </div>
-          <nav
-            aria-label="Shop categories"
-            className="quiet-header__categories"
-          >
-            {visibleCategories.map((category) => {
-              const isActive = pathname === `/category/${category.slug}`;
-              return (
-                <Link
-                  aria-current={isActive ? "page" : undefined}
-                  className="quiet-header__category-link"
-                  href={`/category/${category.slug}`}
-                  key={category.slug}
-                >
-                  {category.name}
-                </Link>
-              );
-            })}
-            <Link
-              aria-current={pathname === "/categories" ? "page" : undefined}
-              className="quiet-header__category-link quiet-header__all"
-              href="/categories"
-            >
-              All <span aria-hidden="true">+</span>
-            </Link>
-          </nav>
           <div className="quiet-header__right">
             <div className="quiet-header__desktop-search">
               <SearchBox />
@@ -205,30 +177,6 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
             </button>
           </div>
         </div>
-        {!isHomePage ? (
-          <nav aria-label="Shop by category" className="category-nav-strip">
-            {visibleCategories.map((category) => {
-              const isActive = pathname === `/category/${category.slug}`;
-              return (
-                <Link
-                  aria-current={isActive ? "page" : undefined}
-                  className="category-nav-strip__link category-nav-strip__category"
-                  href={`/category/${category.slug}`}
-                  key={category.slug}
-                >
-                  {category.name}
-                </Link>
-              );
-            })}
-            <Link
-              aria-current={pathname === "/categories" ? "page" : undefined}
-              className="category-nav-strip__link category-nav-strip__all"
-              href="/categories"
-            >
-              Show all categories
-            </Link>
-          </nav>
-        ) : null}
         {menuOpen && (
           <nav aria-label="Mobile navigation" className="mobile-nav">
             <button
@@ -239,9 +187,6 @@ export function SiteHeader({ categories }: { categories: StoreCategory[] }) {
               <StoreIcon name="close" size={18} />
               Close
             </button>
-            <Link href="/categories" onClick={() => setOpenMenuPath(null)}>
-              All categories
-            </Link>
             <Link href="/search" onClick={() => setOpenMenuPath(null)}>
               Search products
             </Link>

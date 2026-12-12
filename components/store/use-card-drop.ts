@@ -174,22 +174,13 @@ export function useCardDrop(enabled: boolean) {
             }
 
             const cardIndex = wrapper.dataset.cardDropId ?? "0";
-            const section = wrapper.closest<HTMLElement>(
-              ".counting-ring__mobile-stop",
-            );
-            const cardTop = cardBounds.top;
-            const sectionTop = section?.getBoundingClientRect().top ?? cardTop;
-            const availableDrop = Math.max(0, cardTop - sectionTop - 8);
             const velocityBoost = cardDropMotion.velocityEnabled
               ? Math.min(80, velocity / 40)
               : 0;
-            const requestedStart = Math.min(
-              cardDropMotion.maxStartY + (cardDropMotion.velocityEnabled ? 40 : 0),
-              cardDropMotion.startY + velocityBoost,
-            );
+            const requestedStart = cardDropMotion.startY + velocityBoost;
             const startY = Math.min(
+              cardDropMotion.maxStartY,
               Math.max(cardDropMotion.minStartY, requestedStart),
-              availableDrop,
             );
             const rotationRange =
               cardDropMotion.rotationRange +
@@ -222,15 +213,15 @@ export function useCardDrop(enabled: boolean) {
             gsap.set(card, {
               y: -startY,
               rotation,
-              scale: 0.94,
-              scaleY: 0.94,
+              scale: 0.97,
+              scaleY: 0.97,
               opacity: 0,
               transformOrigin: "50% 50%",
               willChange: "transform, opacity",
             });
             if (image) {
               gsap.set(image, {
-                scale: 1.06,
+                scale: 1.03,
                 transformOrigin: "50% 50%",
                 willChange: "transform, opacity",
               });
@@ -251,7 +242,7 @@ export function useCardDrop(enabled: boolean) {
                 {
                   y: 0,
                   duration: cardDropMotion.fallDuration,
-                  ease: "power3.in",
+                  ease: "power2.in",
                 },
                 0,
               )
@@ -259,11 +250,11 @@ export function useCardDrop(enabled: boolean) {
               .to(
                 card,
                 {
-                  y: 6,
-                  rotation: rotation < 0 ? 1.5 : -1.5,
-                  scaleY: 0.985,
-                  duration: 0.12,
-                  ease: "power2.out",
+                  y: 3,
+                  rotation: rotation < 0 ? 0.8 : -0.8,
+                  scaleY: 0.992,
+                  duration: 0.18,
+                  ease: "power1.out",
                 },
                 cardDropMotion.fallDuration,
               )
@@ -274,8 +265,8 @@ export function useCardDrop(enabled: boolean) {
                   rotation: 0,
                   scale: 1,
                   scaleY: 1,
-                  duration: 0.2,
-                  ease: "power2.out",
+                  duration: 0.32,
+                  ease: "power3.out",
                 },
                 `+=0`,
               );

@@ -237,6 +237,7 @@ model Order {
   totalPaise         Int
   inventoryExpiresAt DateTime
   fulfilledAt        DateTime?
+  trackingUrl        String?
   items              OrderItem[]
   productReviews     ProductReview[]
   serviceRequests    OrderServiceRequest[]

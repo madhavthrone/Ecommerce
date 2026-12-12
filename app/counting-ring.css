@@ -1219,10 +1219,6 @@
   }
 }
 
-body:has(.counting-ring) .chapter-nav {
-  display: none;
-}
-
 .counting-ring__collection-index {
   display: none;
 }

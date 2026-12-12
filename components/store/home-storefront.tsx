@@ -1,10 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CountingRing } from "@/components/store/counting-ring";
 import { BeadRing3D } from "@/components/store/bead-ring-3d";
 import { CountUpNumber } from "@/components/store/count-up-number";
 import { BottomBagPill } from "@/components/store/bottom-bag-pill";
-import { BreathBeads } from "@/components/store/breath-beads";
 import { HomeCategoriesBand } from "@/components/store/home-categories-band";
 import { ScrollReveal } from "@/components/store/scroll-reveal";
 import { ScatteredCategoryWall } from "@/components/store/scattered-product-wall";
@@ -19,6 +19,24 @@ import {
 import { getActiveStoreReels } from "@/lib/reels";
 import { listPublicReviews } from "@/lib/public-reviews";
 import { HomeReviewCarousel } from "@/components/store/home-review-carousel";
+import { HomeLocationSection } from "@/components/store/home-location-section";
+import { instagramProfileUrl } from "@/lib/store-social-links";
+
+const ownedBrands = [
+  {
+    name: "Vrajwasi",
+    url: "https://vrajwasi.in",
+    logo: "/brand-logos/vrajwasi.png",
+  },
+  {
+    name: "Japa Counters",
+    url: "https://japacounters.in",
+    logo: "/brand-logos/japacounters.png",
+  },
+  { name: "Tulsimalas", url: "https://tulsimalas.in" },
+  { name: "Japamalas", url: "https://japamalas.in" },
+  { name: "Krsnin", url: "https://krsnin.in" },
+] as const;
 
 export async function HomeStorefront({
   categories,
@@ -68,15 +86,19 @@ export async function HomeStorefront({
         </section>
       </ScrollReveal>
 
-
       <ScrollReveal className="editorial-grid-band">
         <section className="page-shell py-10 md:py-16">
           {categories.length ? (
             <nav className="store-trust-marquee" aria-label="Shop categories">
               <div>
                 {categories.map((category, index) => (
-                  <span className="store-trust-marquee__item" key={category.slug}>
-                    <Link href={`/category/${encodeURIComponent(category.slug)}`}>
+                  <span
+                    className="store-trust-marquee__item"
+                    key={category.slug}
+                  >
+                    <Link
+                      href={`/category/${encodeURIComponent(category.slug)}`}
+                    >
                       {category.name}
                     </Link>
                     {index < categories.length - 1 ? (
@@ -108,16 +130,79 @@ export async function HomeStorefront({
       </ScrollReveal>
       <BottomBagPill />
 
-      <ScrollReveal className="breath-ending">
+      <div className="brand-showcase">
+        <ScrollReveal>
+          <section
+            className="page-shell brand-family"
+            aria-labelledby="brand-family-title"
+          >
+            <header className="brand-family__header">
+              <p className="section-kicker">Our portfolio</p>
+              <h2 id="brand-family-title">Brands we own.</h2>
+            </header>
+            <ul className="brand-family__grid" aria-label="Our brands">
+              {ownedBrands.map((brand) => (
+                <li className="brand-family__item" key={brand.name}>
+                  <a
+                    aria-label={`${brand.name} website`}
+                    className="brand-family__link"
+                    href={brand.url}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    {"logo" in brand ? (
+                      <Image
+                        alt={`${brand.name} logo`}
+                        height={70}
+                        src={brand.logo}
+                        width={250}
+                      />
+                    ) : (
+                      <span className="brand-family__wordmark">
+                        {brand.name}
+                      </span>
+                    )}
+                    <span className="brand-family__domain">
+                      {brand.url.replace("https://", "")}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </ScrollReveal>
+      </div>
+
+      <HomeLocationSection />
+
+      <ScrollReveal className="instagram-profile page-shell">
         <section
-          className="page-shell breath-ending__panel"
-          aria-label="A quiet moment"
+          aria-labelledby="instagram-profile-title"
+          className="instagram-profile__panel"
         >
-          <div>
-            <p className="section-kicker">Before you go</p>
-            <h2>Take a breath.</h2>
-          </div>
-          <BreathBeads />
+          <span aria-hidden="true" className="instagram-profile__icon">
+            <Image
+              alt=""
+              className="instagram-profile__icon-image"
+              height={803}
+              sizes="52px"
+              src="/social/instagram.png"
+              width={768}
+            />
+          </span>
+          <p className="section-kicker">Follow along</p>
+          <h2 id="instagram-profile-title">Find us on Instagram.</h2>
+          <p className="instagram-profile__copy">
+            Visit our Instagram profile for more from Tulsimalas.
+          </p>
+          <a
+            className="instagram-profile__link"
+            href={instagramProfileUrl}
+            rel="noreferrer"
+            target="_blank"
+          >
+            Visit vrajwaso.in <span aria-hidden="true">↗</span>
+          </a>
         </section>
       </ScrollReveal>
     </main>

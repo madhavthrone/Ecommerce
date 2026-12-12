@@ -24,7 +24,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 ## Phase 1 — Storefront foundation and UI
 
-- [ ] Complete the Instagram Reels section: the carousel displays vertical Instagram embeds without stored cover images, uses viewport-aware sizing, and drops visible cards into place in a staggered scroll entrance; finish browser, responsive, accessibility, and performance verification. Existing upload requirements and the 3D wheel have been removed.
+- [ ] Complete the Instagram Reels section: the carousel is placed in the final “Take a breath” homepage area with the interactive breath beads, displays vertical Instagram embeds without stored cover images, uses viewport-aware sizing, and drops visible cards into place in a staggered scroll entrance; finish browser, responsive, accessibility, and performance verification. Existing upload requirements and the 3D wheel have been removed.
 - [x] Apply the pending Reel migrations to Neon, including dropping `Reel.coverImage`, and regenerate Prisma Client.
 - [x] Replace the scattered homepage hero product cards with active category cards linking directly to their category pages; keep product actions in the collection sections below.
 - [x] Keep the editorial line inside the category hero headline and fade it as the hero scrolls away; respect reduced motion.
@@ -67,6 +67,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Remove the TEST pill from product cards while keeping demo data clearly identified in project documentation and test-review labels.
 - [x] Add mobile-first price/in-stock filter chips, active-filter count, clear action, URL synchronization, and browser back/forward restoration.
 - [x] Add reduced-motion-aware desktop second-image crossfade on product cards while retaining manual gallery controls.
+- [x] Smooth pointer tilt and reveal/reset motion on product cards with an eased 60fps tilt state and restrained 8px enter movement.
 - [x] Show sample-policy free-delivery progress in the bag and mini-cart; current catalogue prices are re-read for the drawer estimate.
 - [x] Support guest-local wishlists and idempotent, server-validated merge into the signed-in customer wishlist.
 - [x] Add product-card galleries/borders, scroll reveal animations, mobile sticky add-to-bag, recently viewed products, and related recommendations.
@@ -89,7 +90,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Replace review-rating dropdown with a keyboard-accessible five-star selector that previews gold stars on hover and commits the clicked rating.
 - [x] Show approved, non-test database reviews in the homepage review carousel; hide the section when none exist and do not display placeholder review copy.
 - [x] Remove the TEST pill from admin review cards while retaining the test-data toggle and public test-review label.
-- [x] Add social footer placeholders; defer real URLs and story/photo posts until original approved content is supplied.
+- [x] Add social footer placeholders; defer real URLs and story/photo posts until original approved content is supplied. The desktop floating dock and footer both include Instagram and WhatsApp placeholders while official handles are pending.
 - [x] Bound catalogue-list image reads to four images per product.
 - [x] Improve product-card quick view and show in-cart quantity controls beside Add to bag.
 - [x] Remove the redundant category chip from product cards while retaining category labels on product pages and navigation.

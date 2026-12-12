@@ -29,12 +29,12 @@ export const countingRingMotion = {
 } as const;
 
 export const cardDropMotion = {
-  startY: 140,
-  minStartY: 120,
-  maxStartY: 180,
-  rotationRange: 9,
-  fallDuration: 0.72,
-  stagger: 0.12,
+  startY: 420,
+  minStartY: 300,
+  maxStartY: 520,
+  rotationRange: 13,
+  fallDuration: 1.05,
+  stagger: 0.1,
   velocityEnabled: false,
 } as const;
 

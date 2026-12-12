@@ -11,6 +11,7 @@ type OrderRow = {
   status: string;
   paymentStatus: string;
   paymentProvider: string;
+  trackingUrl: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -64,7 +65,7 @@ export async function GET(
 
   const rows = await prisma.$queryRaw<OrderRow[]>`
     SELECT "id", "publicReference", "status", "paymentStatus", "paymentProvider",
-      "customerName", "customerEmail", "customerPhone", "subtotalPaise",
+      "trackingUrl", "customerName", "customerEmail", "customerPhone", "subtotalPaise",
       "shippingPaise", "totalPaise", "createdAt", "updatedAt", "fulfilledAt",
       "inventoryExpiresAt"
     FROM "Order"
@@ -109,6 +110,7 @@ export async function GET(
         status: row.status,
         paymentStatus: row.paymentStatus,
         paymentProvider: row.paymentProvider,
+        trackingUrl: row.trackingUrl,
         customerName: row.customerName,
         customerEmail: row.customerEmail,
         customerPhone: row.customerPhone,

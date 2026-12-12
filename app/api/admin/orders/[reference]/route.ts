@@ -2,13 +2,21 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin, requireSameOrigin } from "@/lib/admin-api";
 import { recordAdminAudit } from "@/lib/audit-log";
-import { orderReferenceSchema } from "@/lib/order-validation";
+import {
+  orderReferenceSchema,
+  trackingUrlSchema,
+} from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const transitionSchema = z.object({
   status: z.enum(["cancelled", "processing", "fulfilled", "cash_collected"]),
 });
+const trackingUpdateSchema = z.object({ trackingUrl: trackingUrlSchema });
+const orderUpdateSchema = z.union([
+  transitionSchema.strict(),
+  trackingUpdateSchema.strict(),
+]);
 
 type LockedOrder = {
   id: string;
@@ -40,15 +48,58 @@ export async function PATCH(
   } catch {
     return NextResponse.json({ message: "Invalid order update." }, { status: 400 });
   }
-  const parsed = transitionSchema.safeParse(body);
+  const parsed = orderUpdateSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ message: "Choose a valid order action." }, { status: 400 });
+    const hasTrackingUrl =
+      typeof body === "object" && body !== null && "trackingUrl" in body;
+    return NextResponse.json(
+      {
+        message: hasTrackingUrl
+          ? "Enter a valid HTTPS tracking URL."
+          : "Choose a valid order action.",
+      },
+      { status: 400 },
+    );
   }
   const { reference } = await context.params;
   if (!orderReferenceSchema.safeParse(reference).success) {
     return NextResponse.json({ message: "Order not found." }, { status: 404 });
   }
 
+  if ("trackingUrl" in parsed.data) {
+    const trackingUrl = parsed.data.trackingUrl || null;
+    try {
+      const updated = await prisma.$queryRaw<
+        Array<{ trackingUrl: string | null }>
+      >`
+        UPDATE "Order"
+        SET "trackingUrl" = ${trackingUrl}, "updatedAt" = NOW()
+        WHERE "publicReference" = ${reference}
+        RETURNING "trackingUrl"
+      `;
+      if (!updated[0]) {
+        return NextResponse.json({ message: "Order not found." }, { status: 404 });
+      }
+
+      recordAdminAudit({
+        adminUserId: admin.userId,
+        action: "update_order_tracking",
+        resourceType: "order",
+        resourceId: reference,
+        metadata: { trackingLinkSet: updated[0].trackingUrl !== null },
+      });
+
+      return NextResponse.json({ order: updated[0] });
+    } catch (error) {
+      console.error("Admin order tracking update error:", error);
+      return NextResponse.json(
+        { message: "Could not update the tracking link right now." },
+        { status: 500 },
+      );
+    }
+  }
+
+  const status = parsed.data.status;
   try {
     const updated = await prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<LockedOrder[]>`
@@ -64,7 +115,7 @@ export async function PATCH(
       if (
         order.status === "pending_payment" &&
         order.paymentStatus === "pending" &&
-        parsed.data.status === "cancelled"
+        status === "cancelled"
       ) {
         await tx.$executeRaw`
           UPDATE "Order"
@@ -89,7 +140,7 @@ export async function PATCH(
         order.paymentProvider === "cash_on_delivery" &&
         order.status === "fulfilled" &&
         order.paymentStatus === "cod_due" &&
-        parsed.data.status === "cash_collected"
+        status === "cash_collected"
       ) {
         await tx.$executeRaw`
           UPDATE "Order" SET "paymentStatus" = 'paid', "updatedAt" = NOW()
@@ -100,7 +151,7 @@ export async function PATCH(
         `;
       } else if (
         ["paid", "confirmed"].includes(order.status) &&
-        parsed.data.status === "processing"
+        status === "processing"
       ) {
         await tx.$executeRaw`
           UPDATE "Order" SET "status" = 'processing', "updatedAt" = NOW()
@@ -108,7 +159,7 @@ export async function PATCH(
         `;
       } else if (
         order.status === "processing" &&
-        parsed.data.status === "fulfilled"
+        status === "fulfilled"
       ) {
         await tx.$executeRaw`
           UPDATE "Order"
@@ -132,7 +183,7 @@ export async function PATCH(
       resourceType: "order",
       resourceId: reference,
       metadata: {
-        status: updated[0]?.status ?? parsed.data.status,
+        status: updated[0]?.status ?? status,
         paymentStatus: updated[0]?.paymentStatus ?? null,
       },
     });

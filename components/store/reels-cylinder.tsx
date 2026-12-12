@@ -3,6 +3,7 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   prefersReducedMotion,
   reelsMotion,
@@ -62,13 +63,11 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
       ? ((index % reelCount) + reelCount) % reelCount
       : Math.max(0, Math.min(index, reelCount - 1))
     : 0;
-  const [autoPlaying, setAutoPlaying] = useState(false);
   const embedRequested = true;
   const [embedLoading, setEmbedLoading] = useState(true);
   const [embedError, setEmbedError] = useState(false);
   const [embedRetry, setEmbedRetry] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
-  const [inView, setInView] = useState(false);
   const [fallback, setFallback] = useState(false);
   const [compact, setCompact] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -144,37 +143,6 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
 
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.25 },
-    );
-    observer.observe(section);
-
-    const onVisibility = () => {
-      if (document.hidden) {
-        setInView(false);
-      } else {
-        const rect = section.getBoundingClientRect();
-        setInView(rect.bottom > 0 && rect.top < window.innerHeight);
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!autoPlaying || !inView || prefersReducedMotion() || document.hidden)
-      return;
-    const timer = window.setInterval(() => go(1), reelsMotion.autoAdvanceMs);
-    return () => window.clearInterval(timer);
-  }, [autoPlaying, go, inView]);
-
-  useEffect(() => {
-    const section = sectionRef.current;
     if (!section || prefersReducedMotion()) return;
 
     gsap.registerPlugin(ScrollTrigger);
@@ -206,8 +174,8 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
           rotation: 0,
           opacity: 1,
           duration: 1.05,
-          ease: "bounce.out",
-          stagger: 0.13,
+          ease: "power3.out",
+          stagger: 0.08,
           clearProps: "transform,opacity,transformOrigin",
           scrollTrigger: {
             trigger: section,
@@ -225,7 +193,6 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
     embedTimeoutRef.current = window.setTimeout(() => {
       setEmbedLoading(false);
       setEmbedError(true);
-      setAutoPlaying(false);
     }, reelsMotion.embedTimeoutMs);
     return () => {
       if (embedTimeoutRef.current !== null)
@@ -312,7 +279,6 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
           return;
         pointerRef.current = { x: event.clientX, time: performance.now() };
         event.currentTarget.setPointerCapture(event.pointerId);
-        setAutoPlaying(false);
       }}
       onPointerUp={(event) => {
         if (!pointerRef.current) return;
@@ -332,11 +298,10 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
         pointerRef.current = null;
       }}
       onWheel={(event) => {
+        if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY))
+          return;
         const now = Date.now();
-        const amount =
-          Math.abs(event.deltaX) > Math.abs(event.deltaY)
-            ? event.deltaX
-            : event.deltaY;
+        const amount = event.deltaX;
         if (
           Math.abs(amount) < 18 ||
           now - wheelRef.current < reelsMotion.wheelDebounceMs
@@ -367,7 +332,6 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
         </a>
       </header>
       <div className="reel-cylinder">
-        <div className="reel-cylinder__glow" />
         <div className="reel-cylinder__drum">
           {visibleOffsets.map((offset) => {
             const virtualIndex = index + offset;
@@ -378,23 +342,14 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
             if (!reel) return null;
             const center = offset === 0;
             const distance = Math.abs(offset);
-            const angle =
-              offset * (compact ? 14 : reelCount >= 8 ? 360 / reelCount : 22);
-            const radians = (angle * Math.PI) / 180;
-            const radius = compact
-              ? Math.min(420, Math.max(280, viewportWidth * 0.92))
-              : 700;
-            const x = compact
-              ? offset * Math.min(170, viewportWidth * 0.48)
-              : Math.sin(radians) * radius;
-            const z = (Math.cos(radians) - 1) * radius;
+            const x = offset * (compact ? viewportWidth * 0.78 : 280);
             const opacity =
               distance === 0
                 ? 1
                 : distance === 1
                   ? 0.55
                   : Math.max(0.16, 0.34 - distance * 0.018);
-            const scale = Math.max(0.58, 1 - distance * 0.035);
+            const scale = Math.max(0.88, 1 - distance * 0.06);
             return (
               <article
                 key={reel.id}
@@ -404,20 +359,14 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
                 aria-roledescription="slide"
                 className={`reel-cylinder__card${center ? " is-center" : ""}`}
                 style={{
-                  transform: compact
-                    ? `translate(-50%, -50%) translateX(${x}px) scale(${scale})`
-                    : `translate(-50%, -50%) translate3d(${x}px, 0, ${z}px) rotateY(${-angle}deg) scale(${scale})`,
+                  transform: `translate(-50%, -50%) translateX(${x}px) scale(${scale})`,
                   zIndex: reelCount - distance,
                   opacity,
                   visibility: "visible",
-                  filter:
-                    distance >= 2 && !prefersReducedMotion()
-                      ? `blur(${Math.min(distance * 1.5, 3)}px)`
-                      : undefined,
                 }}
               >
                 <div className="reel-cylinder__visual">
-                  {embedRequested && (!center || !embedError) && !modalOpen ? (
+                  {center && embedRequested && !embedError && !modalOpen ? (
                     <iframe
                       key={`${reel.id}-${center ? embedRetry : 0}`}
                       src={`https://www.instagram.com/reel/${encodeURIComponent(reel.shortcode)}/embed`}
@@ -433,6 +382,12 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
                         }
                       }}
                     />
+                  ) : null}
+                  {!center ? (
+                    <div className="reel-cylinder__side" aria-hidden="true">
+                      <span>From our Instagram</span>
+                      <strong>{reel.title || `Reel ${reelIndex + 1}`}</strong>
+                    </div>
                   ) : null}
                   {center && embedError ? (
                     <div className="reel-cylinder__placeholder">
@@ -512,35 +467,12 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
         </button>
         <button
           type="button"
-          onClick={() => setAutoPlaying((current) => !current)}
-          aria-label={
-            autoPlaying
-              ? "Pause automatic reel rotation"
-              : "Play automatic reel rotation"
-          }
-        >
-          {autoPlaying ? "Ⅱ" : "▶"}
-        </button>
-        <button
-          type="button"
           onClick={() => setModalOpen(true)}
           aria-label="Expand current reel"
         >
           ↗
         </button>
       </div>
-      <nav className="reels-section__dots" aria-label="Choose a reel">
-        {safeReels.map((reel, dotIndex) => (
-          <button
-            key={reel.id}
-            type="button"
-            className={dotIndex === index ? "is-active" : ""}
-            aria-label={`Go to reel ${dotIndex + 1}`}
-            aria-current={dotIndex === currentIndex ? "true" : undefined}
-            onClick={() => jumpTo(dotIndex)}
-          />
-        ))}
-      </nav>
       <p className="sr-only" aria-live="polite">
         Reel {currentIndex + 1} of {reelCount}:{" "}
         {active.title || "Instagram reel"}
@@ -552,11 +484,6 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
           </li>
         ))}
       </ul>
-      {embedRequested ? (
-        <p className="reels-section__privacy">
-          Reel embeds load content from Instagram as the page loads.
-        </p>
-      ) : null}
       {embedError ? (
         <p className="reels-section__fallback">
           Instagram did not load.{" "}
@@ -565,44 +492,45 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
           </a>
         </p>
       ) : null}
-      {modalOpen ? (
-        <div
-          className="reels-modal-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setModalOpen(false);
-          }}
-        >
-          <div
-            ref={modalRef}
-            className="reels-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Expanded reel: ${active.title || "Instagram reel"}`}
-          >
-            <button
-              type="button"
-              className="reels-modal__close"
-              onClick={() => setModalOpen(false)}
-              aria-label="Close reel"
+      {modalOpen
+        ? createPortal(
+            <div
+              className="reels-modal-backdrop"
+              role="presentation"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setModalOpen(false);
+              }}
             >
-              ×
-            </button>
-            {modalOpen ? (
-              <iframe
-                src={`https://www.instagram.com/reel/${encodeURIComponent(active.shortcode)}/embed`}
-                title={`Instagram reel: ${active.title || "Reel"}`}
-                loading="eager"
-                scrolling="no"
-                allow="encrypted-media; picture-in-picture; fullscreen"
-              />
-            ) : null}
-            <a href={active.url} target="_blank" rel="noopener noreferrer">
-              Open on Instagram ↗
-            </a>
-          </div>
-        </div>
-      ) : null}
+              <div
+                ref={modalRef}
+                className="reels-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Expanded reel: ${active.title || "Instagram reel"}`}
+              >
+                <button
+                  type="button"
+                  className="reels-modal__close"
+                  onClick={() => setModalOpen(false)}
+                  aria-label="Close reel"
+                >
+                  ×
+                </button>
+                <iframe
+                  src={`https://www.instagram.com/reel/${encodeURIComponent(active.shortcode)}/embed`}
+                  title={`Instagram reel: ${active.title || "Reel"}`}
+                  loading="eager"
+                  scrolling="no"
+                  allow="encrypted-media; picture-in-picture; fullscreen"
+                />
+                <a href={active.url} target="_blank" rel="noopener noreferrer">
+                  Open on Instagram ↗
+                </a>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </section>
   );
 }

@@ -9,6 +9,7 @@ type AdminOrderRow = {
   status: string;
   paymentStatus: string;
   paymentProvider: string;
+  trackingUrl: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -39,6 +40,7 @@ export async function GET(request: Request) {
 
   const orders = await prisma.$queryRaw<AdminOrderRow[]>`
     SELECT "id", "publicReference", "status", "paymentStatus", "paymentProvider",
+      "trackingUrl",
       "customerName", "customerEmail", "customerPhone",
       "addressLine1", "addressLine2", "city", "region", "postalCode", "country",
       "subtotalPaise", "shippingPaise", "totalPaise", "createdAt"

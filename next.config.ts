@@ -12,7 +12,7 @@ const contentSecurityPolicy = [
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval' https://mcp.figma.com"} https://checkout.razorpay.com`,
-  "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.instagram.com",
+  "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.instagram.com https://www.openstreetmap.org",
   `connect-src 'self'${isProduction ? "" : " https://mcp.figma.com"} https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com`,
 ].join("; ");
 

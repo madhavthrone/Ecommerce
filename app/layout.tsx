@@ -7,7 +7,6 @@ import { AppProviders } from "@/components/store/app-providers";
 import { RouteTransition } from "@/components/store/route-transition";
 import { SmoothScrollProvider } from "@/components/store/smooth-scroll-provider";
 import { Preloader } from "@/components/store/preloader";
-import { ChapterNav } from "@/components/store/chapter-nav";
 import { listStoreCategories } from "@/lib/catalog";
 import "./globals.css";
 
@@ -50,9 +49,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               data-store-scroll-progress
             />
             <SkipLink />
-            <SiteHeader categories={categories} />
+            <SiteHeader />
             <RouteTransition>{children}</RouteTransition>
-            <ChapterNav />
             <SiteFooter categories={categories} />
             <FloatingSocialLinks />
           </SmoothScrollProvider>

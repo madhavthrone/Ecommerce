@@ -3,7 +3,7 @@ import { listStoreCategories, listStoreProducts } from "@/lib/catalog";
 
 function getSiteOrigin() {
   const configured =
-    process.env.NEXT_PUBLIC_SITE_URL ?? process.env.BETTER_AUTH_URL;
+    process.env.NEXT_PUBLIcxC_SITE_URL ?? process.env.BETTER_AUTH_URL;
   if (!configured) return "http://localhost:3000";
   try {
     return new URL(configured).origin;

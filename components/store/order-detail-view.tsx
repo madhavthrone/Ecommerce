@@ -26,6 +26,7 @@ type OrderDetail = {
   status: string;
   paymentStatus: string;
   paymentProvider: string;
+  trackingUrl: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -333,6 +334,29 @@ export function OrderDetailView({ reference }: { reference: string }) {
             </div>
           </div>
           <OrderStatusBeads status={order.status} />
+          {order.trackingUrl ? (
+            <section
+              aria-label="Shipment tracking"
+              className="order-tracking-panel"
+            >
+              <div>
+                <h2>Shipment tracking</h2>
+                <p>Use the carrier link for the latest delivery updates.</p>
+              </div>
+              <a
+                className="admin-primary-action"
+                href={order.trackingUrl}
+                rel="noreferrer"
+                target="_blank"
+              >
+                Track shipment <span aria-hidden="true">↗</span>
+              </a>
+            </section>
+          ) : (
+            <p className="order-tracking-pending">
+              A tracking link will appear here once it has been added.
+            </p>
+          )}
           <p className="mt-4 text-xs text-store-muted">
             Placed on{" "}
             {new Date(order.createdAt).toLocaleString("en-IN", {
@@ -533,10 +557,6 @@ export function OrderDetailView({ reference }: { reference: string }) {
               </button>
             </form>
           ) : null}
-          <p className="mt-5 text-xs leading-5 text-store-muted">
-            Status is based on order records. Carrier and shipment tracking have
-            not been configured.
-          </p>
         </section>
       ) : null}
     </main>

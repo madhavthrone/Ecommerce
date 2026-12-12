@@ -2,6 +2,25 @@ import { z } from "zod";
 
 export const orderReferenceSchema = z.uuid("Invalid order reference.");
 
+export const trackingUrlSchema = z
+  .string()
+  .trim()
+  .max(2048, "Tracking URLs must be 2048 characters or fewer.")
+  .refine((value) => {
+    if (!value) return true;
+    try {
+      const url = new URL(value);
+      return (
+        url.protocol === "https:" &&
+        Boolean(url.hostname) &&
+        !url.username &&
+        !url.password
+      );
+    } catch {
+      return false;
+    }
+  }, "Enter a valid HTTPS tracking URL.");
+
 export const addressSchema = z.object({
   name: z
     .string()

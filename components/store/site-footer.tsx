@@ -4,6 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ScrollReveal } from "@/components/store/scroll-reveal";
 import type { StoreCategory } from "@/lib/store-data";
+import {
+  instagramProfileUrl,
+  whatsappChatUrl,
+} from "@/lib/store-social-links";
 
 export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
   const pathname = usePathname();
@@ -22,7 +26,10 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
   }
 
   return (
-    <footer id="about" className="relative bg-store-ink text-white">
+    <footer
+      id="about"
+      className="store-footer relative bg-store-ink text-white"
+    >
       <div className="store-footer__bar page-shell">
         <div className="store-footer__wordmark" aria-hidden="true">
           Tulsimalas.
@@ -31,7 +38,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
           Back to top ↑
         </a>
       </div>
-      <div className="page-shell grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_1fr_1fr] md:py-20">
+      <div className="store-footer__content page-shell">
         <ScrollReveal className="store-footer-column">
           <div>
             <Link
@@ -69,21 +76,25 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
           <div>
             <p className="section-kicker !text-white/50">Social</p>
             <div className="mt-5 flex flex-col gap-3">
-              {["Instagram", "Facebook", "YouTube"].map((platform) => (
-                <a
-                  aria-label={`${platform} link placeholder`}
-                  className="footer-link"
-                  href="#"
-                  key={platform}
-                >
-                  {platform}
-                </a>
-              ))}
+              <a
+                aria-label="Visit our Instagram profile"
+                className="footer-link"
+                href={instagramProfileUrl}
+                rel="noreferrer"
+                target="_blank"
+              >
+                Instagram
+              </a>
+              <a
+                aria-label="Chat with us on WhatsApp"
+                className="footer-link"
+                href={whatsappChatUrl}
+                rel="noreferrer"
+                target="_blank"
+              >
+                WhatsApp
+              </a>
             </div>
-            <p className="mt-4 max-w-xs text-xs leading-6 text-white/45">
-              Social profile links are placeholders until the official URLs are
-              provided.
-            </p>
           </div>
         </ScrollReveal>
         <ScrollReveal className="store-footer-column" delay={165}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   AdminPagination,
   type AdminPageSize,
@@ -14,6 +14,7 @@ type AdminOrder = {
   status: string;
   paymentStatus: string;
   paymentProvider: string;
+  trackingUrl: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -213,6 +214,47 @@ export function AdminOrderManager() {
     }
   }
 
+  async function updateTrackingUrl(
+    reference: string,
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    if (updatingRef.current) return;
+    const formData = new FormData(event.currentTarget);
+    const trackingUrl = formData.get("trackingUrl");
+    if (typeof trackingUrl !== "string") {
+      setError("Enter a valid HTTPS tracking URL.");
+      return;
+    }
+
+    updatingRef.current = true;
+    setBusyReference(reference);
+    setError("");
+    try {
+      const response = await fetchWithRetry(
+        `/api/admin/orders/${encodeURIComponent(reference)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ trackingUrl }),
+        },
+        { retries: 0 },
+      );
+      if (!response.ok) {
+        const body: unknown = await response.json().catch(() => null);
+        throw new Error(extractErrorMessage(body, "Could not update tracking link."));
+      }
+      setRefreshToken((token) => token + 1);
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : "Could not update tracking link.",
+      );
+    } finally {
+      updatingRef.current = false;
+      setBusyReference("");
+    }
+  }
+
   return (
     <div className="admin-page admin-orders-page">
       <header className="admin-page-header">
@@ -361,6 +403,50 @@ export function AdminOrderManager() {
                           <details className="admin-order-details">
                             <summary>Order details</summary>
                             <div className="admin-order-details__content">
+                              <form
+                                className="admin-order-tracking-form"
+                                onSubmit={(event) =>
+                                  void updateTrackingUrl(order.publicReference, event)
+                                }
+                              >
+                                <label className="account-field">
+                                  <span>Shipment tracking URL</span>
+                                  <input
+                                    autoComplete="url"
+                                    className="account-input"
+                                    maxLength={2048}
+                                    name="trackingUrl"
+                                    placeholder="https://carrier.example/track/..."
+                                    type="url"
+                                    defaultValue={order.trackingUrl ?? ""}
+                                  />
+                                </label>
+                                <div className="admin-order-tracking-form__actions">
+                                  <button
+                                    className="admin-row-action"
+                                    disabled={busyReference === order.publicReference}
+                                    type="submit"
+                                  >
+                                    {busyReference === order.publicReference
+                                      ? "Saving…"
+                                      : order.trackingUrl
+                                        ? "Save tracking link"
+                                        : "Add tracking link"}
+                                  </button>
+                                  {order.trackingUrl ? (
+                                    <a
+                                      href={order.trackingUrl}
+                                      rel="noreferrer"
+                                      target="_blank"
+                                    >
+                                      Open current link
+                                    </a>
+                                  ) : null}
+                                </div>
+                                <p className="admin-help">
+                                  Enter an HTTPS URL. Leave it empty to remove the link.
+                                </p>
+                              </form>
                               <div className="admin-order-contact">
                                 <span>
                                   <strong>Contact</strong>
