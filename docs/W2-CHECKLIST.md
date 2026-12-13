@@ -30,4 +30,3 @@
 - [x] `pnpm lint`: passed with 0 errors and 1 existing React hook warning.
 - [x] `pnpm exec tsc --noEmit`: passed after Next route type generation.
 - [x] `pnpm build`: completed successfully; database-backed static rendering logged unavailable MySQL.
-
