@@ -53,9 +53,7 @@ export async function PATCH(
     }
     const review = await prisma.productReview.update({
       where: { id },
-      data: {
-        status: parsed.data.status,
-      },
+      data: { status: parsed.data.status },
       select: { id: true, status: true },
     });
 

@@ -28,6 +28,7 @@ export async function GET(request: Request) {
         rating: true,
         body: true,
         status: true,
+        isTest: true,
         createdAt: true,
         product: { select: { name: true, slug: true } },
         user: { select: { name: true, email: true } },
@@ -42,6 +43,7 @@ export async function GET(request: Request) {
       rating: review.rating,
       body: review.body,
       status: review.status,
+      isTest: review.isTest,
       createdAt: review.createdAt,
     }));
     return NextResponse.json(
