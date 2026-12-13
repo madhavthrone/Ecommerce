@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
+// PostgreSQL provenance only. Archived scripts are not exposed by package.json.
+
 const databaseUrl = process.env.DATABASE_URL;
 const backupPath = process.argv[2];
 const apply = process.argv.includes("--apply");

@@ -4,14 +4,17 @@ import path from "node:path";
 const imageKeyPattern = /^[a-f0-9-]{36}\.(jpg|png|webp)$/i;
 
 function getUploadDirectory() {
-  return (
-    process.env.HOSTINGER_UPLOAD_DIR?.trim() ||
-    path.join(process.cwd(), "public", "uploads")
-  );
+  const configured = process.env.HOSTINGER_UPLOAD_DIR?.trim();
+  if (configured) return path.resolve(configured);
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("HOSTINGER_UPLOAD_DIR is required in production.");
+  }
+  return path.join(process.cwd(), "public", "uploads");
 }
 
 export function hasPersistentStorageConfiguration() {
-  return Boolean(getUploadDirectory());
+  if (process.env.HOSTINGER_UPLOAD_DIR?.trim()) return true;
+  return process.env.NODE_ENV !== "production";
 }
 
 export async function putUpload({

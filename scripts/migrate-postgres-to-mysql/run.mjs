@@ -13,7 +13,7 @@ if (mode === "dry-run") {
   console.log("Migration tool is in dry-run mode.");
   console.log("No database is exported, imported, changed, or queried.");
   console.log("To export a source backup, set SOURCE_DATABASE_URL and run:");
-  console.log("  pnpm db:postgres-export -- --output=backups/postgres-source.dump");
+  console.log("  pnpm db:postgres-export -- --output=backups/postgres-source.dump --target=<mysql-database>");
   process.exit(0);
 }
 

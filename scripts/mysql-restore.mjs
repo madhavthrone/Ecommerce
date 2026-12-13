@@ -15,10 +15,17 @@ if (!databaseUrl || !backupPath) {
 const targetIndex = process.argv.indexOf("--target");
 const expectedTarget = targetIndex >= 0 ? process.argv[targetIndex + 1] : "";
 let actualTarget;
+let databaseUrlParsed;
 try {
-  actualTarget = decodeURIComponent(new URL(databaseUrl).pathname.slice(1));
+  databaseUrlParsed = new URL(databaseUrl);
+  actualTarget = decodeURIComponent(databaseUrlParsed.pathname.slice(1));
 } catch {
   console.error("DATABASE_URL is not a valid MySQL URL.");
+  process.exit(2);
+}
+const username = decodeURIComponent(databaseUrlParsed.username);
+if (!databaseUrlParsed.hostname || !username) {
+  console.error("DATABASE_URL must include a MySQL host and username.");
   process.exit(2);
 }
 if (!expectedTarget || expectedTarget !== actualTarget) {
@@ -38,10 +45,29 @@ if (!fs.existsSync(resolve(backupPath))) {
   process.exit(2);
 }
 
-const child = spawn("mysql", ["--database", actualTarget], {
-  stdio: ["pipe", "inherit", "inherit"],
-  windowsHide: true,
-});
+const child = spawn(
+  "mysql",
+  [
+    "--host",
+    databaseUrlParsed.hostname,
+    "--port",
+    databaseUrlParsed.port || "3306",
+    "--user",
+    username,
+    "--database",
+    actualTarget,
+  ],
+  {
+    stdio: ["pipe", "inherit", "inherit"],
+    windowsHide: true,
+    env: {
+      ...process.env,
+      ...(databaseUrlParsed.password
+        ? { MYSQL_PWD: decodeURIComponent(databaseUrlParsed.password) }
+        : {}),
+    },
+  },
+);
 fs.createReadStream(resolve(backupPath)).pipe(child.stdin);
 child.on("error", (error) => {
   if (error.code === "ENOENT") {

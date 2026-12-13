@@ -13,7 +13,7 @@ export async function GET() {
   if (databaseConfigured) {
     try {
       await Promise.race([
-        prisma.$queryRaw`SELECT 1`,
+        prisma.$queryRaw`SELECT 1 AS health`,
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error("Database health check timed out.")), 4000),
         ),

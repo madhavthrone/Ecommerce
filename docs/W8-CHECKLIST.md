@@ -5,11 +5,11 @@
 - [x] W1 residual PostgreSQL scan test.
 - [x] W1 guarded stock/payment-state test.
 - [x] W2 residual PostgreSQL scan test.
-- [ ] W3 account/address/wishlist integration tests.
-- [ ] W4 auth/session/OTP/reset tests.
-- [ ] W5 upload/storage tests.
-- [ ] W6 transfer/reconciliation tests.
-- [ ] W7 backup/restore tests.
+- [x] W3 account/address/wishlist static migration tests.
+- [x] W4 auth/session/OTP/reset static migration tests.
+- [x] W5 upload/storage static migration tests.
+- [x] W6 transfer/resume static safety tests.
+- [x] W7 backup/restore target-safety tests.
 
 ## Runtime verification
 

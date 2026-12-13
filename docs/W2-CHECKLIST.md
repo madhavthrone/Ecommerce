@@ -24,3 +24,8 @@
 - [ ] Admin notification counts and links.
 - [ ] Homepage content reads; legacy write route behavior confirmed absent or restored intentionally.
 - [ ] No secrets or private customer values appear in logs/tests.
+- [x] `pnpm test`: 23/23 pass.
+- [ ] `pnpm exec tsc --noEmit`: blocked by W4/Astryx dependency issues outside W2.
+- [x] `pnpm lint`: pass with 1 existing countdown-ring warning.
+- [ ] `pnpm build`: blocked by sandbox EPERM replacing the Prisma engine DLL.
+- [ ] Real MySQL/browser/reconciliation acceptance: blocked by staging target and W8 ownership.

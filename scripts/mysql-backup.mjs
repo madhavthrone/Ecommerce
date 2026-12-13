@@ -11,18 +11,45 @@ const output = resolve(outputArg ?? `backups/ecommerce-mysql-${stamp}.sql`);
 await mkdir(dirname(output), { recursive: true });
 
 let databaseName;
+let databaseUrlParsed;
 try {
-  databaseName = decodeURIComponent(new URL(databaseUrl).pathname.slice(1));
+  databaseUrlParsed = new URL(databaseUrl);
+  databaseName = decodeURIComponent(databaseUrlParsed.pathname.slice(1));
 } catch {
   throw new Error("DATABASE_URL must be a valid MySQL URL.");
 }
+if (!databaseUrlParsed.hostname || !databaseName) {
+  throw new Error("DATABASE_URL must include a MySQL host and database name.");
+}
+
+const port = databaseUrlParsed.port || "3306";
+const username = decodeURIComponent(databaseUrlParsed.username);
+if (!username) throw new Error("DATABASE_URL must include a MySQL username.");
 
 const child = spawn(
   "mysqldump",
-  ["--single-transaction", "--routines", "--triggers", "--databases", databaseName],
+  [
+    "--host",
+    databaseUrlParsed.hostname,
+    "--port",
+    port,
+    "--user",
+    username,
+    "--single-transaction",
+    "--routines",
+    "--triggers",
+    "--databases",
+    databaseName,
+  ],
   {
     stdio: ["ignore", "pipe", "inherit"],
     windowsHide: true,
+    env: {
+      ...process.env,
+      ...(databaseUrlParsed.password
+        ? { MYSQL_PWD: decodeURIComponent(databaseUrlParsed.password) }
+        : {}),
+    },
   },
 );
 

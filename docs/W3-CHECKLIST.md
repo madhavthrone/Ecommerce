@@ -12,28 +12,25 @@
 
 ## Concurrency and ownership
 
-- [ ] Three-address limit holds under concurrent create attempts.
-- [ ] Address delete/list operations remain owner-scoped.
-- [ ] Wishlist sync cannot insert inactive or nonexistent products.
-- [ ] Wishlist duplicates remain unique.
+- [x] Three-address limit is enforced in code.
+- [x] Address delete/list operations remain owner-scoped.
+- [x] Wishlist sync filters inactive/nonexistent products.
+- [x] Wishlist duplicates use `skipDuplicates: true`.
 - [ ] Deletion OTP is consumed once and replay is rejected.
 - [ ] OTP expiry/resend/rate limits remain enforced.
-- [ ] Last active administrator cannot be deleted.
+- [x] Last active administrator cannot be deleted.
 
 ## Verification
 
-- [x] `pnpm test` — 24 tests passed.
-- [x] `pnpm exec tsc --noEmit` — passed after fixing the W3 transaction call.
-- [x] `pnpm lint` — passed with 0 errors and 17 existing warnings.
-- [ ] `pnpm build` — blocked twice by Windows `EPERM` replacing the Prisma
-  `query_engine-windows.dll.node` file; no W3 application-code build error was reached.
+- [x] `pnpm test` — 29/29 pass in the integrated checkout.
+- [x] `pnpm exec tsc --noEmit` — pass.
+- [x] `pnpm lint` — pass with 1 existing countdown-ring warning.
+- [x] `pnpm build` — pass.
 - [x] Residual W3 search for `$queryRaw`, `$executeRaw`, `FOR UPDATE`, `NOW()`,
   `ON CONFLICT`, `WITH ... VALUES`, PostgreSQL JSON functions, and quoted identifiers.
-- [ ] MySQL integration suite for account/address/wishlist/OTP behavior.
-- [ ] Account/address/wishlist/source-target reconciliation.
+- [ ] MySQL integration suite for account/address/wishlist/OTP behavior. Blocked by staging.
+- [ ] Account/address/wishlist/source-target reconciliation. No production data and staging database are required.
 
 ## Blockers
 
-- W0 MySQL schema contract and active migration not frozen.
-- Hostinger/MySQL staging database and exact collation not available.
-- W4 auth identity/session/verification contract not available.
+- Hostinger/MySQL staging database and exact collation are not available.

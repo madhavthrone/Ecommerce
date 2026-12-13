@@ -3,10 +3,8 @@ import "server-only";
 import { getAuth } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
 
-async function getApplicationSession() {
-  const session = await getAuth().api.getSession({
-    headers: new Headers(),
-  });
+async function getApplicationSession(headers: Headers) {
+  const session = await getAuth().api.getSession({ headers });
   if (!session?.user) return null;
 
   const managedUser = session.user;
@@ -68,8 +66,7 @@ async function getApplicationSession() {
 export const auth = {
   api: {
     getSession: async (options: { headers: Headers }) => {
-      void options;
-      return getApplicationSession();
+      return getApplicationSession(options.headers);
     },
     sendVerificationOTP: async (input: {
       body: { email: string; type: "email-verification" };

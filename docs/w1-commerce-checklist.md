@@ -28,8 +28,8 @@
 
 - [x] `pnpm test`
 - [x] `pnpm lint`
-- [ ] `pnpm exec tsc --noEmit` (blocked by W3-owned `app/api/wishlist/sync/route.ts`)
-- [ ] `pnpm build` (blocked by current typecheck and/or Windows runtime locks)
+- [ ] `pnpm exec tsc --noEmit` (blocked by W4/Astryx dependency issues outside W1)
+- [ ] `pnpm build` (blocked by sandbox EPERM replacing the Prisma engine DLL)
 - [x] Residual W1 search for PostgreSQL-only SQL
 - [ ] MySQL integration suite against Hostinger-major/minor version
 - [ ] MySQL fresh-migration test

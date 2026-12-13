@@ -22,8 +22,6 @@ export function FloatingSocialLinks() {
           alt=""
           aria-hidden="true"
           height={42}
-          loading="eager"
-          sizes="42px"
           src="/social/whatsapp.png"
           width={42}
         />

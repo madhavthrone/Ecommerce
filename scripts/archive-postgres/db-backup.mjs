@@ -2,6 +2,8 @@ import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
+// PostgreSQL provenance only. Archived scripts are not exposed by package.json.
+
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("Set DATABASE_URL before running a database backup.");
 

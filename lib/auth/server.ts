@@ -6,6 +6,7 @@ import { emailOTP } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/lib/prisma";
 import { deliverVerificationOtp } from "@/lib/email-delivery";
+import { deliverPasswordReset } from "@/lib/auth/reset-email";
 
 let authInstance:
   | ReturnType<typeof betterAuth>
@@ -21,11 +22,19 @@ export function getAuth() {
   authInstance ??= betterAuth({
     appName: "Tulsimalas",
     baseURL,
+    basePath: "/api/auth",
     secret,
     database: prismaAdapter(prisma, { provider: "mysql" }),
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        await deliverPasswordReset(user.email, url);
+      },
     },
     plugins: [
       emailOTP({
@@ -41,6 +50,23 @@ export function getAuth() {
       }),
       nextCookies(),
     ],
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            const user = await prisma.user.findUnique({
+              where: { id: session.userId },
+              select: { isDisabled: true, isDeleted: true },
+            });
+            if (!user || user.isDisabled || user.isDeleted) return false;
+          },
+        },
+      },
+    },
+    trustedOrigins: baseURL ? [baseURL] : undefined,
+    advanced: {
+      useSecureCookies: process.env.NODE_ENV === "production",
+    },
   }) as unknown as ReturnType<typeof betterAuth>;
   return authInstance;
 }

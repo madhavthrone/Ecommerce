@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   let database: "ok" | "unconfigured" | "error" = hasDatabaseEnvironment() ? "ok" : "unconfigured";
   if (database === "ok") {
     try {
-      await prisma.$queryRaw`SELECT 1`;
+      await prisma.$queryRaw`SELECT 1 AS health`;
     } catch {
       database = "error";
     }
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   try {
     const directory = join(process.cwd(), "backups");
     const files = await readdir(directory);
-    const candidates = await Promise.all(files.filter((file) => file.endsWith(".dump")).map(async (filename) => {
+    const candidates = await Promise.all(files.filter((file) => file.endsWith(".dump") || file.endsWith(".sql")).map(async (filename) => {
       const details = await stat(join(directory, filename));
       return { filename, modifiedAt: details.mtime.toISOString(), bytes: details.size };
     }));
