@@ -15,40 +15,40 @@ export async function GET(request: Request) {
   const customer = await requireCustomer(request.headers);
   if (customer instanceof Response) return customer;
 
-  const items = await prisma.$queryRaw<Array<{
-    id: string;
-    name: string;
-    slug: string;
-    sku: string;
-    description: string;
-    pricePaise: number;
-    compareAtPricePaise: number | null;
-    stock: number;
-    featured: boolean;
-    category: { name: string; slug: string };
-    images: { url: string; altText: string }[];
-  }>>`
-    SELECT p."id", p."name", p."slug", p."sku", p."description", p."pricePaise",
-      p."compareAtPricePaise", p."stock", p."featured",
-      json_build_object('name', c."name", 'slug', c."slug") AS "category",
-      COALESCE((
-        SELECT json_agg(
-          json_build_object('url', image."url", 'altText', image."altText")
-          ORDER BY image."position"
-        )
-        FROM "ProductImage" image
-        WHERE image."productId" = p."id"
-      ), '[]'::json) AS "images"
-    FROM "WishlistItem" item
-    INNER JOIN "Product" p ON p."id" = item."productId" AND p."isActive" = true
-    INNER JOIN "Category" c ON c."id" = p."categoryId" AND c."isActive" = true
-    WHERE item."userId" = ${customer.userId}
-    ORDER BY item."createdAt" DESC
-  `;
+  const items = await prisma.wishlistItem.findMany({
+    where: {
+      userId: customer.userId,
+      product: {
+        isActive: true,
+        category: { isActive: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          sku: true,
+          description: true,
+          pricePaise: true,
+          compareAtPricePaise: true,
+          stock: true,
+          featured: true,
+          category: { select: { name: true, slug: true } },
+          images: {
+            orderBy: { position: "asc" },
+            select: { url: true, altText: true },
+          },
+        },
+      },
+    },
+  });
 
   return NextResponse.json(
     {
-      products: items.map((item) => toStoreProduct(item)),
+      products: items.map(({ product }) => toStoreProduct(product)),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
@@ -100,11 +100,20 @@ export async function POST(request: Request) {
     );
   }
 
-  await prisma.$executeRaw`
-    INSERT INTO "WishlistItem" ("id", "userId", "productId", "createdAt")
-    VALUES (${randomUUID()}, ${customer.userId}, ${product.id}, NOW())
-    ON CONFLICT ("userId", "productId") DO NOTHING
-  `;
+  await prisma.wishlistItem.upsert({
+    where: {
+      userId_productId: {
+        userId: customer.userId,
+        productId: product.id,
+      },
+    },
+    update: {},
+    create: {
+      id: randomUUID(),
+      userId: customer.userId,
+      productId: product.id,
+    },
+  });
 
   return NextResponse.json({ productId: product.id });
 }

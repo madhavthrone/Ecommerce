@@ -14,14 +14,6 @@ const requestSchema = z.object({
   message: z.string().trim().max(1000).default(""),
 });
 
-type LockedOrder = {
-  id: string;
-  status: string;
-  paymentStatus: string;
-  paymentProvider: string;
-  fulfilledAt: Date | null;
-};
-
 class OrderRequestError extends Error {}
 
 export async function POST(
@@ -58,26 +50,20 @@ export async function POST(
   const settings = await getStoreSettings();
   try {
     const result = await prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<LockedOrder[]>`
-        SELECT o."id", o."status", o."paymentStatus", o."paymentProvider", o."fulfilledAt"
-        FROM "Order" o
-        WHERE o."publicReference" = ${reference}
-          AND o."userId" = ${customer.userId}
-        LIMIT 1
-        FOR UPDATE
-      `;
-      const order = rows[0];
+      const order = await tx.order.findFirst({
+        where: { publicReference: reference, userId: customer.userId },
+      });
       if (!order) throw new OrderRequestError("Order not found.");
 
-      const pending = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id"
-        FROM "OrderServiceRequest"
-        WHERE "orderId" = ${order.id}
-          AND "kind" = ${parsed.data.kind}
-          AND "status" IN ('pending', 'approved')
-        LIMIT 1
-      `;
-      if (pending.length) {
+      const pending = await tx.orderServiceRequest.findFirst({
+        where: {
+          orderId: order.id,
+          kind: parsed.data.kind,
+          status: { in: ["pending", "approved"] },
+        },
+        select: { id: true },
+      });
+      if (pending) {
         throw new OrderRequestError("A request of this type is already awaiting review.");
       }
 
@@ -122,38 +108,53 @@ export async function POST(
 
       const id = randomUUID();
       const status = isUnpaidOnlineOrder ? "approved" : "pending";
-      await tx.$executeRaw`
-        INSERT INTO "OrderServiceRequest" (
-          "id", "orderId", "userId", "kind", "status", "reason", "message",
-          "createdAt", "updatedAt"
-        ) VALUES (
-          ${id}, ${order.id}, ${customer.userId}, ${parsed.data.kind}, ${status},
-          ${parsed.data.reason}, ${parsed.data.message}, NOW(), NOW()
-        )
-      `;
+      const now = new Date();
+      await tx.orderServiceRequest.create({
+        data: {
+          id,
+          orderId: order.id,
+          userId: customer.userId,
+          kind: parsed.data.kind,
+          status,
+          reason: parsed.data.reason,
+          message: parsed.data.message,
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
 
       if (isUnpaidOnlineOrder) {
-        await tx.$executeRaw`
-          UPDATE "Order"
-          SET "status" = 'cancelled', "paymentStatus" = 'cancelled', "updatedAt" = NOW()
-          WHERE "id" = ${order.id}
-            AND "status" = 'pending_payment'
-            AND "paymentStatus" = 'pending'
-        `;
-        const items = await tx.$queryRaw<
-          Array<{ productId: string; quantity: number }>
-        >`
-          SELECT "productId", "quantity"
-          FROM "OrderItem"
-          WHERE "orderId" = ${order.id} AND "productId" IS NOT NULL
-          ORDER BY "productId" ASC
-        `;
+        const cancelled = await tx.order.updateMany({
+          where: {
+            id: order.id,
+            status: "pending_payment",
+            paymentStatus: "pending",
+          },
+          data: {
+            status: "cancelled",
+            paymentStatus: "cancelled",
+            updatedAt: now,
+          },
+        });
+        if (cancelled.count !== 1) {
+          throw new OrderRequestError(
+            "This order is no longer available for cancellation.",
+          );
+        }
+        const items = await tx.orderItem.findMany({
+          where: { orderId: order.id, productId: { not: null } },
+          select: { productId: true, quantity: true },
+          orderBy: { productId: "asc" },
+        });
         for (const item of items) {
-          await tx.$executeRaw`
-            UPDATE "Product"
-            SET "stock" = "stock" + ${item.quantity}, "updatedAt" = NOW()
-            WHERE "id" = ${item.productId}
-          `;
+          if (!item.productId) continue;
+          await tx.product.update({
+            where: { id: item.productId },
+            data: {
+              stock: { increment: item.quantity },
+              updatedAt: now,
+            },
+          });
         }
       }
 

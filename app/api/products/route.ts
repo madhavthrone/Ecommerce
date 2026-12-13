@@ -3,6 +3,7 @@ import { z } from "zod";
 import { hasDatabaseEnvironment } from "@/lib/auth-env";
 import {
   buildSearchTokens,
+  matchesSearchTokens,
   toStoreProduct,
 } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
@@ -62,22 +63,6 @@ export async function GET(request: Request) {
       isActive: true,
       ...(category ? { slug: category } : {}),
     },
-    ...(tokens.length
-      ? {
-          AND: tokens.map((token) => ({
-            OR: [
-              { name: { contains: token, mode: "insensitive" as const } },
-              { description: { contains: token, mode: "insensitive" as const } },
-              { tags: { has: token } },
-              {
-                category: {
-                  name: { contains: token, mode: "insensitive" as const },
-                },
-              },
-            ],
-          })),
-        }
-      : {}),
   };
 
   const orderBy =
@@ -92,12 +77,10 @@ export async function GET(request: Request) {
             : [{ featured: "desc" as const }, { createdAt: "desc" as const }];
 
   try {
-    const [products, total] = await prisma.$transaction([
+    const [records] = await prisma.$transaction([
       prisma.product.findMany({
         where,
         orderBy,
-        skip: (page - 1) * limit,
-        take: limit,
         select: {
           id: true,
           name: true,
@@ -117,8 +100,13 @@ export async function GET(request: Request) {
           },
         },
       }),
-      prisma.product.count({ where }),
     ]);
+    const products = records
+      .filter((product) => matchesSearchTokens(product, tokens))
+      .slice((page - 1) * limit, page * limit);
+    const total = records.filter((product) =>
+      matchesSearchTokens(product, tokens),
+    ).length;
 
     return NextResponse.json(
       {

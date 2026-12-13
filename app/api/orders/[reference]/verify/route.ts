@@ -22,16 +22,6 @@ const paymentSchema = z.object({
   status: z.string(),
 });
 
-type OrderRow = {
-  id: string;
-  status: string;
-  paymentStatus: string;
-  totalPaise: number;
-  inventoryExpiresAt: Date;
-  razorpayOrderId: string | null;
-  razorpayPaymentId: string | null;
-};
-
 function signaturesMatch(expected: string, received: string) {
   const expectedBuffer = Buffer.from(expected, "hex");
   const receivedBuffer = Buffer.from(received, "hex");
@@ -78,14 +68,9 @@ export async function POST(
     return NextResponse.json({ message: "Order not found." }, { status: 404 });
   }
 
-  const rows = await prisma.$queryRaw<OrderRow[]>`
-    SELECT "id", "status", "paymentStatus", "totalPaise", "inventoryExpiresAt",
-      "razorpayOrderId", "razorpayPaymentId"
-    FROM "Order"
-    WHERE "publicReference" = ${reference} AND "userId" = ${customer.userId}
-    LIMIT 1
-  `;
-  const order = rows[0];
+  const order = await prisma.order.findFirst({
+    where: { publicReference: reference, userId: customer.userId },
+  });
   if (!order) {
     return NextResponse.json({ message: "Order not found." }, { status: 404 });
   }
@@ -167,29 +152,43 @@ export async function POST(
     );
   }
 
-  const updated = await prisma.$queryRaw<Array<{ status: string; paymentStatus: string }>>`
-    UPDATE "Order"
-    SET "paymentStatus" = 'paid',
-      "status" = CASE
-        WHEN "status" IN ('cancelled', 'expired', 'payment_review')
-          OR "inventoryExpiresAt" <= NOW() THEN 'payment_review'
-        ELSE 'paid'
-      END,
-      "razorpayPaymentId" = ${payment.data.id},
-      "updatedAt" = NOW()
-    WHERE "id" = ${order.id}
-      AND "paymentStatus" IN ('pending', 'cancelled', 'expired')
-      AND "razorpayOrderId" = ${payment.data.order_id}
-    RETURNING "status", "paymentStatus"
-  `;
-  if (!updated[0]) {
+  const now = new Date();
+  const nextStatus =
+    ["cancelled", "expired", "payment_review"].includes(order.status) ||
+    order.inventoryExpiresAt <= now
+      ? "payment_review"
+      : "paid";
+  const updated = await prisma.order.updateMany({
+    where: {
+      id: order.id,
+      paymentStatus: { in: ["pending", "cancelled", "expired"] },
+      razorpayOrderId: payment.data.order_id,
+    },
+    data: {
+      paymentStatus: "paid",
+      status: nextStatus,
+      razorpayPaymentId: payment.data.id,
+      updatedAt: now,
+    },
+  });
+  if (updated.count !== 1) {
+    return NextResponse.json(
+      { message: "Order payment state changed. Refresh the order status." },
+      { status: 409 },
+    );
+  }
+  const current = await prisma.order.findUnique({
+    where: { id: order.id },
+    select: { status: true, paymentStatus: true },
+  });
+  if (!current) {
     return NextResponse.json(
       { message: "Order payment state changed. Refresh the order status." },
       { status: 409 },
     );
   }
 
-  return NextResponse.json(updated[0], {
+  return NextResponse.json(current, {
     headers: { "Cache-Control": "no-store" },
   });
 }

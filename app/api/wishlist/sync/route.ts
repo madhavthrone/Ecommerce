@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { requireSameOrigin } from "@/lib/admin-api";
 import { requireCustomer } from "@/lib/order-session";
@@ -41,21 +41,27 @@ export async function POST(request: Request) {
 
   const productIds = [...new Set(parsed.data.productIds)];
   if (productIds.length > 0) {
-    const requestedItems = productIds.map((productId) =>
-      Prisma.sql`(${randomUUID()}, ${productId})`,
-    );
-    await prisma.$executeRaw`
-      WITH requested ("id", "productId") AS (
-        VALUES ${Prisma.join(requestedItems)}
-      )
-      INSERT INTO "WishlistItem" ("id", "userId", "productId", "createdAt")
-      SELECT requested."id", ${customer.userId}, p."id", NOW()
-      FROM requested
-      INNER JOIN "Product" p ON p."id" = requested."productId"
-        AND p."isActive" = true
-      INNER JOIN "Category" c ON c."id" = p."categoryId" AND c."isActive" = true
-      ON CONFLICT ("userId", "productId") DO NOTHING
-    `;
+    await prisma.$transaction(async (tx) => {
+      const activeProducts = await tx.product.findMany({
+        where: {
+          id: { in: productIds },
+          isActive: true,
+          category: { isActive: true },
+        },
+        select: { id: true },
+      });
+
+      await tx.wishlistItem.createMany({
+        data: activeProducts.map((product) => ({
+          id: randomUUID(),
+          userId: customer.userId,
+          productId: product.id,
+        })),
+        skipDuplicates: true,
+      });
+    }, {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
   }
 
   return NextResponse.json({ received: productIds.length });

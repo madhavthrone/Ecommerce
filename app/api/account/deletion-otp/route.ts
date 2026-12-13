@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireSameOrigin } from "@/lib/admin-api";
 import { ensureNotLastActiveAdmin } from "@/lib/account-deletion";
@@ -53,6 +54,8 @@ export async function POST(request: Request) {
           expiresAt: new Date(Date.now() + ACCOUNT_DELETION_OTP_LIFETIME_MS),
         },
       });
+    }, {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
     });
     await deliverVerificationOtp(account.email, otp);
 

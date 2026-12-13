@@ -20,10 +20,12 @@ export async function DELETE(
   }
 
   const { productId } = await context.params;
-  await prisma.$executeRaw`
-    DELETE FROM "WishlistItem"
-    WHERE "userId" = ${customer.userId} AND "productId" = ${productId}
-  `;
+  await prisma.wishlistItem.deleteMany({
+    where: {
+      userId: customer.userId,
+      productId,
+    },
+  });
 
   return NextResponse.json(
     { productId, removed: true },

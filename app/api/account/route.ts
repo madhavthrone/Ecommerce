@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { requireSameOrigin } from "@/lib/admin-api";
 import {
@@ -70,15 +71,14 @@ export async function DELETE(request: Request) {
     const deletion = await prisma.$transaction(async (tx) => {
       await ensureNotLastActiveAdmin(tx, session.user.id);
       const identifier = accountDeletionOtpIdentifier(session.user.id);
-      const codes = await tx.$queryRaw<Array<{ id: string; value: string }>>`
-        SELECT "id", "value"
-        FROM "verification"
-        WHERE "identifier" = ${identifier} AND "expiresAt" > NOW()
-        ORDER BY "createdAt" DESC
-        LIMIT 1
-        FOR UPDATE
-      `;
-      const code = codes[0];
+      const code = await tx.verification.findFirst({
+        where: {
+          identifier,
+          expiresAt: { gt: new Date() },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, value: true },
+      });
       if (!code) {
         await tx.verification.deleteMany({ where: { identifier } });
         return { error: "Request a fresh email code before deleting your account." };
@@ -90,6 +90,8 @@ export async function DELETE(request: Request) {
 
       await tx.verification.delete({ where: { id: code.id } });
       return { result: await deleteOrAnonymizeAccount(tx, session.user.id) };
+    }, {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
     });
 
     if ("error" in deletion) {

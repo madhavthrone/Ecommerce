@@ -29,15 +29,10 @@ export async function POST(
   );
   if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds);
 
-  const users = await prisma.$queryRaw<
-    Array<{ email: string; emailVerified: boolean; isDisabled: boolean }>
-  >`
-    SELECT "email", "emailVerified", "isDisabled"
-    FROM "user"
-    WHERE "id" = ${id} AND "role" = 'customer' AND "isDeleted" = false
-    LIMIT 1
-  `;
-  const user = users[0];
+  const user = await prisma.user.findFirst({
+    where: { id, role: "customer", isDeleted: false },
+    select: { email: true, emailVerified: true, isDisabled: true },
+  });
   if (!user) {
     return NextResponse.json({ message: "Customer account not found." }, { status: 404 });
   }

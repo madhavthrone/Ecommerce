@@ -43,26 +43,16 @@ export async function PATCH(
 
   try {
     const user = await prisma.$transaction(async (tx) => {
-      const current = await tx.$queryRaw<
-        Array<{ id: string; isDisabled: boolean }>
-      >`
-        SELECT "id", "isDisabled"
-        FROM "user"
-        WHERE "id" = ${id} AND "role" = 'customer' AND "isDeleted" = false
-        FOR UPDATE
-      `;
-      if (!current[0]) return null;
-
-      const updates = await tx.$queryRaw<
-        Array<{ id: string; isDisabled: boolean }>
-      >`
-        UPDATE "user"
-        SET "isDisabled" = ${parsed.data.isDisabled}, "updatedAt" = NOW()
-        WHERE "id" = ${id} AND "role" = 'customer' AND "isDeleted" = false
-        RETURNING "id", "isDisabled"
-      `;
-      const updated = updates[0];
-      if (!updated) return null;
+      const current = await tx.user.findFirst({
+        where: { id, role: "customer", isDeleted: false },
+        select: { id: true, isDisabled: true },
+      });
+      if (!current) return null;
+      const updated = await tx.user.update({
+        where: { id },
+        data: { isDisabled: parsed.data.isDisabled },
+        select: { id: true, isDisabled: true },
+      });
       if (updated.isDisabled) {
         await tx.session.deleteMany({ where: { userId: id } });
       }
@@ -125,13 +115,11 @@ export async function DELETE(
 
   try {
     const result = await prisma.$transaction(async (tx) => {
-      const customers = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id"
-        FROM "user"
-        WHERE "id" = ${id} AND "role" = 'customer' AND "isDeleted" = false
-        FOR UPDATE
-      `;
-      if (!customers[0]) {
+      const customer = await tx.user.findFirst({
+        where: { id, role: "customer", isDeleted: false },
+        select: { id: true },
+      });
+      if (!customer) {
         throw new AccountDeletionError("Customer account not found.", 404);
       }
       return deleteOrAnonymizeAccount(tx, id);
