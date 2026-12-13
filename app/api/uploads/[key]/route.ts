@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-api";
-import { getUpload } from "@/lib/neon-storage";
+import { getUpload } from "@/lib/hostinger-storage";
 import { prisma } from "@/lib/prisma";
 
 const imageKeyPattern = /^[a-f0-9-]{36}\.(jpg|png|webp)$/i;

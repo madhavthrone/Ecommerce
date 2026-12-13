@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasAuthEnvironment } from "@/lib/auth-env";
-import { getNeonAuth } from "@/lib/auth/server";
+import { getAuth } from "@/lib/auth/server";
+import { toNextJsHandler } from "better-auth/next-js";
 import {
   consumeRateLimit,
   getClientIp,
@@ -8,18 +9,7 @@ import {
 } from "@/lib/rate-limit";
 
 function getHandlers() {
-  if (!hasAuthEnvironment()) {
-    return null;
-  }
-  return getNeonAuth().handler();
-}
-
-type RouteContext = { params: Promise<{ all: string[] }> };
-
-function neonRouteContext(context: RouteContext) {
-  return {
-    params: context.params.then(({ all }) => ({ path: all })),
-  };
+  return hasAuthEnvironment() ? toNextJsHandler(getAuth()) : null;
 }
 
 async function unavailable() {
@@ -29,12 +19,10 @@ async function unavailable() {
   );
 }
 
-export async function GET(request: Request, context: RouteContext) {
+export async function GET(request: Request) {
   try {
     const handlers = await getHandlers();
-    return handlers
-      ? await handlers.GET(request, neonRouteContext(context))
-      : await unavailable();
+    return handlers ? await handlers.GET(request) : await unavailable();
   } catch (error) {
     console.error("Auth GET error.", {
       reason: error instanceof Error ? error.name : "unknown",
@@ -46,7 +34,7 @@ export async function GET(request: Request, context: RouteContext) {
   }
 }
 
-export async function POST(request: Request, context: RouteContext) {
+export async function POST(request: Request) {
   const clientIp = getClientIp(request.headers);
   const rate = consumeRateLimit(`auth-post:${clientIp}`, 25, 60_000);
   if (!rate.allowed) {
@@ -58,9 +46,7 @@ export async function POST(request: Request, context: RouteContext) {
 
   try {
     const handlers = await getHandlers();
-    return handlers
-      ? await handlers.POST(request, neonRouteContext(context))
-      : await unavailable();
+    return handlers ? await handlers.POST(request) : await unavailable();
   } catch (error) {
     console.error("Auth POST error.", {
       reason: error instanceof Error ? error.name : "unknown",
@@ -72,17 +58,17 @@ export async function POST(request: Request, context: RouteContext) {
   }
 }
 
-export async function PUT(request: Request, context: RouteContext) {
+export async function PUT(request: Request) {
   const handlers = getHandlers();
-  return handlers ? handlers.PUT(request, neonRouteContext(context)) : unavailable();
+  return handlers ? handlers.PUT(request) : unavailable();
 }
 
-export async function PATCH(request: Request, context: RouteContext) {
+export async function PATCH(request: Request) {
   const handlers = getHandlers();
-  return handlers ? handlers.PATCH(request, neonRouteContext(context)) : unavailable();
+  return handlers ? handlers.PATCH(request) : unavailable();
 }
 
-export async function DELETE(request: Request, context: RouteContext) {
+export async function DELETE(request: Request) {
   const handlers = getHandlers();
-  return handlers ? handlers.DELETE(request, neonRouteContext(context)) : unavailable();
+  return handlers ? handlers.DELETE(request) : unavailable();
 }

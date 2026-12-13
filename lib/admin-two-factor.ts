@@ -25,9 +25,7 @@ export function verifyAdminTwoFactorOtp(
 }
 
 function getCookieSecret() {
-  const secret =
-    process.env.NEON_AUTH_COOKIE_SECRET ??
-    process.env.BETTER_AUTH_SECRET;
+  const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error("Admin two-factor security is not configured.");
   }

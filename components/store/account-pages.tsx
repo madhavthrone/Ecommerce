@@ -300,6 +300,11 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             {content.otherLabel}{" "}
             <Link href={content.otherHref}>{content.otherAction}</Link>
           </p>
+          {mode === "sign-in" ? (
+            <p className="account-switch">
+              <Link href="/forgot-password">Forgot your password?</Link>
+            </p>
+          ) : null}
         </section>
       </div>
     </main>

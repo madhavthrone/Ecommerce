@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { headers } from "next/headers";
 import { VerifyEmailView } from "@/components/store/verify-email-view";
-import { getNeonAuth } from "@/lib/auth/server";
 import { hasAuthEnvironment } from "@/lib/auth-env";
+import { auth } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Verify your email",
@@ -50,7 +51,9 @@ export default async function VerifyEmailPage({
     );
   }
 
-  const { data: session } = await getNeonAuth().getSession();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
   if (!session?.user) redirect("/sign-in?next=/verify-email");
 
   const params = await searchParams;

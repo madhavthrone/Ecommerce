@@ -9,9 +9,9 @@ import {
   uploadCloudinaryImage,
 } from "@/lib/cloudinary-storage";
 import {
-  hasNeonStorageConfiguration,
+  hasHostingerStorageConfiguration,
   putUpload,
-} from "@/lib/neon-storage";
+} from "@/lib/hostinger-storage";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const minImageBytes = 64;
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
         { status: 503 },
       );
     }
-  } else if (hasNeonStorageConfiguration()) {
+  } else if (hasHostingerStorageConfiguration()) {
     try {
       url = await putUpload({
         key: fileName,
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
     url = `/uploads/${fileName}`;
   } else {
     return NextResponse.json(
-      { message: "Cloudinary or local image storage is not configured." },
+      { message: "Cloudinary or Hostinger image storage is not configured." },
       { status: 503 },
     );
   }
