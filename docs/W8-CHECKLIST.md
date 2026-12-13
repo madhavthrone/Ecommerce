@@ -28,9 +28,9 @@
 
 ## Required commands
 
-- [x] `pnpm test` — pass, 28 tests
-- [x] `pnpm exec tsc --noEmit` — pass in the isolated baseline worktree
-- [x] `pnpm lint` — pass, 0 errors and 1 counting-ring warning
-- [x] `pnpm exec prisma validate` — pass with safe placeholder PostgreSQL baseline env
-- [x] `pnpm build` — completes baseline build; live DB-backed verification not available
-- [ ] Residual Neon/PostgreSQL audit
+- [x] `pnpm test` — pass, 61 tests on integrated main
+- [x] `pnpm exec tsc --noEmit` — pass on integrated main
+- [x] `pnpm lint` — pass, 0 errors and 5 warnings
+- [x] `pnpm exec prisma validate` — pass on integrated MySQL schema; does not verify live connectivity
+- [x] `pnpm build` — pass; database-backed rendering logged unavailable MySQL
+- [x] Residual Neon/PostgreSQL audit — no references in active app/config; PostgreSQL references remain only in the isolated W6 source-transfer tool

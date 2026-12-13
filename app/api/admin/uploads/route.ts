@@ -4,10 +4,6 @@ import { NextResponse } from "next/server";
 import { requireAdmin, requireSameOrigin } from "@/lib/admin-api";
 import { recordAdminAudit } from "@/lib/audit-log";
 import {
-  hasCloudinaryConfiguration,
-  uploadCloudinaryImage,
-} from "@/lib/cloudinary-storage";
-import {
   hasPersistentStorageConfiguration,
   putUpload,
 } from "@/lib/hostinger-storage";
@@ -147,23 +143,9 @@ export async function POST(request: Request) {
         { status: 503 },
       );
     }
-  } else if (hasCloudinaryConfiguration()) {
-    try {
-      const uploaded = await uploadCloudinaryImage({
-        bytes,
-        fileName,
-        contentType: format.mime,
-      });
-      url = uploaded.url;
-    } catch {
-      return NextResponse.json(
-        { message: "Image storage is unavailable. Try again shortly." },
-        { status: 503 },
-      );
-    }
   } else {
     return NextResponse.json(
-      { message: "Configure Hostinger persistent storage or the existing Cloudinary fallback." },
+      { message: "Set HOSTINGER_UPLOAD_DIR to enable persistent image storage." },
       { status: 503 },
     );
   }

@@ -3,7 +3,7 @@
 ## Implementation
 
 - [x] Replace Neon S3 reads/writes with persistent Hostinger filesystem storage.
-- [x] Use Hostinger-native storage with the existing Cloudinary fallback only when Hostinger storage is not configured.
+- [x] Use Hostinger-native storage without active Cloudinary upload calls.
 - [x] Preserve `/api/uploads/{uuid}.{ext}` compatibility.
 - [x] Use atomic, safe writes and an approved durable root.
 - [x] Reject path traversal and unexpected extensions.
@@ -20,5 +20,5 @@
 - [ ] Published image is readable publicly. W8 staging evidence required.
 - [ ] Draft/unreferenced image requires admin. W8 staging evidence required.
 - [ ] Upload survives process restart in staging. W7 staging evidence required.
-- [ ] Existing `/api/uploads/...` behavior and legacy Cloudinary image references are checked in staging.
+- [ ] Existing `/api/uploads/...` behavior is checked in staging; identify and migrate any legacy Cloudinary image references before provider retirement.
 - [ ] No Neon Object Storage calls remain in active application code. W0 package/config handoff remains.
