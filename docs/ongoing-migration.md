@@ -10,6 +10,13 @@
 - **W0 handoff:** Update `.env.example` to remove `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `CLOUDINARY_*`/`CLOUDINARY_URL`; document `SMTP_USER`, `SMTP_PASSWORD`, optional `SMTP_HOST` (defaults to `smtp.hostinger.com`), optional `SMTP_PORT` (defaults to `465`), optional `SMTP_FROM` (defaults to `SMTP_USER`), and `HOSTINGER_UPLOAD_DIR`. Do not copy real values from `.env.local`.
 - **Configuration remains user-owned:** Create a Hostinger mailbox and set the SMTP and persistent upload-directory values in the Hostinger app environment. See the final task handoff for panel guidance.
 
+## Hostinger MySQL table-name compatibility
+
+- **Observed issue:** Prisma requested `Category`, `StoreSetting`, and other PascalCase table names, while the imported Hostinger database contains lowercase table names. Credentials and connectivity are now accepted; the remaining Prisma `P2021` errors are table-name mismatches.
+- **Fix on this branch:** Added Prisma `@@map` names matching the existing lowercase table names. No database rows or live schema were changed.
+- **W0 handoff:** The checked-in `0_mysql_baseline` migration still creates PascalCase names for non-auth models. Keep its applied checksum intact; define a safe fresh-database migration/baseline strategy that normalizes names for new installs without attempting destructive table recreation on the imported database.
+- **Validation required after deploy:** Regenerate Prisma Client and redeploy; verify catalogue, settings, and reels queries against the existing database. Do not drop or re-import existing tables.
+
 ## Production CSS compilation
 
 - **Root cause:** Commit `46379a6` switched `pnpm build` to `next build --webpack`, while the only Tailwind compiler was the Turbopack-only loader. Webpack therefore emitted CSS files without generated utilities, breaking layout and responsive styles throughout the storefront.

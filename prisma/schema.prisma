@@ -42,6 +42,7 @@ model Category {
   products    Product[]
 
   @@index([isActive, name])
+  @@map("category")
 }
 
 model Product {
@@ -67,6 +68,7 @@ model Product {
 
   @@index([categoryId, isActive])
   @@index([isActive, createdAt])
+  @@map("product")
 }
 
 model ProductReview {
@@ -87,6 +89,7 @@ model ProductReview {
   @@unique([userId, productId])
   @@index([productId, status, createdAt])
   @@index([orderId])
+  @@map("productreview")
 }
 
 model WishlistItem {
@@ -99,6 +102,7 @@ model WishlistItem {
 
   @@unique([userId, productId])
   @@index([productId])
+  @@map("wishlistitem")
 }
 
 model Address {
@@ -117,6 +121,7 @@ model Address {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@map("address")
 }
 
 model ProductImage {
@@ -129,12 +134,15 @@ model ProductImage {
   createdAt DateTime @default(now())
 
   @@index([productId, position])
+  @@map("productimage")
 }
 
 model StoreSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+
+  @@map("storesetting")
 }
 
 model HomeCarouselSlide {
@@ -147,6 +155,7 @@ model HomeCarouselSlide {
   updatedAt DateTime @updatedAt
 
   @@index([isActive, position])
+  @@map("homecarouselslide")
 }
 
 model Reel {
@@ -161,6 +170,7 @@ model Reel {
   updatedAt  DateTime @updatedAt
 
   @@index([isActive, sortOrder])
+  @@map("reel")
 }
 
 model Session {
@@ -245,6 +255,7 @@ model Order {
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@index([status, inventoryExpiresAt])
+  @@map("order")
 }
 
 model OrderItem {
@@ -263,6 +274,7 @@ model OrderItem {
   createdAt      DateTime @default(now())
 
   @@index([orderId])
+  @@map("orderitem")
 }
 
 model OrderServiceRequest {
@@ -281,6 +293,7 @@ model OrderServiceRequest {
   @@index([orderId, kind, status])
   @@index([status, createdAt])
   @@index([userId, createdAt])
+  @@map("orderservicerequest")
 }
 
 model PaymentWebhookEvent {
@@ -289,4 +302,6 @@ model PaymentWebhookEvent {
   eventType       String
   orderReference  String?
   processedAt     DateTime @default(now())
+
+  @@map("paymentwebhookevent")
 }
