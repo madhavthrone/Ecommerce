@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "@/components/store/brand-logo";
 import { useCart } from "@/components/store/cart-provider";
 import { StoreIcon } from "@/components/store/icons";
 import { SearchBox } from "@/components/store/search-box";
@@ -20,8 +21,11 @@ export function SiteHeader() {
   const previousItemCount = useRef(itemCount);
   const hasMounted = useRef(false);
   const { data: session } = authClient.useSession();
-  const isAdmin =
-    (session?.user as { role?: string } | undefined)?.role === "admin";
+  const sessionUser = session?.user as
+    | { role?: string; emailVerified?: boolean }
+    | undefined;
+  const isVerifiedAdmin =
+    sessionUser?.role === "admin" && sessionUser.emailVerified === true;
   const menuOpen = openMenuPath === pathname;
 
   useEffect(() => {
@@ -93,14 +97,9 @@ export function SiteHeader() {
     <>
       <div className="store-announcement">
         <span>
-          CURATED EVERYDAY OBJECTS <span className="mx-2 opacity-50">/</span>
+          JAPA MALAS <span className="mx-2 opacity-50">/</span>
           SAMPLE CATALOGUE
         </span>
-        {isAdmin ? (
-          <Link className="store-admin-link" href="/admin">
-            Admin panel
-          </Link>
-        ) : null}
       </div>
       <header
         className={`site-header-glass sticky top-0 z-30${headerHidden ? " site-header-glass--hidden" : ""}${menuOpen ? " site-header-glass--menu-open" : ""}`}
@@ -128,10 +127,15 @@ export function SiteHeader() {
               className="quiet-header__brand"
               aria-label="Tulsimalas home"
             >
-              Tulsimalas<span className="text-store-accent">.</span>
+              <BrandLogo alt="" className="quiet-header__brand-image" />
             </Link>
           </div>
           <div className="quiet-header__right">
+            {isVerifiedAdmin ? (
+              <Link className="quiet-header__admin-link" href="/admin">
+                Admin panel
+              </Link>
+            ) : null}
             <div className="quiet-header__desktop-search">
               <SearchBox />
             </div>
@@ -170,9 +174,11 @@ export function SiteHeader() {
             >
               <span className="cart-icon" ref={cartIconRef}>
                 <StoreIcon name="bag" />
-                <span className="cart-count" aria-hidden="true">
-                  {itemCount}
-                </span>
+                {itemCount > 0 ? (
+                  <span className="cart-count" aria-hidden="true">
+                    {itemCount}
+                  </span>
+                ) : null}
               </span>
               <span className="hidden text-sm sm:inline">Bag</span>
             </button>
@@ -200,7 +206,7 @@ export function SiteHeader() {
             <Link href="/profile" onClick={() => setOpenMenuPath(null)}>
               Profile / sign in
             </Link>
-            {isAdmin ? (
+            {isVerifiedAdmin ? (
               <Link href="/admin" onClick={() => setOpenMenuPath(null)}>
                 Admin panel
               </Link>

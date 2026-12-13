@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { hasAuthEnvironment } from "@/lib/auth-env";
 import { getAccountAccess } from "@/lib/account-access";
+import { getSiteOrigin } from "@/lib/site-url";
+import { isSameOriginRequest } from "@/lib/request-origin";
 
 export async function requireAdmin(headers: Headers) {
   if (!hasAuthEnvironment()) {
@@ -39,23 +41,14 @@ export async function requireAdmin(headers: Headers) {
 }
 
 export function requireSameOrigin(request: Request) {
-  const origin = request.headers.get("origin");
-  if (!origin) {
-    return NextResponse.json(
-      { message: "A same-origin request is required." },
-      { status: 403 },
-    );
-  }
-
-  try {
-    if (new URL(origin).origin === new URL(request.url).origin) {
-      return null;
-    }
-  } catch {
-    return NextResponse.json(
-      { message: "A same-origin request is required." },
-      { status: 403 },
-    );
+  if (
+    isSameOriginRequest(
+      request.url,
+      request.headers.get("origin"),
+      getSiteOrigin(),
+    )
+  ) {
+    return null;
   }
 
   return NextResponse.json(

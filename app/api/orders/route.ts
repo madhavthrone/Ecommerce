@@ -396,11 +396,7 @@ export async function POST(request: Request) {
       {
         order: result.order,
         reused: result.reused,
-        shippingPolicy: {
-          isSample: true,
-          reminder: "Replace sample delivery charges before launch.",
-          ...shippingPolicy,
-        },
+        shippingPolicy,
         inventoryReservationMinutes: ORDER_RESERVATION_MINUTES,
       },
       { status: result.reused ? 200 : 201 },

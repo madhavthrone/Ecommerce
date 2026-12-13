@@ -59,17 +59,6 @@
   line-height: 1.7;
 }
 
-.policy-draft-note {
-  max-width: 76ch;
-  margin: 24px 0 0;
-  border-left: 2px solid var(--store-accent);
-  background: var(--store-surface);
-  padding: 14px 17px;
-  color: var(--store-muted);
-  font-size: 0.86rem;
-  line-height: 1.65;
-}
-
 .policy-chips {
   position: relative;
   display: grid;
@@ -624,7 +613,6 @@
 
   .policy-title,
   .policy-description,
-  .policy-draft-note,
   .policy-section > p,
   .policy-article li,
   .policy-section__heading {

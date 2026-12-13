@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     }, {
       isolationLevel: "Serializable",
     });
-    await deliverVerificationOtp(account.email, otp);
+    await deliverVerificationOtp(account.email, otp, "account-deletion");
 
     return NextResponse.json({
       message: "A one-time code was sent to your account email. It expires in five minutes.",

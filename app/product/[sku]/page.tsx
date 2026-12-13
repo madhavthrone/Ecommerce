@@ -3,8 +3,15 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductDetail } from "@/components/store/product-detail";
+import { JsonLdScript } from "@/components/store/json-ld-script";
 import { getStoreProductBySku, listStoreCategories, listStoreProducts } from "@/lib/catalog";
+import { getSiteOrigin } from "@/lib/site-url";
+import { createProductStructuredData } from "@/lib/structured-data";
 import { getProductHref } from "@/lib/store-data";
+import {
+  getPublicProductRatingSummary,
+  type PublicProductRatingSummary,
+} from "@/lib/public-reviews";
 
 type ProductPageProps = {
   params: Promise<{ sku: string }>;
@@ -16,14 +23,14 @@ export async function generateMetadata({
   await connection();
   const { sku } = await params;
   const product = await getStoreProductBySku(sku);
-  return product
-    ? {
-        title: product.name,
-        description: product.description,
-        keywords: product.tags,
-        alternates: { canonical: getProductHref(product) },
-      }
-    : {};
+  if (!product) notFound();
+
+  return {
+    title: product.name,
+    description: product.description,
+    keywords: product.tags,
+    alternates: { canonical: getProductHref(product) },
+  };
 }
 
 export const instant = false;
@@ -57,9 +64,15 @@ async function ProductContent({ params }: ProductPageProps) {
   const product = await getStoreProductBySku(sku);
   if (!product) notFound();
 
-  const [inCategory, categories] = await Promise.all([
+  const ratingSummaryPromise: Promise<PublicProductRatingSummary | null> =
+    getPublicProductRatingSummary(product.id).catch((error: unknown) => {
+      console.error("Product rating summary fetch error:", error);
+      return null;
+    });
+  const [inCategory, categories, ratingSummary] = await Promise.all([
     listStoreProducts({ categorySlug: product.categorySlug, limit: 5 }),
     listStoreCategories(),
+    ratingSummaryPromise,
   ]);
   const recommendations = inCategory
     .filter((candidate) => candidate.slug !== product.slug)
@@ -74,10 +87,20 @@ async function ProductContent({ params }: ProductPageProps) {
   );
 
   return (
-    <ProductDetail
-      complementary={complementaryResults.flatMap((products) => products)}
-      product={product}
-      recommendations={recommendations}
-    />
+    <>
+      <JsonLdScript
+        data={createProductStructuredData(
+          product,
+          getSiteOrigin(),
+          ratingSummary ?? undefined,
+        )}
+      />
+      <ProductDetail
+        complementary={complementaryResults.flatMap((products) => products)}
+        product={product}
+        ratingSummary={ratingSummary}
+        recommendations={recommendations}
+      />
+    </>
   );
 }

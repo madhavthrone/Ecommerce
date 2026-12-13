@@ -33,7 +33,7 @@ type UserList = {
 
 type PendingConfirmation = {
   userId: string;
-  action: "disable" | "delete";
+  action: "promote" | "disable" | "delete";
 };
 
 function isCustomerUser(value: unknown): value is CustomerUser {
@@ -75,6 +75,7 @@ export function AdminUserManager() {
   const [pendingConfirmation, setPendingConfirmation] =
     useState<PendingConfirmation | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [promotionPassword, setPromotionPassword] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -159,7 +160,7 @@ export function AdminUserManager() {
 
   async function runAction(
     user: CustomerUser,
-    action: "verification" | "disable" | "enable" | "delete",
+    action: "verification" | "disable" | "enable" | "delete" | "promote",
   ) {
     setBusyId(user.id);
     setError("");
@@ -172,7 +173,13 @@ export function AdminUserManager() {
               method: "POST",
               body: undefined,
             }
-          : action === "delete"
+          : action === "promote"
+            ? {
+                url: `/api/admin/users/${encodeURIComponent(user.id)}/promote`,
+                method: "POST",
+                body: JSON.stringify({ password: promotionPassword }),
+              }
+            : action === "delete"
             ? {
                 url: `/api/admin/users/${encodeURIComponent(user.id)}`,
                 method: "DELETE",
@@ -202,15 +209,18 @@ export function AdminUserManager() {
           result,
           action === "verification"
             ? "Verification code requested."
-            : action === "delete"
-              ? "Customer account deleted."
-              : action === "disable"
-                ? "Customer account disabled."
-                : "Customer account enabled.",
+            : action === "promote"
+              ? "Customer promoted to administrator."
+              : action === "delete"
+                ? "Customer account deleted."
+                : action === "disable"
+                  ? "Customer account disabled."
+                  : "Customer account enabled.",
         ),
       );
       setPendingConfirmation(null);
       setDeleteConfirmation("");
+      setPromotionPassword("");
       await loadUsers(page, query, pageSize);
     } catch (actionError) {
       setError(
@@ -220,6 +230,7 @@ export function AdminUserManager() {
       );
     } finally {
       setBusyId("");
+      setPromotionPassword("");
     }
   }
 
@@ -231,8 +242,9 @@ export function AdminUserManager() {
           <h1>Customers</h1>
           <p>
             Send email verification codes, disable or restore sign-in access,
-            and remove customer accounts. Order records are retained with
-            personal details anonymized when an account has order history.
+            promote eligible customers to administrators, and remove customer
+            accounts. Order records are retained with personal details
+            anonymized when an account has order history.
           </p>
         </div>
       </header>
@@ -370,6 +382,23 @@ export function AdminUserManager() {
                               {busy ? "Sending…" : "Send verification"}
                             </button>
                           ) : null}
+                          {user.emailVerified && !user.isDisabled ? (
+                            <button
+                              className="admin-secondary-action"
+                              disabled={busy}
+                              onClick={() => {
+                                setPendingConfirmation({
+                                  userId: user.id,
+                                  action: "promote",
+                                });
+                                setPromotionPassword("");
+                                setDeleteConfirmation("");
+                              }}
+                              type="button"
+                            >
+                              Promote to admin
+                            </button>
+                          ) : null}
                           {user.isDisabled ? (
                             <button
                               className="admin-secondary-action"
@@ -388,6 +417,7 @@ export function AdminUserManager() {
                                   userId: user.id,
                                   action: "disable",
                                 });
+                                setPromotionPassword("");
                                 setDeleteConfirmation("");
                               }}
                               type="button"
@@ -403,6 +433,7 @@ export function AdminUserManager() {
                                 userId: user.id,
                                 action: "delete",
                               });
+                              setPromotionPassword("");
                               setDeleteConfirmation("");
                             }}
                             type="button"
@@ -416,7 +447,52 @@ export function AdminUserManager() {
                       <tr>
                         <td colSpan={6}>
                           <div className="admin-user-confirm">
-                            {pendingConfirmation.action === "disable" ? (
+                            {pendingConfirmation.action === "promote" ? (
+                              <>
+                                <p>
+                                  Promoting {user.name} grants administrator
+                                  access to the store. Confirm your current
+                                  administrator password to continue.
+                                </p>
+                                <form
+                                  className="admin-user-confirm__promotion-form"
+                                  onSubmit={(event) => {
+                                    event.preventDefault();
+                                    void runAction(user, "promote");
+                                  }}
+                                >
+                                  <label
+                                    className="account-field"
+                                    htmlFor={`promote-password-${user.id}`}
+                                  >
+                                    <span>Your current password</span>
+                                    <input
+                                      autoComplete="current-password"
+                                      className="account-input"
+                                      id={`promote-password-${user.id}`}
+                                      maxLength={128}
+                                      onChange={(event) =>
+                                        setPromotionPassword(
+                                          event.currentTarget.value,
+                                        )
+                                      }
+                                      required
+                                      type="password"
+                                      value={promotionPassword}
+                                    />
+                                  </label>
+                                  <button
+                                    className="admin-primary-action"
+                                    disabled={busy || !promotionPassword}
+                                    type="submit"
+                                  >
+                                    {busy
+                                      ? "Verifying and promoting…"
+                                      : "Verify password and promote"}
+                                  </button>
+                                </form>
+                              </>
+                            ) : pendingConfirmation.action === "disable" ? (
                               <>
                                 <p>
                                   Disable sign-in for {user.name}? Their current
@@ -479,6 +555,7 @@ export function AdminUserManager() {
                               onClick={() => {
                                 setPendingConfirmation(null);
                                 setDeleteConfirmation("");
+                                setPromotionPassword("");
                               }}
                               type="button"
                             >

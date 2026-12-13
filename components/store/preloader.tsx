@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "@/components/store/brand-logo";
 
 export function Preloader() {
   const [count, setCount] = useState(1);
@@ -42,7 +43,10 @@ export function Preloader() {
   return (
     <div aria-hidden="true" className="morrow-preloader">
       <div className="morrow-preloader__mark">
-        <span>Tulsimalas.</span>
+        <BrandLogo
+          alt=""
+          className="morrow-preloader__logo brand-logo--inverse"
+        />
         <div className="morrow-preloader__track">
           <span style={{ transform: `scaleX(${count / 108})` }} />
         </div>

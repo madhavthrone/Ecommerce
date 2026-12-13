@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 import { useCart } from "@/components/store/cart-provider";
+import { BrandLogo } from "@/components/store/brand-logo";
 import {
   CheckoutProgress,
   type CheckoutStep,
@@ -48,8 +49,6 @@ type Quote = {
   totalPaise: number;
   allInStock: boolean;
   shippingPolicy: {
-    isSample: boolean;
-    reminder: string;
     deliveryChargePaise: number;
     freeShippingThresholdPaise: number;
   };
@@ -104,6 +103,8 @@ export function CheckoutView({
   const [paymentConfigured, setPaymentConfigured] = useState<boolean | null>(
     null,
   );
+  const [paymentSetupError, setPaymentSetupError] = useState("");
+  const [paymentSetupAttempt, setPaymentSetupAttempt] = useState(0);
   const [codEnabled, setCodEnabled] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay");
   const [error, setError] = useState("");
@@ -260,20 +261,25 @@ export function CheckoutView({
         if (!active) return;
         setPaymentConfigured(configured);
         setCodEnabled(isCodEnabled);
+        setPaymentSetupError("");
         if (!configured && isCodEnabled) {
           setPaymentMethod("cash_on_delivery");
         }
       })
-      .catch(() => {
+      .catch((reason: unknown) => {
         if (active) {
-          setPaymentConfigured(false);
-          setCodEnabled(false);
+          setPaymentConfigured(null);
+          setPaymentSetupError(
+            reason instanceof Error
+              ? "Payment setup could not be checked. Retry before continuing."
+              : "Payment setup could not be checked. Retry before continuing.",
+          );
         }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [paymentSetupAttempt]);
 
   useEffect(() => {
     const refreshQuote = () => setQuoteRefreshTick((tick) => tick + 1);
@@ -1507,6 +1513,23 @@ export function CheckoutView({
               before placing an order.
             </p>
           ) : null}
+          {paymentConfigured === null ? (
+            <div className="account-message" role="status">
+              <p>{paymentSetupError || "Checking available payment methods…"}</p>
+              {paymentSetupError ? (
+                <button
+                  className="admin-text-link mt-2"
+                  onClick={() => {
+                    setPaymentSetupError("");
+                    setPaymentSetupAttempt((attempt) => attempt + 1);
+                  }}
+                  type="button"
+                >
+                  Retry payment setup check
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {checkoutStep === "payment" && (paymentConfigured || codEnabled) ? (
             <fieldset className="checkout-payment-options">
               <legend>Payment method</legend>
@@ -1646,7 +1669,13 @@ export function CheckoutView({
               </strong>
             </summary>
             <div className="checkout-receipt">
-              <p className="checkout-receipt__mark">Tulsimalas / Checkout</p>
+              <p className="checkout-receipt__mark">
+                <BrandLogo
+                  alt="Tulsimalas"
+                  className="checkout-receipt__logo"
+                />
+                <span>/ Checkout</span>
+              </p>
               {quote && !quoteIsCurrent ? (
                 <p className="admin-help" role="status">
                   Updating prices and availability. Your order cannot be
@@ -1705,18 +1734,6 @@ export function CheckoutView({
                     <span>Total</span>
                     <strong>{formatPrice(quote.totalPaise)}</strong>
                   </div>
-                  {quote.shippingPolicy.isSample ? (
-                    <p className="checkout-receipt__note">
-                      Sample delivery:{" "}
-                      {formatPrice(quote.shippingPolicy.deliveryChargePaise)}{" "}
-                      below{" "}
-                      {formatPrice(
-                        quote.shippingPolicy.freeShippingThresholdPaise,
-                      )}
-                      ; free at or above that amount. Update these rates before
-                      launch.
-                    </p>
-                  ) : null}
                 </>
               ) : (
                 <p className="admin-help mt-4" role="status">

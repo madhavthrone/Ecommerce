@@ -2,6 +2,10 @@ import "server-only";
 
 import { createTransport } from "nodemailer";
 import { captureLocalVerificationOtp } from "@/lib/local-mail";
+import {
+  createOtpEmailMessage,
+  type OtpEmailPurpose,
+} from "@/lib/otp-email-template";
 
 type OutgoingEmail = {
   to: string;
@@ -99,30 +103,23 @@ function warnForPartialSmtpConfiguration() {
   }
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-export async function deliverVerificationOtp(email: string, otp: string) {
+export async function deliverVerificationOtp(
+  email: string,
+  otp: string,
+  purpose: OtpEmailPurpose = "email-verification",
+) {
+  const message = createOtpEmailMessage(otp, purpose);
   if (
     process.env.NODE_ENV !== "production" &&
     !hasEmailDeliveryConfiguration()
   ) {
     warnForPartialSmtpConfiguration();
-    await captureLocalVerificationOtp(email, otp);
+    await captureLocalVerificationOtp(email, otp, purpose);
     return;
   }
 
-  const safeOtp = escapeHtml(otp);
   await sendEmail({
     to: email,
-    subject: "Your Tulsimalas verification code",
-    html: `<p>Your Tulsimalas verification code is <strong>${safeOtp}</strong>.</p><p>It expires in five minutes and can only be used once.</p>`,
-    text: `Your Tulsimalas verification code is ${otp}. It expires in five minutes and can only be used once.`,
+    ...message,
   });
 }

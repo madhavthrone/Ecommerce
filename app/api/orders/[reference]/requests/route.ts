@@ -5,7 +5,10 @@ import { requireCustomer } from "@/lib/order-session";
 import { orderReferenceSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import { getStoreSettings } from "@/lib/store-settings";
+import {
+  isDamageReturnReason,
+  isWithinDamageReturnWindow,
+} from "@/lib/return-policy";
 import { z } from "zod";
 
 const requestSchema = z.object({
@@ -47,7 +50,16 @@ export async function POST(
     );
   }
 
-  const settings = await getStoreSettings();
+  if (
+    parsed.data.kind === "return" &&
+    !isDamageReturnReason(parsed.data.reason)
+  ) {
+    return NextResponse.json(
+      { message: "Returns are only accepted for damaged or defective items." },
+      { status: 400 },
+    );
+  }
+
   try {
     const result = await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
@@ -96,12 +108,9 @@ export async function POST(
             "The fulfilment date is not available for this order.",
           );
         }
-        const returnDeadline =
-          order.fulfilledAt.getTime() +
-          settings.returnWindowDays * 24 * 60 * 60 * 1000;
-        if (Date.now() > returnDeadline) {
+        if (!isWithinDamageReturnWindow(order.fulfilledAt)) {
           throw new OrderRequestError(
-            `The ${settings.returnWindowDays}-day return request window has ended.`,
+            "The 72-hour damage/defect return request window has ended.",
           );
         }
       }

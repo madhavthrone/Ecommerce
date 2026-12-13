@@ -127,7 +127,11 @@ export function ProductReviews({ slug }: { slug: string }) {
   }
 
   return (
-    <section aria-labelledby="product-reviews-heading" className="product-reviews">
+    <section
+      aria-labelledby="product-reviews-heading"
+      className="product-reviews"
+      id="product-reviews"
+    >
       <div className="product-reviews__heading">
         <div>
           <p className="section-kicker">From customers</p>

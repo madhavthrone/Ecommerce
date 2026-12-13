@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BrandLogo } from "@/components/store/brand-logo";
 import { ScrollReveal } from "@/components/store/scroll-reveal";
 import type { StoreCategory } from "@/lib/store-data";
 import {
@@ -32,7 +33,10 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
     >
       <div className="store-footer__bar page-shell">
         <div className="store-footer__wordmark" aria-hidden="true">
-          Tulsimalas.
+          <BrandLogo
+            alt=""
+            className="store-footer__wordmark-image brand-logo--inverse"
+          />
         </div>
         <a className="store-footer__top" href="#main-content">
           Back to top ↑
@@ -43,13 +47,17 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
           <div>
             <Link
               href="/"
-              className="text-lg font-semibold tracking-[0.18em] text-white no-underline"
+              aria-label="Tulsimalas home"
+              className="store-footer__brand"
             >
-              Tulsimalas.
+              <BrandLogo
+                alt=""
+                className="store-footer__brand-image brand-logo--inverse"
+              />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-7 text-white/65">
-              A focused catalogue for japa malas. Product and policy details
-              will be updated as the store is prepared.
+              Explore our japa mala collection, review product details, and
+              find a piece that suits your daily practice.
             </p>
           </div>
         </ScrollReveal>
@@ -57,6 +65,12 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
           <div>
             <p className="section-kicker !text-white/50">Explore</p>
             <div className="mt-5 flex flex-col gap-3">
+              <Link className="footer-link" href="/about">
+                About
+              </Link>
+              <Link className="footer-link" href="/contact">
+                Contact
+              </Link>
               <Link className="footer-link" href="/categories">
                 All categories
               </Link>
@@ -114,15 +128,6 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
                 Terms &amp; conditions
               </Link>
             </div>
-          </div>
-        </ScrollReveal>
-        <ScrollReveal className="store-footer-column" delay={220}>
-          <div>
-            <p className="section-kicker !text-white/50">A note</p>
-            <p className="mt-5 max-w-xs text-sm leading-7 text-white/65">
-              Google ratings are not displayed. Product reviews come from
-              completed orders and are published only after approval.
-            </p>
           </div>
         </ScrollReveal>
       </div>

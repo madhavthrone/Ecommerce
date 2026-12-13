@@ -6,6 +6,8 @@ Use this log for durable project choices. Add a dated entry when a decision is a
 
 | Date       | Decision                                                                                                                                                                                                                                                                                                      | Rationale                                                                                                                                                                                                                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-13 | Use the user-provided Tulsimalas wordmark consistently throughout visible app branding; defer favicon work until its asset is supplied.                                                                                                                                                                     | Keeps the storefront, admin, cart, checkout, and loading UI visually consistent without inventing a favicon or substituting other marks.                                                                                                                                                      |
+| 2026-12-13 | Allow an existing administrator to promote an active, email-verified customer from customer management only after server-side verification of the administrator's current password; audit successful promotions.                                                                                           | Re-verification protects privilege elevation while preserving customer-only public registration and recording who granted administrator access.                                                                                                                                               |
 | 2026-12-13 | Standardize persistence and authentication on MySQL + Prisma + self-hosted Better Auth; remove external database/auth provider coupling.                                                                                                                                    | Keeps local development and the Hostinger deployment path aligned with the active application code and avoids unused provider configuration.                                                                                                                                                    |
 | 2026-12-13 | Remove category links from the site header; use a WhatsApp-only floating button visible on mobile and desktop, and link Instagram from a dedicated homepage section and the footer. | Keeps the header uncluttered while preserving category discovery in the storefront; follows the supplied social URLs and omits Facebook/YouTube and redundant Instagram dock buttons. |
 | 2026-12-13 | Remove the numbered homepage chapter-navigation pill.                                                                                                                                                                                                                                                         | The requested visual cleanup removes the fixed 00–05 overlay without changing the product collection sections or their navigation.                                                                                                                                                             |
@@ -74,12 +76,18 @@ Use this log for durable project choices. Add a dated entry when a decision is a
 
 ## Open business questions
 
-- What is the store's name, brand identity, and final product catalogue?
-- Which payment methods and provider are required?
-- Which regions can be served, and how are shipping charges and returns handled?
+- What exact shipping charge and free-delivery threshold should apply?
+- What is the registered business postal address for customer policy/contact information?
+- Which production payment methods and provider configuration should be enabled?
 - Are product variants necessary?
 - What budget and deployment/data-region constraints apply?
 - What are the official social profile URLs, and what original story/photo content is cleared for publication?
+
+## Confirmed policy updates — 2026-12-13
+
+- Tulsimalas is operated by Vrajwasi Global Private Limited. Delivery is across India with an expected 7–10 working day estimate; applicable charges are displayed at checkout. India and Uttar Pradesh govern the store terms.
+- Returns are limited to damaged or defective items reported within 72 hours after delivery, with an unboxing video sent via WhatsApp. The store pays return shipping for approved claims and may refund or replace after review. Refunds take 7–15 working days after initiation. The admin delivery action anchors the return deadline.
+- These decisions supersede the previously configurable return window. Exact shipping rates remain the values shown by checkout.
 
 ## Change log guidance
 
@@ -93,3 +101,5 @@ When adding an entry, include the date, choice, status (confirmed/proposed/rejec
 | 2026-12-11 | Explicitly allow lifecycle build scripts for Astryx and Prisma under pnpm 12 in `pnpm-workspace.yaml`. | Netlify's pnpm 12 install rejected the Astryx Core build script. The allowlist prevents a provider-specific install failure and the frozen-lockfile install plus production build are now verified locally. |
 | 2026-12-11 | Remove the unused admin homepage carousel editor and write API while retaining legacy carousel records. | The carousel is no longer rendered on the storefront, so its controls exposed unobservable configuration; retaining records avoids unnecessary data deletion. |
 | 2026-12-11 | Use MySQL client tools for operator-run backups and restore, and a configurable generic webhook for server error alerts. | These provide a local operations foundation without adding a monitoring dependency; scheduled/off-site backups and production alert ownership depend on infrastructure selection. |
+| 2026-12-13 | Keep browser and MCP agent tools read-only and limited to the public product catalogue. | Agent discovery may expose published categories, descriptions, prices, and availability, but must not access account data or place or modify orders. |
+| 2026-12-14 | Support both Razorpay test and live key formats only through validated server environment variables. | Test or live checkout depends on a matching key ID, key secret, and webhook secret; browser code receives only the public key ID and provider order data. |

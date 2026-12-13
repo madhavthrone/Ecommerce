@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@astryxdesign/core/Button";
+import { BrandLogo } from "@/components/store/brand-logo";
 import { Odometer } from "@/components/store/cart-item-row";
 import { ShippingProgress } from "@/components/store/shipping-progress";
 import { formatPrice } from "@/lib/store-data";
@@ -15,7 +16,8 @@ export function ReceiptSummary({
     <div className="cart-receipt">
       <div className="cart-receipt__top">
         <span aria-hidden="true" className="cart-receipt__mark">
-          Tulsimalas / Bag
+          <BrandLogo alt="" className="cart-receipt__logo" />
+          <span>/ Bag</span>
         </span>
         <p className="cart-receipt__eyebrow">Order summary</p>
         <h2>Printed for you</h2>

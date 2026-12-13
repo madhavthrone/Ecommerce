@@ -53,11 +53,6 @@ export function PolicyLayout({
           <p className="policy-updated">Last updated {lastUpdated}</p>
         ) : null}
         <p className="policy-description">{description}</p>
-        <p className="policy-draft-note" role="note">
-          Draft for Tulsimalas. Business identity,
-          jurisdiction, contact details, and final operating policies must be
-          confirmed before this page is used as a live customer policy.
-        </p>
         <PolicyChips currentPath={currentPath} />
       </header>
 
@@ -69,6 +64,13 @@ export function PolicyLayout({
           ))}
         </article>
       </div>
+      <p className="mt-8 border-t border-store-line pt-5 text-sm text-store-muted">
+        Questions about this policy?{" "}
+        <Link className="font-medium text-store-ink underline" href="/contact">
+          Contact us
+        </Link>
+        .
+      </p>
       <PolicyPager currentPath={currentPath} />
       <PolicyMotion />
       <BackToTop />

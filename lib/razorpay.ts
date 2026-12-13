@@ -25,7 +25,7 @@ export function getRazorpayOrderFailureMessage(code: string | null): string {
     : "";
   const guidance =
     code === "AUTHENTICATION_ERROR"
-      ? " Verify the server-side test key ID and secret pair."
+      ? " Verify that the server-side key ID and secret belong to the same Razorpay account."
       : code === "GATEWAY_ERROR" || code === "SERVER_ERROR"
         ? " Please retry shortly."
         : code === "BAD_REQUEST_ERROR"
@@ -36,7 +36,7 @@ export function getRazorpayOrderFailureMessage(code: string | null): string {
 }
 
 const configSchema = z.object({
-  keyId: z.string().regex(/^rzp_test_[A-Za-z0-9]+$/),
+  keyId: z.string().regex(/^rzp_(test|live)_[A-Za-z0-9]+$/),
   keySecret: z.string().min(1),
   webhookSecret: z.string().min(1),
 });
@@ -53,7 +53,7 @@ export function getRazorpayConfig() {
 export function getRazorpayCheckoutConfig() {
   const parsedKeyId = z
     .string()
-    .regex(/^rzp_test_[A-Za-z0-9]+$/)
+    .regex(/^rzp_(test|live)_[A-Za-z0-9]+$/)
     .safeParse(process.env.RAZORPAY_KEY_ID);
   const keyId = parsedKeyId.success ? parsedKeyId.data : null;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;

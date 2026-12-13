@@ -8,7 +8,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
 - **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are documented as sample data but do not show a `TEST` badge on product cards; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
-- **Blocking business decisions:** Verified product details/prices/imagery, official brand assets, social URLs, approved posts/photos, shipping/returns policy, and application hosting provider. Configure and verify the selected Hostinger email and persistent image-storage settings.
+- **Blocking business decisions:** Verified product details/prices/imagery, official social URLs, approved posts/photos, exact shipping charges/free-shipping threshold, registered business postal address, and application hosting provider. The user-approved India-wide 7–10 working day delivery estimate and damage/defect return terms are implemented. The supplied Tulsimalas wordmark is used consistently; the favicon awaits a user-provided asset. Configure and verify the selected Hostinger email and persistent image-storage settings.
 - **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until a consent/retention policy is approved.
 - **Admin 2FA and uploads:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while Hostinger SMTP is configured. Uploads use the Hostinger-compatible persistent filesystem path; production storage configuration and verification remain pending.
 - **Reels feature:** The additive Prisma model, shortcode-only input parser, protected admin manager/APIs, public feed, and homepage embed section are implemented. The cover-column migration was applied to MySQL and Prisma Client regenerated; browser/accessibility checks remain pending.
@@ -35,7 +35,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Restore the reels carousel's perspective 3D arc and continuous card movement, including with two active reels; render one eager Instagram embed for each active reel, including reels beyond the first seven.
 - [x] Eagerly load displayed Instagram reel embeds before the section enters view and show reel embeds in side cards instead of generic “View reel” labels.
 
-- [ ] Confirm brand name, logo, product type/content, and imagery rights.
+- [ ] Confirm product type/content and imagery rights.
 - [x] Inspect starter page, layout, global styles, and project configuration before changing UI.
 - [x] Define a responsive design system using Tailwind, Astryx neutral theme, and CSS custom properties.
 - [x] Build shared site header, navigation, search entry point, footer, and concept-store announcement.
@@ -52,7 +52,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add a mobile-safe floating social dock outside admin routes; keep controls visibly unavailable until official profile URLs are supplied.
 - [x] Remove the app-wide route skeleton; stream home product carousels separately without carousel placeholders, retaining product-specific skeletons and lazy-loaded product images.
 - [x] Build category listing, search results, and empty states.
-- [x] Add footer-linked draft pages for privacy, shipping, returns/refunds, and terms; flag unknown legal and business details for confirmation.
+- [x] Add footer-linked privacy, shipping, returns/refunds, and terms pages with customer-facing policies.
 - [x] Add a responsive dark-green category bar below the header on non-home pages, with a Show all categories link and a responsive `/categories` directory.
 - [x] Build product detail page with availability and quantity/add-to-cart affordances.
 - [x] Revert the “Hold It Up” product-detail presentation at the user's request, restoring the pre-redesign page and preserving existing commerce behavior.
@@ -90,6 +90,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Keep Google ratings hidden; add verified-order onsite reviews with administrator moderation and TEST labels for test records.
 - [x] Replace review-rating dropdown with a keyboard-accessible five-star selector that previews gold stars on hover and commits the clicked rating.
 - [x] Show approved, non-test database reviews in the homepage review carousel; hide the section when none exist and do not display placeholder review copy.
+- [x] Show the approved, non-test average rating and review count to all visitors beneath each product title, linked to the product review section.
 - [x] Remove the TEST pill from admin review cards while retaining the test-data toggle and public test-review label.
 - [x] Add social footer placeholders; defer real URLs and story/photo posts until original approved content is supplied. The desktop floating dock and footer both include Instagram and WhatsApp placeholders while official handles are pending.
 - [x] Bound catalogue-list image reads to four images per product.
@@ -144,7 +145,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add server-validated cash-on-delivery orders, with COD disabled by default and administrator confirmation before treating collected cash as paid.
 - [x] Add customer payment retry for pending Razorpay orders; expire unpaid reservations, cancel orders, and release stock after the reservation window.
 - [x] Add owner-scoped cancellation and return requests with required reasons, optional customer details/questions, and administrator review.
-- [x] Persist a dedicated fulfilment timestamp so payment updates do not extend the configured return window.
+- [x] Use the delivery-confirmation timestamp to enforce the fixed 72-hour damage/defect return window.
 - [x] Add up to three saved customer delivery addresses with owner-scoped APIs and selectable address cards in checkout.
 - [x] Add product-review persistence, server-side completed-order eligibility, moderation APIs, and validation tests.
 - [ ] Add tests for order creation, price calculation, and inventory edge cases.
@@ -157,6 +158,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Enter verification codes in six sequential digit fields with auto-advance, paste, and keyboard navigation.
 - [x] Let customers create/sign in to unverified accounts, use a dedicated `/verify-email` page immediately or later from their profile/checkout, and enforce verified email at checkout and customer order APIs.
 - [x] Add a protected, searchable customer list with verification-code resend, account disable/restore, and hard-delete confirmation.
+- [x] Let an existing administrator promote an active, email-verified customer after server-side current-password verification; audit successful role changes.
 - [x] Add customer self-service account deletion; revoke sessions and remove profile/auth data, anonymizing personal order/service-request details when order history exists.
 - [ ] Browser-verify admin customer actions, disabled sign-in rejection, verification delivery/local capture, and both account-deletion branches with test accounts.
 - [ ] Configure Hostinger SMTP with an approved sender mailbox and production secrets; verify OTP and password-reset delivery before production account use.
@@ -176,7 +178,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add product search, category/status filters, top-of-list quantity-per-page control (8/16/24/48) with numbered navigation and result ranges, quick edits, dedicated product editing, and lifecycle actions.
 - [x] Apply shared numbered pagination, range summaries, and 10/25/50/100 page sizes to admin product, category, customer, order, review, request, and notification lists; render customer accounts in a responsive table.
 - [x] Add admin order/review pending-count badges, an admin-only notification dropdown, and a notifications inbox backed by current pending records.
-- [x] Add a protected Store settings page with COD and return-window controls backed by a generic persisted key/value setting model; record setting changes in the admin audit log.
+- [x] Add a protected Store settings page with COD controls backed by a generic persisted key/value setting model; record setting changes in the admin audit log. The fixed 72-hour damage/defect return policy is not admin-configurable.
 - [x] Remove the protected Homepage content editor; homepage feature sections remain static.
 - [x] Keep homepage editing responsive while typing, validate carousel alt text before saving, and explain that uploads require the local development server.
 - [x] Prioritize admin navigation and anchor Store settings at the bottom of the sidebar.
@@ -200,8 +202,8 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Confirm online payment methods/provider for production.
 - [ ] Confirm shipping coverage, fulfillment process, and provider.
 - [ ] Choose approved shipping rules/provider before enabling pincode serviceability or estimated delivery dates.
-- [ ] Set up sandbox credentials securely outside source control.
-- [x] Implement Razorpay checkout, server-side payment verification, and webhook handlers with guarded order/payment states; production provider mode remains unconfirmed.
+- [x] Set up a secure Razorpay credential path outside source control; support test and live key IDs through validated server configuration.
+- [x] Implement Razorpay checkout, server-side payment verification, and webhook handlers with guarded order/payment states; checkout loading, unavailable, failure, cancellation, and retry states are surfaced.
 - [x] Surface sanitized Razorpay provider error codes and safe setup/retry guidance when checkout preparation fails; never return credentials or raw provider payloads.
 - [x] Implement idempotent webhook handling; sandbox replay and transition tests remain pending.
 - [ ] Test success, failure, cancellation, duplicate webhook, and refund/manual handling.
@@ -214,8 +216,10 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Test realistic peak concurrency, not only daily visitor totals.
 - [ ] Verify production environment variables, database backups, monitoring, and recovery.
 - [x] Add operator-run MySQL backup and guarded restore commands, plus Next.js server error and database-health webhook alerts; scheduling, hosted snapshots, alert ownership, and recovery drills remain pending.
-- [x] Add admin operations status for app/database/auth, alert configuration, and local backup presence; add persisted shipping rates, free-shipping threshold, return window, low-stock threshold, and out-of-stock catalogue visibility.
-- [ ] Confirm privacy, terms, shipping, cancellation, return/refund, and contact policies.
+- [x] Add admin operations status for app/database/auth, alert configuration, and local backup presence; add persisted shipping rates, free-shipping threshold, low-stock threshold, and out-of-stock catalogue visibility.
+- [x] Defer global Lenis/GSAP/ScrollTrigger imports until after client hydration and skip loading them when reduced motion is requested; production Core Web Vitals verification remains pending.
+- [x] Patch the reported transitive `js-yaml`, `deepmerge-ts`, and `effect` advisories with pnpm workspace overrides; targeted advisory rescan is clean. Recurring dependency scanning remains pending.
+- [ ] Complete legal review of privacy, terms, shipping, cancellation, and return/refund policies; add the registered business postal address to contact/policy details.
 - [ ] Confirm domain, deployment target, and production rollout/rollback procedure.
 - [ ] Only claim production readiness after critical journeys and operational checks pass.
 
@@ -258,7 +262,9 @@ Do not enable paid/live services or publish policy claims without explicit appro
 - [ ] Configure recurring off-host encrypted backups, managed database snapshots/PITR, centralized event storage and latency monitoring, client-side and handled payment/upload alerts, dependency scanning, and load tests at expected peak concurrency.
 - [ ] Verify indexing/query performance, caching, response compression, font/image performance, and Core Web Vitals with representative catalogue data.
 - [ ] Confirm privacy/cookie, terms, shipping, cancellation, return/refund, and contact policies and publish only approved content.
-- [ ] Add sitemap/canonical metadata and verify SEO, 404/500/maintenance behavior, and browser back/forward handling.
+- [x] Add sitemap/canonical metadata and ensure only intended public routes are indexable.
+- [x] Add agent-facing discovery: plain-text `llms.txt`, markdown homepage responses for `Accept: text/markdown`, public Store/Product structured data, WebMCP catalogue search, and a read-only MCP catalogue endpoint/server card. Build, TypeScript, tests, and targeted lint pass; local HTTP smoke verification could not connect to the running server from this sandbox.
+- [ ] Verify 404/500/maintenance behavior and browser back/forward handling.
 - [ ] Run end-to-end, security, and load tests against the launch environment before claiming production readiness.
 
 ## Production readiness backlog (future TODOs)

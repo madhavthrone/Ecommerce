@@ -21,15 +21,19 @@ import { ProductDiscovery } from "@/components/store/product-discovery";
 import { ProductReviews } from "@/components/store/product-reviews";
 import { ProductDescription } from "@/components/store/product-description";
 import { StoreImage } from "@/components/store/store-image";
+import { whatsappChatUrl } from "@/lib/store-social-links";
+import type { PublicProductRatingSummary } from "@/lib/public-reviews";
 
 export function ProductDetail({
   product,
   recommendations,
   complementary,
+  ratingSummary,
 }: {
   product: StoreProduct;
   recommendations: StoreProduct[];
   complementary: StoreProduct[];
+  ratingSummary: PublicProductRatingSummary | null;
 }) {
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -227,6 +231,27 @@ export function ProductDetail({
           <h1 className="product-detail__title">
             {product.name}
           </h1>
+          {ratingSummary && ratingSummary.total > 0 && ratingSummary.averageRating !== null ? (
+            <a
+              aria-label={`Average rating ${ratingSummary.averageRating.toFixed(1)} out of 5 from ${ratingSummary.total} ${ratingSummary.total === 1 ? "review" : "reviews"}`}
+              className="mb-4 inline-flex items-center gap-2 text-sm text-store-ink no-underline hover:underline"
+              href="#product-reviews"
+            >
+              <span aria-hidden="true" className="text-amber-500">★</span>
+              <strong>{ratingSummary.averageRating.toFixed(1)} / 5</strong>
+              <span className="text-store-muted">
+                ({ratingSummary.total} {ratingSummary.total === 1 ? "review" : "reviews"})
+              </span>
+            </a>
+          ) : ratingSummary ? (
+            <p className="mb-4 text-sm text-store-muted">
+              {ratingSummary.total === 0 ? "No ratings yet." : "Rating unavailable."}
+            </p>
+          ) : (
+            <p className="mb-4 text-sm text-store-muted" role="status">
+              Rating temporarily unavailable.
+            </p>
+          )}
           <div className="product-detail__price-row">
             <span className="product-detail__price">
               {formatPrice(product.pricePaise)}
@@ -244,8 +269,8 @@ export function ProductDetail({
             </p>
           ) : null}
           <p className="product-detail__shipping-note">
-            Shipping follows the same store-wide settings for every product.
-            Charges are confirmed at checkout.
+            Expected delivery: 7–10 working days across India, subject to
+            serviceability. Shipping charges, if any, are shown at checkout.
           </p>
           <div className="product-detail__availability" role="status">
             <span
@@ -327,18 +352,29 @@ export function ProductDetail({
             <details className="product-detail__accordion">
               <summary>Shipping</summary>
               <p>
-                The same store-wide shipping settings apply to all products.
-                The current checkout uses sample shipping rates; final rates
-                have not been approved. Pincode serviceability and delivery
-                estimates are not available yet.
+                Expected delivery is 7–10 working days across India, subject to
+                postal-code and courier serviceability. Any applicable shipping
+                charge is shown at checkout. Tracking details appear in your
+                order information when available.
               </p>
             </details>
             <details className="product-detail__accordion">
-              <summary>Returns &amp; replacement</summary>
+              <summary>Returns &amp; refunds</summary>
               <p>
-                Return and replacement terms are not configured yet. Please
-                confirm the store policy before ordering; no return or
-                replacement period is promised on this page.
+                Returns are accepted only for damaged or defective items
+                reported within 72 hours of delivery. Send an unboxing video
+                through{" "}
+                <a
+                  href={whatsappChatUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  WhatsApp
+                </a>{" "}
+                and submit a request from your order details. The store covers
+                return shipping for approved claims; a refund or replacement
+                may be offered after review. Refunds take 7–15 working days
+                after initiation.
               </p>
             </details>
           </div>

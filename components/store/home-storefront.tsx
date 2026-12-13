@@ -19,8 +19,14 @@ import {
 import { getActiveStoreReels } from "@/lib/reels";
 import { listPublicReviews } from "@/lib/public-reviews";
 import { HomeReviewCarousel } from "@/components/store/home-review-carousel";
-import { HomeLocationSection } from "@/components/store/home-location-section";
-import { instagramProfileUrl } from "@/lib/store-social-links";
+import { JsonLdScript } from "@/components/store/json-ld-script";
+import { WebMcpRegistration } from "@/components/store/webmcp-registration";
+import { getSiteOrigin } from "@/lib/site-url";
+import { createProductStructuredData } from "@/lib/structured-data";
+import {
+  instagramProfileUrl,
+  storePhoneNumber,
+} from "@/lib/store-social-links";
 
 const ownedBrands = [
   {
@@ -33,7 +39,11 @@ const ownedBrands = [
     url: "https://japacounters.in",
     logo: "/brand-logos/japacounters.png",
   },
-  { name: "Tulsimalas", url: "https://tulsimalas.in" },
+  {
+    name: "Tulsimalas",
+    url: "https://tulsimalastore.in",
+    logo: "/brand/tulsimalas-logo.svg",
+  },
   { name: "Japamalas", url: "https://japamalas.in" },
   { name: "Krsnin", url: "https://krsnin.in" },
 ] as const;
@@ -44,9 +54,28 @@ export async function HomeStorefront({
   categories: StoreCategory[];
 }) {
   const publicReviews = await listPublicReviews(8);
+  const siteOrigin = getSiteOrigin();
 
   return (
     <main id="main-content">
+      <WebMcpRegistration />
+      <JsonLdScript
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": `${siteOrigin}/#organization`,
+              telephone: storePhoneNumber,
+              contactPoint: {
+                "@type": "ContactPoint",
+                telephone: storePhoneNumber,
+                contactType: "customer support",
+              },
+            },
+          ],
+        }}
+      />
       <div id="home" className="sr-only" aria-hidden="true" />
       <Suspense fallback={null}>
         <ScatteredCategoryWall
@@ -173,7 +202,17 @@ export async function HomeStorefront({
         </ScrollReveal>
       </div>
 
-      <HomeLocationSection />
+      <ScrollReveal className="page-shell py-8">
+        <p className="text-sm text-store-muted">
+          Questions about the catalogue?{" "}
+          <a
+            className="font-medium text-store-ink underline underline-offset-4"
+            href={`tel:${storePhoneNumber}`}
+          >
+            Call {storePhoneNumber}
+          </a>
+        </p>
+      </ScrollReveal>
 
       <ScrollReveal className="instagram-profile page-shell">
         <section
@@ -226,18 +265,30 @@ async function HomeProductCollections({
       (product) => product.categorySlug === category.slug,
     ),
   }));
-  if (!collections.length) {
-    return (
-      <section className="page-shell bg-white py-12 md:py-16">
-        <StatusPanel
-          action={{ href: "/search", label: "Explore the catalogue" }}
-          description="Published products will appear here as the catalogue is prepared."
-          kicker="Catalogue"
-          title="Products are on their way"
-        />
-      </section>
-    );
-  }
+  const siteOrigin = getSiteOrigin();
+  const productStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": products
+      .slice(0, 24)
+      .map((product) => createProductStructuredData(product, siteOrigin)),
+  };
+  const content = collections.length ? (
+    <CountingRing collections={collections} />
+  ) : (
+    <section className="page-shell bg-white py-12 md:py-16">
+      <StatusPanel
+        action={{ href: "/search", label: "Explore the catalogue" }}
+        description="There are no collections available right now. Browse the catalogue to see current listings."
+        kicker="Catalogue"
+        title="No collections available"
+      />
+    </section>
+  );
 
-  return <CountingRing collections={collections} />;
+  return (
+    <>
+      <JsonLdScript data={productStructuredData} />
+      {content}
+    </>
+  );
 }

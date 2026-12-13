@@ -18,13 +18,16 @@ export async function generateMetadata({
   await connection();
   const { slug } = await params;
   const category = await getStoreCategoryBySlug(slug);
-  return category
-    ? {
-        title: category.name,
-        description: category.description,
-        alternates: { canonical: `/category/${category.slug}` },
-      }
-    : {};
+  if (!category) notFound();
+
+  return {
+    title: category.name,
+    description: category.description,
+    alternates: { canonical: `/category/${category.slug}` },
+    ...(category.productCount === 0
+      ? { robots: { index: false, follow: true } }
+      : {}),
+  };
 }
 
 export const instant = false;

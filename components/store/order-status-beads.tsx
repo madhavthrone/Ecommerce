@@ -3,7 +3,7 @@
 const progressSteps = [
   { id: "placed", label: "Placed" },
   { id: "processing", label: "Processing" },
-  { id: "fulfilled", label: "Fulfilled" },
+  { id: "fulfilled", label: "Delivered" },
 ] as const;
 
 export function readableOrderStatus(value: string) {

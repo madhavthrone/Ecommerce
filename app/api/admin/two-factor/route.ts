@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       }),
     ]);
 
-    await deliverVerificationOtp(account.email, otp);
+    await deliverVerificationOtp(account.email, otp, "admin-two-factor");
     recordAdminAudit({
       adminUserId: admin.userId,
       action: "admin_2fa_challenge_sent",

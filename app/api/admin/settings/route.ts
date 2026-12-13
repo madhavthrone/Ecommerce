@@ -9,7 +9,6 @@ import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 const settingsSchema = z
   .object({
     codEnabled: z.boolean().optional(),
-    returnWindowDays: z.number().int().min(1).max(30).optional(),
     lowStockThreshold: z.number().int().min(1).max(100).optional(),
     showOutOfStockProducts: z.boolean().optional(),
     deliveryChargePaise: z.number().int().min(0).max(100_000_000).optional(),

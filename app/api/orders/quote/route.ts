@@ -111,8 +111,6 @@ export async function POST(request: Request) {
     totalPaise: subtotalPaise + shippingPaise,
     allInStock: items.every((item) => item.inStock),
     shippingPolicy: {
-      isSample: true,
-      reminder: "Confirm delivery charges before launch.",
       ...shippingPolicy,
     },
   });

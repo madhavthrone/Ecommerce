@@ -3,8 +3,7 @@ import { PolicyLayout } from "@/components/store/policy-page";
 
 export const metadata: Metadata = {
   title: "Returns & refunds",
-  description:
-    "Draft return-request and refund information for Tulsimalas.",
+  description: "Return, replacement, and refund terms for damaged or defective items.",
   alternates: { canonical: "/returns-refunds" },
 };
 
@@ -12,24 +11,31 @@ export default function ReturnsRefundsPage() {
   return (
     <PolicyLayout
       currentPath="/returns-refunds"
-      description="The current prototype supports return requests, but final eligibility and refund terms still need confirmation."
+      description="Returns are accepted only for items that arrive damaged or defective."
+      lastUpdated="13 December 2026"
       sections={[
         {
-          heading: "Request window",
+          heading: "Eligible returns and reporting window",
           paragraphs: [
-            "The current store setting uses a seven-day default window from the recorded fulfilment date for submitting a return request. Confirm this window and its start date before publishing a live policy.",
+            "A return request is accepted only when an item arrives damaged or defective. Contact us and submit a return request within 72 hours of delivery. Requests for other reasons, including a change of mind, are not eligible under this policy.",
           ],
         },
         {
-          heading: "How to request a return",
+          heading: "Unboxing video and return request",
           paragraphs: [
-            "Sign in, open the relevant order, and submit a request with a reason. Requests are reviewed manually; submitting one does not mean it has been approved.",
+            "Provide an unboxing video as proof by sending it through the WhatsApp contact link on our Contact page within the same 72-hour period. Also sign in, open the order, and submit a damage or defect request. Please wait for our review and return instructions before sending an item back. Claims are reviewed individually and are not approved automatically.",
           ],
         },
         {
-          heading: "Refunds and return arrangements",
+          heading: "Return shipping and resolution",
           paragraphs: [
-            "Eligible products, condition requirements, return shipping responsibility, refund methods, and refund processing times have not been confirmed. These terms must be supplied before customers place live orders.",
+            "For an approved damage or defect claim, Tulsimalas covers the return shipping cost. After reviewing the returned item, we will confirm whether the resolution is a refund or replacement.",
+          ],
+        },
+        {
+          heading: "Refund timing",
+          paragraphs: [
+            "After a refund is approved and initiated, it takes 7–15 working days to appear. The exact credit date depends on the payment method and the relevant bank or payment provider.",
           ],
         },
       ]}

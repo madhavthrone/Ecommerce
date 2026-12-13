@@ -34,6 +34,8 @@ import {
 import {
   getRazorpayErrorCode,
   getRazorpayOrderFailureMessage,
+  getRazorpayCheckoutConfig,
+  getRazorpayConfig,
 } from "../lib/razorpay.ts";
 import {
   homepageCarouselUpdateSchema,
@@ -301,6 +303,32 @@ test("account deletion preserves order history by anonymizing accounts with orde
   assert.throws(() => getAccountDeletionMode(1.5));
 });
 
+test("Razorpay configuration accepts test and live key IDs with matching server secrets", () => {
+  const previous = {
+    keyId: process.env.RAZORPAY_KEY_ID,
+    keySecret: process.env.RAZORPAY_KEY_SECRET,
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET,
+  };
+  try {
+    process.env.RAZORPAY_KEY_ID = "rzp_test_valid123";
+    process.env.RAZORPAY_KEY_SECRET = "test-secret";
+    process.env.RAZORPAY_WEBHOOK_SECRET = "test-webhook-secret";
+    assert.equal(getRazorpayCheckoutConfig()?.keyId, "rzp_test_valid123");
+    assert.equal(getRazorpayConfig()?.keyId, "rzp_test_valid123");
+
+    process.env.RAZORPAY_KEY_ID = "rzp_live_valid123";
+    assert.equal(getRazorpayCheckoutConfig()?.keyId, "rzp_live_valid123");
+    assert.equal(getRazorpayConfig()?.keyId, "rzp_live_valid123");
+  } finally {
+    if (previous.keyId === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = previous.keyId;
+    if (previous.keySecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+    else process.env.RAZORPAY_KEY_SECRET = previous.keySecret;
+    if (previous.webhookSecret === undefined) delete process.env.RAZORPAY_WEBHOOK_SECRET;
+    else process.env.RAZORPAY_WEBHOOK_SECRET = previous.webhookSecret;
+  }
+});
+
 test("Razorpay failures expose only a validated provider code and safe retry guidance", () => {
   assert.equal(
     getRazorpayErrorCode({
@@ -318,7 +346,7 @@ test("Razorpay failures expose only a validated provider code and safe retry gui
   assert.equal(getRazorpayErrorCode(null), null);
 
   const message = getRazorpayOrderFailureMessage("AUTHENTICATION_ERROR");
-  assert.match(message, /test key ID and secret pair/);
+  assert.match(message, /key ID and secret belong to the same Razorpay account/);
   assert.match(message, /order remains unpaid/);
   assert.doesNotMatch(message, /Never expose this provider response/);
   assert.equal(

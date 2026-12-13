@@ -14,8 +14,8 @@ export function ProductGrid({
   items,
   emptyState = {
     kicker: "Catalogue",
-    title: "No products available yet",
-    description: "Published products will appear here when the catalogue is ready.",
+    title: "No products available",
+    description: "No products are currently available in this collection.",
     action: { href: "/", label: "Back to the store" },
   },
 }: {

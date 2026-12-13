@@ -1,15 +1,5 @@
 import type { MetadataRoute } from "next";
-
-function getSiteOrigin() {
-  const configured =
-    process.env.NEXT_PUBLIC_SITE_URL ?? process.env.BETTER_AUTH_URL;
-  if (!configured) return "http://localhost:3000";
-  try {
-    return new URL(configured).origin;
-  } catch {
-    return "http://localhost:3000";
-  }
-}
+import { getSiteOrigin } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
   const origin = getSiteOrigin();
@@ -29,6 +19,9 @@ export default function robots(): MetadataRoute.Robots {
           "/sign-up",
           "/wishlist",
         ],
+        other: {
+          "Content-Signal": "search=yes, ai-input=yes, ai-train=no",
+        },
       },
     ],
     sitemap: `${origin}/sitemap.xml`,

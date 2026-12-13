@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { SAMPLE_SHIPPING_POLICY } from "@/lib/shipping";
 
-export const DEFAULT_RETURN_WINDOW_DAYS = 7;
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
 type StoreSettingRow = { key: string; value: unknown };
@@ -15,7 +14,6 @@ export async function getStoreSettings() {
         key: {
           in: [
             "codEnabled",
-            "returnWindowDays",
             "lowStockThreshold",
             "showOutOfStockProducts",
             "deliveryChargePaise",
@@ -30,20 +28,12 @@ export async function getStoreSettings() {
     // while database connectivity is unavailable.
   }
   const settings = new Map(rows.map(({ key, value }) => [key, value]));
-  const returnDays = settings.get("returnWindowDays");
   const lowStockThreshold = settings.get("lowStockThreshold");
   const deliveryChargePaise = settings.get("deliveryChargePaise");
   const freeShippingThresholdPaise = settings.get("freeShippingThresholdPaise");
 
   return {
     codEnabled: settings.get("codEnabled") === true,
-    returnWindowDays:
-      typeof returnDays === "number" &&
-      Number.isInteger(returnDays) &&
-      returnDays >= 1 &&
-      returnDays <= 30
-        ? returnDays
-        : DEFAULT_RETURN_WINDOW_DAYS,
     lowStockThreshold:
       typeof lowStockThreshold === "number" && Number.isInteger(lowStockThreshold) && lowStockThreshold >= 1 && lowStockThreshold <= 100
         ? lowStockThreshold

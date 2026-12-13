@@ -11,6 +11,8 @@ import {
 import { formatPrice } from "@/lib/store-data";
 import { StoreImage } from "@/components/store/store-image";
 import { OrderStatusBeads } from "@/components/store/order-status-beads";
+import { DAMAGE_RETURN_REASONS } from "@/lib/return-policy";
+import { whatsappChatUrl } from "@/lib/store-social-links";
 
 type OrderItem = {
   productName: string;
@@ -37,7 +39,6 @@ type OrderDetail = {
   updatedAt: string;
   fulfilledAt: string | null;
   inventoryExpiresAt: string;
-  returnWindowDays: number;
   canRetryPayment: boolean;
   canRequestReturn: boolean;
   items: OrderItem[];
@@ -51,7 +52,7 @@ type OrderDetail = {
   }[];
 };
 
-const requestReasons = [
+const cancellationReasons = [
   "Ordered by mistake",
   "Changed my mind",
   "Wrong item received",
@@ -486,7 +487,7 @@ export function OrderDetailView({ reference }: { reference: string }) {
                 <span>Reason</span>
                 <select className="account-input" name="reason" required>
                   <option value="">Choose a reason</option>
-                  {requestReasons.map((reason) => (
+                  {cancellationReasons.map((reason) => (
                     <option key={reason} value={reason}>
                       {reason}
                     </option>
@@ -525,14 +526,26 @@ export function OrderDetailView({ reference }: { reference: string }) {
             >
               <h2>Request a return</h2>
               <p>
-                Submit within {order.returnWindowDays} days after fulfilment.
-                The store will review your reason and any questions.
+                Returns are only accepted for damaged or defective items.
+                Submit this request within 72 hours of delivery and send an
+                unboxing video through{" "}
+                <a
+                  className="font-medium text-store-accent underline underline-offset-2"
+                  href={whatsappChatUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  WhatsApp
+                </a>
+                . The store covers return shipping for approved claims; an
+                approved claim may receive a refund or replacement after
+                review. Refunds take 7–15 working days after initiation.
               </p>
               <label className="account-field">
-                <span>Reason for return</span>
+                <span>Damage or defect</span>
                 <select className="account-input" name="reason" required>
-                  <option value="">Choose a reason</option>
-                  {requestReasons.map((reason) => (
+                  <option value="">Choose an issue</option>
+                  {DAMAGE_RETURN_REASONS.map((reason) => (
                     <option key={reason} value={reason}>
                       {reason}
                     </option>

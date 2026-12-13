@@ -7,6 +7,7 @@ import {
   AdminNotificationDropdown,
   useAdminNotifications,
 } from "@/components/admin/admin-notification-center";
+import { BrandLogo } from "@/components/store/brand-logo";
 
 const navigation = [
   { label: "Overview", href: "/admin" },
@@ -27,8 +28,12 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="admin-global-header">
-        <Link className="admin-global-header__brand" href="/admin">
-          Tulsimalas<span>.</span>
+        <Link
+          aria-label="Tulsimalas admin"
+          className="admin-global-header__brand"
+          href="/admin"
+        >
+          <BrandLogo alt="" className="admin-global-header__brand-image" />
         </Link>
         <div className="admin-global-header__actions">
           <Link className="admin-global-header__store-link" href="/">

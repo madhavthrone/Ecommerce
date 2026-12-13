@@ -5,7 +5,6 @@ import { extractErrorMessage, fetchWithRetry } from "@/lib/fetch-client";
 
 type Settings = {
   codEnabled: boolean;
-  returnWindowDays: number;
   lowStockThreshold: number;
   showOutOfStockProducts: boolean;
   deliveryChargePaise: number;
@@ -23,7 +22,6 @@ type OperationsStatus = {
 export function StoreSettings() {
   const [settings, setSettings] = useState<Settings>({
     codEnabled: false,
-    returnWindowDays: 7,
     lowStockThreshold: 5,
     showOutOfStockProducts: true,
     deliveryChargePaise: 9900,
@@ -36,7 +34,6 @@ export function StoreSettings() {
   const [operations, setOperations] = useState<OperationsStatus | null>(null);
   const [operationsError, setOperationsError] = useState("");
   const [drafts, setDrafts] = useState({
-    returnWindowDays: "7",
     deliveryChargeRupees: "99.00",
     freeShippingThresholdRupees: "999.00",
     lowStockThreshold: "5",
@@ -61,8 +58,6 @@ export function StoreSettings() {
           body.settings === null ||
           !("codEnabled" in body.settings) ||
           typeof body.settings.codEnabled !== "boolean" ||
-          !("returnWindowDays" in body.settings) ||
-          typeof body.settings.returnWindowDays !== "number" ||
           !("lowStockThreshold" in body.settings) ||
           typeof body.settings.lowStockThreshold !== "number" ||
           !("showOutOfStockProducts" in body.settings) ||
@@ -80,7 +75,6 @@ export function StoreSettings() {
         if (controller.signal.aborted) return;
         setSettings(settings);
         setDrafts({
-          returnWindowDays: String(settings.returnWindowDays),
           deliveryChargeRupees: (settings.deliveryChargePaise / 100).toFixed(2),
           freeShippingThresholdRupees: (settings.freeShippingThresholdPaise / 100).toFixed(2),
           lowStockThreshold: String(settings.lowStockThreshold),
@@ -180,38 +174,26 @@ export function StoreSettings() {
           />
         </label>
       </section>
-      <section aria-labelledby="return-window-heading" className="admin-panel store-setting-card">
+      <section aria-labelledby="damage-return-policy-heading" className="admin-panel store-setting-card">
         <div>
           <p className="section-kicker">Aftercare</p>
-          <h2 id="return-window-heading">Return request window</h2>
+          <h2 id="damage-return-policy-heading">Damage and defect returns</h2>
           <p>
-            Customers may request a return within this many days after an order
-            is marked fulfilled. Requests require manual review; refunds are
-            not issued automatically.
+            Customers must report damage or defects within 72 hours of delivery
+            and provide an unboxing video through WhatsApp. The store covers
+            return shipping for approved claims; an approved claim may receive
+            a refund or replacement after review.
           </p>
         </div>
-        <label className="account-field store-setting-window">
-          <span>Days after fulfilment</span>
-          <input
-            className="account-input"
-            disabled={loading || saving}
-            min={1}
-            max={30}
-            onBlur={(event) => {
-              const value = Number(event.currentTarget.value);
-              if (Number.isInteger(value) && value >= 1 && value <= 30 && value !== settings.returnWindowDays) void updateSetting({ returnWindowDays: value });
-            }}
-            type="number"
-            onChange={(event) => setDrafts((current) => ({ ...current, returnWindowDays: event.currentTarget.value }))}
-            value={drafts.returnWindowDays}
-          />
-        </label>
       </section>
       <section aria-labelledby="shipping-settings-heading" className="admin-panel store-setting-card">
         <div>
           <p className="section-kicker">Delivery</p>
           <h2 id="shipping-settings-heading">Shipping rates</h2>
-          <p>These values are applied to server generated checkout quotes and new orders. Confirm the amounts before launch.</p>
+          <p>
+            These values are applied to checkout quotes and new orders.
+            Customers see applicable shipping charges before placing an order.
+          </p>
         </div>
         <div className="store-setting-fields">
           <label className="account-field"><span>Delivery charge (₹)</span><input className="account-input" type="number" min="0" step="0.01" value={drafts.deliveryChargeRupees} disabled={loading || saving} onChange={(event) => setDrafts((current) => ({ ...current, deliveryChargeRupees: event.currentTarget.value }))} onBlur={(event) => { const value = Math.round(Number(event.currentTarget.value) * 100); if (Number.isInteger(value) && value >= 0 && value !== settings.deliveryChargePaise) void updateSetting({ deliveryChargePaise: value }); }} /></label>
@@ -229,7 +211,7 @@ export function StoreSettings() {
           <label className="store-setting-switch"><span>Show out-of-stock products</span><input aria-label="Show out-of-stock products" checked={settings.showOutOfStockProducts} disabled={loading || saving} onChange={(event) => void updateSetting({ showOutOfStockProducts: event.currentTarget.checked })} role="switch" type="checkbox" /></label>
         </div>
       </section>
-      <section aria-labelledby="operations-heading" className="admin-panel store-operations-card" style={{ display: "grid", width: "100%", maxWidth: 920, gap: 18 }}>
+      <section aria-labelledby="operations-heading" className="admin-panel store-operations-card">
         <div>
           <p className="section-kicker">Operations</p>
           <h2 id="operations-heading">Health, backups and alerts</h2>
@@ -237,11 +219,11 @@ export function StoreSettings() {
         </div>
         {operationsError ? <p className="account-message" role="alert">{operationsError}</p> : null}
         {operations ? (
-          <dl className="store-operations-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 12, margin: 0 }}>
-            <div style={{ minWidth: 0, border: "1px solid var(--store-line)", padding: 14 }}><dt>Application</dt><dd>{operations.health.application}</dd></div>
-            <div style={{ minWidth: 0, border: "1px solid var(--store-line)", padding: 14 }}><dt>Database</dt><dd>{operations.health.database}</dd></div>
-            <div style={{ minWidth: 0, border: "1px solid var(--store-line)", padding: 14 }}><dt>Authentication</dt><dd>{operations.health.auth}</dd></div>
-            <div style={{ minWidth: 0, border: "1px solid var(--store-line)", padding: 14 }}><dt>Error alerts</dt><dd>{operations.alerting}</dd></div>
+          <dl className="store-operations-grid">
+            <div><dt>Application</dt><dd>{operations.health.application}</dd></div>
+            <div><dt>Database</dt><dd>{operations.health.database}</dd></div>
+            <div><dt>Authentication</dt><dd>{operations.health.auth}</dd></div>
+            <div><dt>Error alerts</dt><dd>{operations.alerting}</dd></div>
             <div><dt>Latest local dump</dt><dd>{operations.latestLocalBackup ? `${operations.latestLocalBackup.filename} · ${new Date(operations.latestLocalBackup.modifiedAt).toLocaleString()}` : "No local dump found"}</dd></div>
             <div><dt>Backup schedule / retention</dt><dd>{operations.backupSchedule} / {operations.retention}</dd></div>
           </dl>

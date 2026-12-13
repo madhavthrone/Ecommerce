@@ -15,6 +15,9 @@ let authInstance:
 export function getAuth() {
   const secret = process.env.BETTER_AUTH_SECRET;
   const baseURL = process.env.BETTER_AUTH_URL;
+  const trustedProxies = process.env.BETTER_AUTH_TRUSTED_PROXIES?.split(",")
+    .map((proxy) => proxy.trim())
+    .filter(Boolean);
   if (!secret || secret.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be at least 32 characters.");
   }
@@ -66,6 +69,9 @@ export function getAuth() {
     trustedOrigins: baseURL ? [baseURL] : undefined,
     advanced: {
       useSecureCookies: process.env.NODE_ENV === "production",
+      ...(trustedProxies?.length
+        ? { ipAddress: { trustedProxies } }
+        : {}),
     },
   }) as unknown as ReturnType<typeof betterAuth>;
   return authInstance;

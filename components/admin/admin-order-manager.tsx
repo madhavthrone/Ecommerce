@@ -51,7 +51,7 @@ function getNextAction(order: AdminOrder) {
   if (order.status === "paid" || order.status === "confirmed") {
     return { status: "processing", label: "Start fulfilment" };
   }
-  if (order.status === "processing") return { status: "fulfilled", label: "Mark fulfilled" };
+  if (order.status === "processing") return { status: "fulfilled", label: "Mark delivered" };
   if (
     order.status === "fulfilled" &&
     order.paymentProvider === "cash_on_delivery" &&

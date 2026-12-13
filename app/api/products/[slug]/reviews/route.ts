@@ -6,6 +6,7 @@ import { requireCustomer } from "@/lib/order-session";
 import { productReviewSchema } from "@/lib/review-validation";
 import { requireSameOrigin } from "@/lib/admin-api";
 import { prisma } from "@/lib/prisma";
+import { getPublicProductRatingSummary } from "@/lib/public-reviews";
 import {
   consumeRateLimit,
   getClientIp,
@@ -80,15 +81,7 @@ export async function GET(
           user: { select: { name: true } },
         },
       }),
-      prisma.productReview.aggregate({
-        where: {
-          productId: product.id,
-          status: "approved",
-          isTest: false,
-        },
-        _count: { _all: true },
-        _avg: { rating: true },
-      }),
+      getPublicProductRatingSummary(product.id),
     ]);
     const reviews: ReviewRow[] = records.map((review) => ({
       id: review.id,
@@ -140,11 +133,8 @@ export async function GET(
     return NextResponse.json(
       {
         reviews,
-        total: summary._count._all,
-        averageRating:
-          summary._avg.rating === null
-            ? null
-            : Math.round(summary._avg.rating * 10) / 10,
+        total: summary.total,
+        averageRating: summary.averageRating,
         signedIn,
         canReview,
         existingReview,

@@ -3,7 +3,7 @@ import { requireCustomer } from "@/lib/order-session";
 import { expirePendingPaymentOrder } from "@/lib/order-lifecycle";
 import { orderReferenceSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
-import { getStoreSettings } from "@/lib/store-settings";
+import { isWithinDamageReturnWindow } from "@/lib/return-policy";
 
 export async function GET(
   request: Request,
@@ -58,7 +58,6 @@ export async function GET(
       updatedAt: true,
     },
   });
-  const settings = await getStoreSettings();
   const canRetryPayment =
     row.status === "pending_payment" &&
     row.paymentStatus === "pending" &&
@@ -66,10 +65,7 @@ export async function GET(
     row.inventoryExpiresAt.getTime() > Date.now();
   const canRequestReturn =
     row.status === "fulfilled" &&
-    row.fulfilledAt !== null &&
-    Date.now() <=
-      row.fulfilledAt.getTime() +
-        settings.returnWindowDays * 24 * 60 * 60 * 1000;
+    isWithinDamageReturnWindow(row.fulfilledAt);
   return NextResponse.json(
     {
       order: {
@@ -88,7 +84,6 @@ export async function GET(
         updatedAt: row.updatedAt,
         fulfilledAt: row.fulfilledAt,
         inventoryExpiresAt: row.inventoryExpiresAt,
-        returnWindowDays: settings.returnWindowDays,
         canRetryPayment,
         canRequestReturn,
         serviceRequests,

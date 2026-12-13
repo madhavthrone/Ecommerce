@@ -1,9 +1,22 @@
 # Ongoing migration coordination
 
+## Public product ratings
+
+- **Change:** Product detail pages now compute and display the average and count only from approved, non-test `ProductReview` records. The same summary is reused by the reviews API and Product JSON-LD.
+- **Preserved behavior:** Pending, rejected, test, and customer-identity data are not included in public aggregates.
+- **Validation pending:** Live database rating aggregation and browser positioning require a reachable MySQL database and local deployment.
+
+## Razorpay status
+
+- **Credential support:** Server configuration accepts both `rzp_test_*` and `rzp_live_*` key IDs, requires server-only key and webhook secrets, and never sends secrets to the browser.
+- **Customer fallback:** Checkout and order retry surfaces now distinguish setup loading, unavailable payments, checkout cancellation, payment failure, verification failure, and unpaid-order state.
+- **Local evidence:** `.env.local` contains a test key ID and the three required credential names, but the actual values were not read or printed. Live provider verification is pending real-key, webhook, database, and browser evidence.
+
 ## Hostinger-native email and image storage
 
 - **Branch:** `w4-hostinger-email-delivery`
 - **Implemented here:** Replaced active Resend OTP/password-reset delivery with Hostinger SMTP via Nodemailer; removed Cloudinary upload code, URL validation, and Next.js image/CSP allowances. Admin uploads now require the Hostinger-compatible persistent filesystem in production. Local development email capture remains available when SMTP credentials are absent.
+- **OTP email presentation:** Account verification, administrator two-factor authentication, and account-deletion codes use a branded, responsive HTML email with a matching plain-text version. Local development captures use the same template. Code expiry and verification behavior are unchanged.
 - **Parallel change preserved:** The production Tailwind PostCSS change also updates `next.config.ts`, `package.json`, and adds `postcss.config.mjs`; it is documented below and was not reverted.
 - **Validation:** `pnpm test` passed 32/32; targeted ESLint passed; `pnpm lint` passed with six existing warnings; `pnpm exec next typegen`, `pnpm exec tsc --noEmit`, and `pnpm exec next build --webpack` passed. `pnpm build` was blocked by sandbox EPERM during Prisma's Windows query-engine DLL rename. No live SMTP or authenticated upload check was run.
 - **Legacy media:** No database or product data was inspected or changed. Existing Cloudinary image URLs are not converted; if records use them, re-upload those images through the admin UI after deployment.

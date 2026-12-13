@@ -3,8 +3,7 @@ import { PolicyLayout } from "@/components/store/policy-page";
 
 export const metadata: Metadata = {
   title: "Shipping & delivery",
-  description:
-    "Draft shipping and delivery information for Tulsimalas.",
+  description: "Shipping coverage, charges, and delivery estimates for Tulsimalas.",
   alternates: { canonical: "/shipping-policy" },
 };
 
@@ -12,30 +11,31 @@ export default function ShippingPolicyPage() {
   return (
     <PolicyLayout
       currentPath="/shipping-policy"
-      description="Shipping coverage, charges, and delivery estimates are not yet confirmed."
+      description="We deliver across India, with an expected delivery time of 7–10 working days."
+      lastUpdated="13 December 2026"
       sections={[
         {
-          heading: "Delivery areas",
+          heading: "Delivery coverage",
           paragraphs: [
-            "The regions served by the store have not been provided. Confirm serviceable locations before accepting live orders.",
+            "We deliver across India, subject to postal-code and courier serviceability. Delivery availability may vary by destination.",
           ],
         },
         {
           heading: "Shipping charges",
           paragraphs: [
-            "Any shipping threshold or charge currently displayed by the prototype is sample configuration, not a confirmed delivery offer. Final shipping charges and any free-delivery threshold must be approved and shown at checkout before launch.",
+            "Any applicable shipping charge is shown at checkout before you place your order. The checkout total includes the shipping charge displayed for that order.",
           ],
         },
         {
-          heading: "Dispatch and delivery estimates",
+          heading: "Delivery estimates and tracking",
           paragraphs: [
-            "Order processing times, carrier arrangements, tracking availability, and delivery estimates have not been confirmed. Do not rely on prototype values as delivery commitments.",
+            "Expected delivery is 7–10 working days. This is an estimate and may vary by destination, courier operations, weather, or other events outside our control. Tracking details will appear in your order information when available.",
           ],
         },
         {
-          heading: "Delivery address",
+          heading: "Delivery address and assistance",
           paragraphs: [
-            "Review the delivery address shown during checkout before placing an order. The store's process for address changes after order placement still needs to be confirmed.",
+            "Please check that your delivery address and phone number are accurate before placing an order. Contact us as soon as possible if you need to correct an address; changes may not be possible once an order is being processed or has been dispatched.",
           ],
         },
       ]}

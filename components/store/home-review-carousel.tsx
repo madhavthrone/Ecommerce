@@ -3,41 +3,9 @@
 import { useRef } from "react";
 import type { PublicReview } from "@/lib/public-reviews";
 
-const sampleReviews: PublicReview[] = [
-  {
-    id: "sample-review-1",
-    body: "Great build quality and strong thread. The beads glide effortlessly during japa. Truly satisfied with my purchase.",
-    reviewerName: "Anjali Jha",
-    rating: 5,
-  },
-  {
-    id: "sample-review-2",
-    body: "100% pure Tulsi wood with a smooth finish. Fits perfectly and feels very auspicious to wear daily. Fast delivery too!",
-    reviewerName: "Poorva Sharma",
-    rating: 5,
-  },
-  {
-    id: "sample-review-3",
-    body: "Simple, graceful aur bhakti se juda hua. Mala dekhte hi mann ko sukoon sa mila.",
-    reviewerName: "Rahul Agrawal",
-    rating: 5,
-  },
-  {
-    id: "sample-review-4",
-    body: "Lightweight, sturdy, and completely authentic. My whole family wears malas from here now. Highly recommend!",
-    reviewerName: "Kapishwar Pandey",
-    rating: 5,
-  },
-  {
-    id: "sample-review-5",
-    "body": "Original Vrindavan Tulsi! Very neat craftsmanship and respectful packaging. Worth every rupee.",    reviewerName: "Meera Nair",
-    rating: 5,
-  },
-];
-
 export function HomeReviewCarousel({ reviews }: { reviews: PublicReview[] }) {
   const railRef = useRef<HTMLDivElement>(null);
-  const visibleReviews = reviews.length ? reviews : sampleReviews;
+  if (reviews.length === 0) return null;
 
   function move(direction: -1 | 1) {
     const rail = railRef.current;
@@ -59,7 +27,7 @@ export function HomeReviewCarousel({ reviews }: { reviews: PublicReview[] }) {
           <p className="section-kicker">Kind words</p>
           <h2 id="home-reviews-title">A little love for Tulsimalas.</h2>
         </div>
-        {visibleReviews.length > 1 ? (
+        {reviews.length > 1 ? (
           <div
             className="home-reviews__controls"
             aria-label="Review carousel controls"
@@ -86,7 +54,7 @@ export function HomeReviewCarousel({ reviews }: { reviews: PublicReview[] }) {
         ref={railRef}
         aria-label="Customer reviews"
       >
-        {visibleReviews.map((review) => (
+        {reviews.map((review) => (
           <article className="home-review-card" key={review.id}>
             <div
               className="home-review-card__stars"
