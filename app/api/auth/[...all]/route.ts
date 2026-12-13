@@ -10,11 +10,9 @@ import {
 
 type RouteContext = { params: Promise<{ all: string[] }> };
 
-const handlers = toNextJsHandler(async (request: Request) => {
-  const auth = getAuth();
-  if (!auth.handler) throw new Error("Better Auth handler is unavailable.");
-  return auth.handler(request);
-});
+function getHandlers() {
+  return hasAuthEnvironment() ? toNextJsHandler(getAuth()) : null;
+}
 
 async function unavailable() {
   return NextResponse.json(
@@ -26,9 +24,8 @@ async function unavailable() {
 export async function GET(request: Request, context: RouteContext) {
   void context;
   try {
-    return hasAuthEnvironment()
-      ? await handlers.GET(request)
-      : await unavailable();
+    const handlers = getHandlers();
+    return handlers ? await handlers.GET(request) : await unavailable();
   } catch (error) {
     console.error("Auth GET error.", {
       reason: error instanceof Error ? error.name : "unknown",
@@ -52,9 +49,8 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   try {
-    return hasAuthEnvironment()
-      ? await handlers.POST(request)
-      : await unavailable();
+    const handlers = getHandlers();
+    return handlers ? await handlers.POST(request) : await unavailable();
   } catch (error) {
     console.error("Auth POST error.", {
       reason: error instanceof Error ? error.name : "unknown",
@@ -68,15 +64,18 @@ export async function POST(request: Request, context: RouteContext) {
 
 export async function PUT(request: Request, context: RouteContext) {
   void context;
-  return hasAuthEnvironment() ? handlers.PUT(request) : unavailable();
+  const handlers = getHandlers();
+  return handlers ? handlers.PUT(request) : unavailable();
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
   void context;
-  return hasAuthEnvironment() ? handlers.PATCH(request) : unavailable();
+  const handlers = getHandlers();
+  return handlers ? handlers.PATCH(request) : unavailable();
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
   void context;
-  return hasAuthEnvironment() ? handlers.DELETE(request) : unavailable();
+  const handlers = getHandlers();
+  return handlers ? handlers.DELETE(request) : unavailable();
 }

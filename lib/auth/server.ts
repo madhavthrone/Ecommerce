@@ -8,9 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { deliverVerificationOtp } from "@/lib/email-delivery";
 import { deliverPasswordReset } from "@/lib/auth/reset-email";
 
-let authInstance:
-  | ReturnType<typeof betterAuth>
-  | undefined;
+let authInstance: ReturnType<typeof betterAuth> | undefined;
 
 export function getAuth() {
   const secret = process.env.BETTER_AUTH_SECRET;
@@ -19,7 +17,7 @@ export function getAuth() {
     .map((proxy) => proxy.trim())
     .filter(Boolean);
   if (!secret || secret.length < 32) {
-    throw new Error("BETTER_AUTH_SECRET must be at least 32 characters.");
+    throw new Error("BETTER_AUTH_SECRET must contain at least 32 characters.");
   }
 
   authInstance ??= betterAuth({
@@ -27,9 +25,35 @@ export function getAuth() {
     baseURL,
     basePath: "/api/auth",
     secret,
-    database: prismaAdapter(prisma, { provider: "mysql" }),
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: true,
+          input: false,
+          returned: true,
+          defaultValue: "customer",
+        },
+        isDisabled: {
+          type: "boolean",
+          required: true,
+          input: false,
+          returned: true,
+          defaultValue: false,
+        },
+        isDeleted: {
+          type: "boolean",
+          required: true,
+          input: false,
+          returned: true,
+          defaultValue: false,
+        },
+      },
+    },
+    database: prismaAdapter(prisma, { provider: "mysql", transaction: true }),
     emailAndPassword: {
       enabled: true,
+      disableSignUp: false,
       requireEmailVerification: false,
       minPasswordLength: 8,
       maxPasswordLength: 128,
@@ -45,6 +69,7 @@ export function getAuth() {
         expiresIn: 300,
         allowedAttempts: 3,
         resendStrategy: "rotate",
+        storeOTP: "hashed",
         sendVerificationOnSignUp: false,
         overrideDefaultEmailVerification: true,
         sendVerificationOTP: async ({ email, otp }) => {
@@ -54,6 +79,17 @@ export function getAuth() {
       nextCookies(),
     ],
     databaseHooks: {
+      user: {
+        create: {
+          before: async () => ({
+            data: {
+              role: "customer",
+              isDisabled: false,
+              isDeleted: false,
+            },
+          }),
+        },
+      },
       session: {
         create: {
           before: async (session) => {

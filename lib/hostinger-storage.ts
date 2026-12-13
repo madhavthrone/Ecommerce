@@ -1,4 +1,7 @@
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const imageKeyPattern = /^[a-f0-9-]{36}\.(jpg|png|webp)$/i;
@@ -26,11 +29,25 @@ export async function putUpload({
   body: Uint8Array;
   contentType: string;
 }) {
-  void contentType;
   if (!imageKeyPattern.test(key)) throw new Error("Invalid upload key.");
   const directory = getUploadDirectory();
-  await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, key), body, { flag: "wx" });
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+
+  const target = path.join(directory, key);
+  if (path.dirname(target) !== directory) {
+    throw new Error("Invalid upload key.");
+  }
+
+  const temporary = path.join(directory, `.${key}.${randomUUID()}.tmp`);
+  try {
+    await writeFile(temporary, body, { flag: "wx", mode: 0o600 });
+    await rename(temporary, target);
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
+
+  void contentType;
   return `/api/uploads/${encodeURIComponent(key)}`;
 }
 

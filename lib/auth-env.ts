@@ -15,10 +15,9 @@ export function getAuthEnvironment() {
 
   if (!result.success) {
     throw new Error(
-      "Authentication is not configured. Set DATABASE_URL and BETTER_AUTH_SECRET.",
+      "Authentication is not configured. Set DATABASE_URL and a 32-character BETTER_AUTH_SECRET.",
     );
   }
-
   return result.data;
 }
 
