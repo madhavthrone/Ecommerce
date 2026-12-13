@@ -15,6 +15,7 @@
     "db:restore": "node scripts/db-restore.mjs",
     "db:mysql-backup": "node scripts/mysql-backup.mjs",
     "db:mysql-restore": "node scripts/mysql-restore.mjs",
+    "db:migrate-tool": "node scripts/migrate-postgres-to-mysql/run.mjs",
     "db:seed-catalog": "node scripts/seed-catalog.mjs",
     "auth:promote-admin": "node scripts/promote-admin.mjs"
   },
