@@ -7,7 +7,6 @@ export const productReviewSchema = z.object({
 
 export const reviewModerationSchema = z
   .object({
-    status: z.enum(["approved", "rejected"]).optional(),
-    isTest: z.boolean().optional(),
+    status: z.enum(["approved", "rejected"]),
   })
-  .refine((value) => value.status !== undefined || value.isTest !== undefined);
+  .strict();

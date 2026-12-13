@@ -5,7 +5,7 @@ import { whatsappChatUrl } from "@/lib/store-social-links";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Contact Tulsimalas through its published WhatsApp channel.",
+  description: "Contact Tulsimalas for catalogue and order questions.",
   alternates: { canonical: "/contact" },
 };
 
@@ -32,26 +32,29 @@ export default function ContactPage() {
             Contact Tulsimalas
           </h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-store-muted md:text-base">
-            WhatsApp is the contact channel currently published on this site.
-            Use it to send a message about the catalogue or an order.
+            {whatsappChatUrl
+              ? "Use WhatsApp to send a message about the catalogue or an order."
+              : "Our WhatsApp contact option is currently unavailable."}
           </p>
         </header>
-        <section aria-labelledby="whatsapp-contact-heading" className="max-w-3xl">
-          <h2
-            className="text-xl font-medium tracking-[-0.03em] md:text-2xl"
-            id="whatsapp-contact-heading"
-          >
-            Message us on WhatsApp
-          </h2>
-          <a
-            className="mt-5 inline-flex min-h-11 items-center border border-store-line px-5 py-2 text-sm font-medium text-store-ink underline underline-offset-4 transition-colors hover:bg-store-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-accent"
-            href={whatsappChatUrl}
-            rel="noreferrer"
-            target="_blank"
-          >
-            Open WhatsApp chat
-          </a>
-        </section>
+        {whatsappChatUrl ? (
+          <section aria-labelledby="whatsapp-contact-heading" className="max-w-3xl">
+            <h2
+              className="text-xl font-medium tracking-[-0.03em] md:text-2xl"
+              id="whatsapp-contact-heading"
+            >
+              Message us on WhatsApp
+            </h2>
+            <a
+              className="mt-5 inline-flex min-h-11 items-center border border-store-line px-5 py-2 text-sm font-medium text-store-ink underline underline-offset-4 transition-colors hover:bg-store-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-accent"
+              href={whatsappChatUrl}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Open WhatsApp chat
+            </a>
+          </section>
+        ) : null}
       </main>
     </>
   );

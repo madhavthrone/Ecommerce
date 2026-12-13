@@ -1,10 +1,15 @@
 import Link from "next/link";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { AdminFrame } from "@/components/admin/admin-frame";
+import { AdminTwoFactorGate } from "@/components/admin/admin-two-factor-gate";
 import { getAccountAccess } from "@/lib/account-access";
+import {
+  ADMIN_TWO_FACTOR_COOKIE,
+  hasValidAdminTwoFactorCookie,
+} from "@/lib/admin-two-factor";
 import { hasAuthEnvironment } from "@/lib/auth-env";
 
 export const instant = false;
@@ -37,12 +42,26 @@ export default async function AdminLayout({
     );
   }
 
+  const requestHeaders = await headers();
   const { auth } = await import("@/lib/auth");
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) redirect("/sign-in");
   const account = await getAccountAccess(session.user.id);
   if (!account || account.isDisabled || account.isDeleted) redirect("/sign-in");
   if (account.role !== "admin") redirect("/profile");
+
+  const twoFactorCookie = (await cookies()).get(
+    ADMIN_TWO_FACTOR_COOKIE,
+  )?.value;
+  if (
+    !hasValidAdminTwoFactorCookie(
+      twoFactorCookie,
+      session.user.id,
+      session.session.id,
+    )
+  ) {
+    return <AdminTwoFactorGate />;
+  }
 
   return <AdminFrame>{children}</AdminFrame>;
 }

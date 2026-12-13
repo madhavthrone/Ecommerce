@@ -529,14 +529,18 @@ export function OrderDetailView({ reference }: { reference: string }) {
                 Returns are only accepted for damaged or defective items.
                 Submit this request within 72 hours of delivery and send an
                 unboxing video through{" "}
-                <a
-                  className="font-medium text-store-accent underline underline-offset-2"
-                  href={whatsappChatUrl}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  WhatsApp
-                </a>
+                {whatsappChatUrl ? (
+                  <a
+                    className="font-medium text-store-accent underline underline-offset-2"
+                    href={whatsappChatUrl}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    WhatsApp
+                  </a>
+                ) : (
+                  "WhatsApp (contact option currently unavailable)"
+                )}
                 . The store covers return shipping for approved claims; an
                 approved claim may receive a refund or replacement after
                 review. Refunds take 7–15 working days after initiation.

@@ -1,7 +1,6 @@
 import { formatPrice, getProductHref } from "@/lib/store-data";
 import { listStoreCategories, listStoreProducts } from "@/lib/catalog";
 import { getSiteOrigin } from "@/lib/site-url";
-import { storePhoneNumber } from "@/lib/store-social-links";
 
 function escapeMarkdownLabel(value: string) {
   return value.replace(/[\\[\]]/g, "\\$&");
@@ -25,7 +24,6 @@ export async function GET() {
     `- [Contact Tulsimalas](${origin}/contact)`,
     `- [All categories](${origin}/categories)`,
     `- [Search products](${origin}/search)`,
-    `- [Call ${storePhoneNumber}](tel:${storePhoneNumber})`,
     `- [Shipping policy](${origin}/shipping-policy)`,
     `- [Returns and refunds](${origin}/returns-refunds)`,
     `- [Privacy policy](${origin}/privacy-policy)`,

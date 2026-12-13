@@ -7,14 +7,12 @@ export function ProductCarousel({
   className = "",
   endHref,
   endLabel = "View all",
-  cardDrop = false,
 }: {
   label: string;
   products: StoreProduct[];
   className?: string;
   endHref?: string;
   endLabel?: string;
-  cardDrop?: boolean;
 }) {
   return (
     <div className="product-carousel">
@@ -26,22 +24,9 @@ export function ProductCarousel({
         {products.map((product, index) => (
           <div
             className="product-carousel__item"
-            data-card-drop-id={cardDrop ? product.id : undefined}
             data-stagger-index={Math.min(index, 8)}
             key={product.id}
           >
-            {cardDrop ? (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="product-card__drop-shadow product-card__drop-shadow--high"
-                />
-                <span
-                  aria-hidden="true"
-                  className="product-card__drop-shadow product-card__drop-shadow--final"
-                />
-              </>
-            ) : null}
             <ProductCard product={product} />
           </div>
         ))}

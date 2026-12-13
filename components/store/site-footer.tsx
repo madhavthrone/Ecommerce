@@ -22,6 +22,9 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
           <Link href="/returns-refunds">Returns</Link>
           <Link href="/terms-and-conditions">Terms</Link>
         </nav>
+        <p className="mt-3 text-center text-xs text-store-muted">
+          © {new Date().getFullYear()} Tulsimalas. All rights reserved.
+        </p>
       </footer>
     );
   }
@@ -99,15 +102,17 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
               >
                 Instagram
               </a>
-              <a
-                aria-label="Chat with us on WhatsApp"
-                className="footer-link"
-                href={whatsappChatUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                WhatsApp
-              </a>
+              {whatsappChatUrl ? (
+                <a
+                  aria-label="Chat with us on WhatsApp"
+                  className="footer-link"
+                  href={whatsappChatUrl}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  WhatsApp
+                </a>
+              ) : null}
             </div>
           </div>
         </ScrollReveal>
@@ -133,7 +138,9 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
       </div>
       <div className="border-t border-white/15">
         <div className="page-shell flex flex-col gap-2 py-5 text-xs text-white/50 sm:flex-row sm:justify-between">
-          <span>© Tulsimalas</span>
+          <span>
+            © {new Date().getFullYear()} Tulsimalas. All rights reserved.
+          </span>
           <span>Made for a more mindful everyday</span>
         </div>
       </div>

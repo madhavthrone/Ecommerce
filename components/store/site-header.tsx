@@ -9,24 +9,82 @@ import { StoreIcon } from "@/components/store/icons";
 import { SearchBox } from "@/components/store/search-box";
 import { useWishlist } from "@/components/store/wishlist-provider";
 import { authClient } from "@/lib/auth-client";
+import { hasVerifiedAdminAccess } from "@/lib/admin-header-access";
+import { getSafeSessionStorage } from "@/lib/browser-storage";
+
+const signInReminderStorageKey = "store-sign-in-reminder-shown";
 
 export function SiteHeader() {
   const pathname = usePathname();
   const { itemCount, openDrawer } = useCart();
   const { products: wishlistProducts } = useWishlist();
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
+  const [showSignInReminder, setShowSignInReminder] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const cartIconRef = useRef<HTMLSpanElement>(null);
   const previousItemCount = useRef(itemCount);
   const hasMounted = useRef(false);
-  const { data: session } = authClient.useSession();
+  const signInReminderShown = useRef(false);
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const sessionUser = session?.user as
     | { role?: string; emailVerified?: boolean }
     | undefined;
-  const isVerifiedAdmin =
-    sessionUser?.role === "admin" && sessionUser.emailVerified === true;
+  const isVerifiedAdmin = hasVerifiedAdminAccess(sessionUser);
   const menuOpen = openMenuPath === pathname;
+
+  useEffect(() => {
+    if (
+      sessionPending ||
+      session?.user.id ||
+      pathname.startsWith("/admin") ||
+      ["/profile", "/sign-in", "/sign-up"].includes(pathname) ||
+      window.matchMedia("(max-width: 639px)").matches ||
+      signInReminderShown.current
+    ) {
+      return;
+    }
+
+    const storage = getSafeSessionStorage();
+    try {
+      if (storage?.getItem(signInReminderStorageKey) === "shown") {
+        signInReminderShown.current = true;
+        return;
+      }
+    } catch {
+      // The reminder can still be shown when browser storage is restricted.
+    }
+
+    const showTimer = window.setTimeout(() => {
+      signInReminderShown.current = true;
+      try {
+        storage?.setItem(signInReminderStorageKey, "shown");
+      } catch {
+        // The in-memory guard still prevents repeat reminders on this page.
+      }
+      setShowSignInReminder(true);
+    }, 900);
+    const hideTimer = window.setTimeout(
+      () => setShowSignInReminder(false),
+      2600,
+    );
+
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+      setShowSignInReminder(false);
+    };
+  }, [pathname, session?.user.id, sessionPending]);
+
+  function dismissSignInReminder() {
+    signInReminderShown.current = true;
+    setShowSignInReminder(false);
+    try {
+      getSafeSessionStorage()?.setItem(signInReminderStorageKey, "shown");
+    } catch {
+      // The in-memory guard still prevents repeat reminders on this page.
+    }
+  }
 
   useEffect(() => {
     let previousScrollY = window.scrollY;
@@ -156,14 +214,38 @@ export function SiteHeader() {
               ) : null}
               <span className="sr-only">Wishlist</span>
             </Link>
-            <Link
-              href="/profile"
-              className="icon-button header-profile-link"
-              aria-label="Profile or sign in"
-              data-tooltip="Profile"
-            >
-              <StoreIcon name="user" />
-            </Link>
+            <div className="header-profile-reminder">
+              <Link
+                href="/profile"
+                className="icon-button header-profile-link"
+                aria-label="Profile or sign in"
+                data-tooltip="Profile"
+              >
+                <StoreIcon name="user" />
+              </Link>
+              {showSignInReminder ? (
+                <div
+                  className="header-sign-in-reminder"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  <Link
+                    href={`/sign-in?next=${encodeURIComponent(pathname)}`}
+                    onClick={dismissSignInReminder}
+                  >
+                    Sign in to view your account and orders
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label="Dismiss sign-in reminder"
+                    onClick={dismissSignInReminder}
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : null}
+            </div>
             <button
               type="button"
               className="icon-button gap-2"

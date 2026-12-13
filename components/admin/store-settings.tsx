@@ -196,8 +196,62 @@ export function StoreSettings() {
           </p>
         </div>
         <div className="store-setting-fields">
-          <label className="account-field"><span>Delivery charge (₹)</span><input className="account-input" type="number" min="0" step="0.01" value={drafts.deliveryChargeRupees} disabled={loading || saving} onChange={(event) => setDrafts((current) => ({ ...current, deliveryChargeRupees: event.currentTarget.value }))} onBlur={(event) => { const value = Math.round(Number(event.currentTarget.value) * 100); if (Number.isInteger(value) && value >= 0 && value !== settings.deliveryChargePaise) void updateSetting({ deliveryChargePaise: value }); }} /></label>
-          <label className="account-field"><span>Free delivery from (₹)</span><input className="account-input" type="number" min="0" step="0.01" value={drafts.freeShippingThresholdRupees} disabled={loading || saving} onChange={(event) => setDrafts((current) => ({ ...current, freeShippingThresholdRupees: event.currentTarget.value }))} onBlur={(event) => { const value = Math.round(Number(event.currentTarget.value) * 100); if (Number.isInteger(value) && value >= 0 && value !== settings.freeShippingThresholdPaise) void updateSetting({ freeShippingThresholdPaise: value }); }} /></label>
+          <label className="account-field">
+            <span>Delivery charge (₹)</span>
+            <input
+              className="account-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={drafts.deliveryChargeRupees}
+              disabled={loading || saving}
+              onChange={(event) => {
+                const deliveryChargeRupees = event.currentTarget.value;
+                setDrafts((current) => ({
+                  ...current,
+                  deliveryChargeRupees,
+                }));
+              }}
+              onBlur={(event) => {
+                const value = Math.round(Number(event.currentTarget.value) * 100);
+                if (
+                  Number.isInteger(value) &&
+                  value >= 0 &&
+                  value !== settings.deliveryChargePaise
+                ) {
+                  void updateSetting({ deliveryChargePaise: value });
+                }
+              }}
+            />
+          </label>
+          <label className="account-field">
+            <span>Free delivery from (₹)</span>
+            <input
+              className="account-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={drafts.freeShippingThresholdRupees}
+              disabled={loading || saving}
+              onChange={(event) => {
+                const freeShippingThresholdRupees = event.currentTarget.value;
+                setDrafts((current) => ({
+                  ...current,
+                  freeShippingThresholdRupees,
+                }));
+              }}
+              onBlur={(event) => {
+                const value = Math.round(Number(event.currentTarget.value) * 100);
+                if (
+                  Number.isInteger(value) &&
+                  value >= 0 &&
+                  value !== settings.freeShippingThresholdPaise
+                ) {
+                  void updateSetting({ freeShippingThresholdPaise: value });
+                }
+              }}
+            />
+          </label>
         </div>
       </section>
       <section aria-labelledby="inventory-settings-heading" className="admin-panel store-setting-card">
@@ -207,7 +261,32 @@ export function StoreSettings() {
           <p>Set when products show a low stock label and whether unavailable products appear in catalogue listings.</p>
         </div>
         <div className="store-setting-fields">
-          <label className="account-field"><span>Low stock label at or below</span><input className="account-input" type="number" min="1" max="100" value={drafts.lowStockThreshold} disabled={loading || saving} onChange={(event) => setDrafts((current) => ({ ...current, lowStockThreshold: event.currentTarget.value }))} onBlur={(event) => { const value = Number(event.currentTarget.value); if (Number.isInteger(value) && value >= 1 && value <= 100 && value !== settings.lowStockThreshold) void updateSetting({ lowStockThreshold: value }); }} /></label>
+          <label className="account-field">
+            <span>Low stock label at or below</span>
+            <input
+              className="account-input"
+              type="number"
+              min="1"
+              max="100"
+              value={drafts.lowStockThreshold}
+              disabled={loading || saving}
+              onChange={(event) => {
+                const lowStockThreshold = event.currentTarget.value;
+                setDrafts((current) => ({ ...current, lowStockThreshold }));
+              }}
+              onBlur={(event) => {
+                const value = Number(event.currentTarget.value);
+                if (
+                  Number.isInteger(value) &&
+                  value >= 1 &&
+                  value <= 100 &&
+                  value !== settings.lowStockThreshold
+                ) {
+                  void updateSetting({ lowStockThreshold: value });
+                }
+              }}
+            />
+          </label>
           <label className="store-setting-switch"><span>Show out-of-stock products</span><input aria-label="Show out-of-stock products" checked={settings.showOutOfStockProducts} disabled={loading || saving} onChange={(event) => void updateSetting({ showOutOfStockProducts: event.currentTarget.checked })} role="switch" type="checkbox" /></label>
         </div>
       </section>

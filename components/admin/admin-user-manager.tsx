@@ -369,78 +369,117 @@ export function AdminUserManager() {
                       </td>
                       <td>{user.orderCount}</td>
                       <td>
-                        <div className="admin-user-actions">
-                          {!user.emailVerified && !user.isDisabled ? (
-                            <button
-                              className="admin-secondary-action"
-                              disabled={busy}
-                              onClick={() =>
-                                void runAction(user, "verification")
-                              }
-                              type="button"
-                            >
-                              {busy ? "Sending…" : "Send verification"}
-                            </button>
-                          ) : null}
-                          {user.emailVerified && !user.isDisabled ? (
-                            <button
-                              className="admin-secondary-action"
-                              disabled={busy}
-                              onClick={() => {
-                                setPendingConfirmation({
-                                  userId: user.id,
-                                  action: "promote",
-                                });
-                                setPromotionPassword("");
-                                setDeleteConfirmation("");
-                              }}
-                              type="button"
-                            >
-                              Promote to admin
-                            </button>
-                          ) : null}
-                          {user.isDisabled ? (
-                            <button
-                              className="admin-secondary-action"
-                              disabled={busy}
-                              onClick={() => void runAction(user, "enable")}
-                              type="button"
-                            >
-                              {busy ? "Enabling…" : "Enable"}
-                            </button>
-                          ) : (
-                            <button
-                              className="admin-secondary-action"
-                              disabled={busy}
-                              onClick={() => {
-                                setPendingConfirmation({
-                                  userId: user.id,
-                                  action: "disable",
-                                });
-                                setPromotionPassword("");
-                                setDeleteConfirmation("");
-                              }}
-                              type="button"
-                            >
-                              Disable
-                            </button>
-                          )}
-                          <button
-                            className="admin-user-delete-trigger"
-                            disabled={busy}
-                            onClick={() => {
-                              setPendingConfirmation({
-                                userId: user.id,
-                                action: "delete",
-                              });
-                              setPromotionPassword("");
-                              setDeleteConfirmation("");
-                            }}
-                            type="button"
+                        <details className="admin-user-actions-menu">
+                          <summary
+                            aria-label={`Manage ${user.name}`}
+                            className="admin-user-actions-menu__trigger"
                           >
-                            Delete
-                          </button>
-                        </div>
+                            <svg
+                              aria-hidden="true"
+                              fill="currentColor"
+                              height="18"
+                              viewBox="0 0 24 24"
+                              width="18"
+                            >
+                              <circle cx="5" cy="12" r="1.8" />
+                              <circle cx="12" cy="12" r="1.8" />
+                              <circle cx="19" cy="12" r="1.8" />
+                            </svg>
+                          </summary>
+                          <div
+                            aria-label={`Actions for ${user.name}`}
+                            className="admin-user-actions-menu__items"
+                            role="group"
+                          >
+                            {!user.emailVerified && !user.isDisabled ? (
+                              <button
+                                className="admin-user-actions-menu__item"
+                                disabled={busy}
+                                onClick={(event) => {
+                                  event.currentTarget
+                                    .closest("details")
+                                    ?.removeAttribute("open");
+                                  void runAction(user, "verification");
+                                }}
+                                type="button"
+                              >
+                                {busy ? "Sending…" : "Send verification"}
+                              </button>
+                            ) : null}
+                            {user.emailVerified && !user.isDisabled ? (
+                              <button
+                                className="admin-user-actions-menu__item"
+                                disabled={busy}
+                                onClick={(event) => {
+                                  event.currentTarget
+                                    .closest("details")
+                                    ?.removeAttribute("open");
+                                  setPendingConfirmation({
+                                    userId: user.id,
+                                    action: "promote",
+                                  });
+                                  setPromotionPassword("");
+                                  setDeleteConfirmation("");
+                                }}
+                                type="button"
+                              >
+                                Promote to admin
+                              </button>
+                            ) : null}
+                            {user.isDisabled ? (
+                              <button
+                                className="admin-user-actions-menu__item"
+                                disabled={busy}
+                                onClick={(event) => {
+                                  event.currentTarget
+                                    .closest("details")
+                                    ?.removeAttribute("open");
+                                  void runAction(user, "enable");
+                                }}
+                                type="button"
+                              >
+                                {busy ? "Enabling…" : "Enable"}
+                              </button>
+                            ) : (
+                              <button
+                                className="admin-user-actions-menu__item"
+                                disabled={busy}
+                                onClick={(event) => {
+                                  event.currentTarget
+                                    .closest("details")
+                                    ?.removeAttribute("open");
+                                  setPendingConfirmation({
+                                    userId: user.id,
+                                    action: "disable",
+                                  });
+                                  setPromotionPassword("");
+                                  setDeleteConfirmation("");
+                                }}
+                                type="button"
+                              >
+                                Disable
+                              </button>
+                            )}
+                            <button
+                              className="admin-user-actions-menu__item is-danger"
+                              disabled={busy}
+                              onClick={(event) => {
+                                event.currentTarget
+                                  .closest("details")
+                                  ?.removeAttribute("open");
+                                setPendingConfirmation({
+                                  userId: user.id,
+                                  action: "delete",
+                                });
+                                setPromotionPassword("");
+                                setDeleteConfirmation("");
+                              }}
+                              type="button"
+                            >
+                              Delete customer
+                            </button>
+                          </div>
+                        </details>
                       </td>
                     </tr>
                     {pending ? (

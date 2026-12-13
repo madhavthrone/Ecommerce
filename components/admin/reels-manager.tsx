@@ -204,227 +204,255 @@ export function ReelsManager() {
           Preview section
         </button>
       </header>
-      <form
-        className="reels-admin-form"
-        onSubmit={(event) => void submit(event)}
-      >
-        <h2>{editingId ? "Edit reel" : "Add a reel"}</h2>
-        <label>
-          Instagram URL or embed code
-          <input
-            required
-            value={draft.instagramInput}
-            onChange={(event) =>
-              setDraft({ ...draft, instagramInput: event.target.value })
-            }
-            placeholder="https://www.instagram.com/reel/..."
-          />
-        </label>
-        <div className="reels-admin-form__preview">
-          {instagramPreview ? (
-            <iframe
-              title="Instagram reel preview"
-              src={`https://www.instagram.com/reel/${encodeURIComponent(instagramPreview.shortcode)}/embed`}
-              loading="lazy"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
+      <div className="reels-admin-layout">
+        <form
+          className="reels-admin-form"
+          onSubmit={(event) => void submit(event)}
+        >
+          <div className="reels-admin-panel-heading">
+            <p className="section-kicker">
+              {editingId ? "Update content" : "New content"}
+            </p>
+            <h2>{editingId ? "Edit reel" : "Add a reel"}</h2>
+          </div>
+          <label>
+            Instagram URL or embed code
+            <input
+              required
+              value={draft.instagramInput}
+              onChange={(event) =>
+                setDraft({ ...draft, instagramInput: event.target.value })
+              }
+              placeholder="https://www.instagram.com/reel/..."
             />
-          ) : (
-            <span>Paste a reel link to preview its recognized post.</span>
-          )}
-        </div>
-        <label>
-          Title <small>Optional · up to 80 characters</small>
-          <input
-            maxLength={80}
-            value={draft.title}
-            onChange={(event) =>
-              setDraft({ ...draft, title: event.target.value })
-            }
-          />
-        </label>
-        <label>
-          Caption <small>Optional · up to 160 characters</small>
-          <textarea
-            maxLength={160}
-            value={draft.caption}
-            onChange={(event) =>
-              setDraft({ ...draft, caption: event.target.value })
-            }
-          />
-        </label>
-        <label className="reels-admin-form__check">
-          <input
-            type="checkbox"
-            checked={draft.isActive}
-            onChange={(event) =>
-              setDraft({ ...draft, isActive: event.target.checked })
-            }
-          />{" "}
-          Visible on site
-        </label>
-        <div className="reels-admin-form__actions">
-          <button className="admin-primary-action" disabled={busy}>
-            {busy ? "Saving…" : editingId ? "Save changes" : "Add reel"}
-          </button>
-          {editingId ? (
-            <button
-              className="admin-secondary-action"
-              type="button"
-              onClick={resetForm}
-            >
-              Cancel edit
-            </button>
-          ) : null}
-        </div>
-        {message ? (
-          <p role="status" className="reels-admin-message">
-            {message}
-          </p>
-        ) : null}
-      </form>
-      {reels.length ? (
-        <div className="reels-admin-list">
-          <h2>Reels ({reels.length})</h2>
-          <label className="reels-admin-select-all">
+          </label>
+          <div className="reels-admin-form__preview">
+            {instagramPreview ? (
+              <iframe
+                title="Instagram reel preview"
+                src={`https://www.instagram.com/reel/${encodeURIComponent(instagramPreview.shortcode)}/embed`}
+                loading="lazy"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
+              />
+            ) : (
+              <span>Paste a reel link to preview its recognized post.</span>
+            )}
+          </div>
+          <label>
+            Title <small>Optional · up to 80 characters</small>
+            <input
+              maxLength={80}
+              value={draft.title}
+              onChange={(event) =>
+                setDraft({ ...draft, title: event.target.value })
+              }
+            />
+          </label>
+          <label>
+            Caption <small>Optional · up to 160 characters</small>
+            <textarea
+              maxLength={160}
+              value={draft.caption}
+              onChange={(event) =>
+                setDraft({ ...draft, caption: event.target.value })
+              }
+            />
+          </label>
+          <label className="reels-admin-form__check">
             <input
               type="checkbox"
-              checked={selected.length === reels.length}
+              checked={draft.isActive}
               onChange={(event) =>
-                setSelected(
-                  event.target.checked ? reels.map((reel) => reel.id) : [],
-                )
+                setDraft({ ...draft, isActive: event.target.checked })
               }
             />{" "}
-            Select all
+            Visible on site
           </label>
-          {reels.map((reel, index) => (
-            <article
-              key={reel.id}
-              className="reels-admin-row"
-              draggable
-              onDragStart={() => {
-                draggedIndex.current = index;
-              }}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={() => void reorderTo(index)}
-            >
-              <input
-                aria-label={`Select ${reel.title || reel.shortcode}`}
-                type="checkbox"
-                checked={selected.includes(reel.id)}
-                onChange={(event) =>
-                  setSelected(
-                    event.target.checked
-                      ? [...selected, reel.id]
-                      : selected.filter((id) => id !== reel.id),
-                  )
-                }
-              />
-              <span className="reels-admin-row__mark" aria-hidden="true">
-                IG
-              </span>
-              <div className="reels-admin-row__copy">
-                <strong>{reel.title || "Untitled reel"}</strong>
-                <span>{reel.shortcode}</span>
-              </div>
-              <label className="reels-admin-row__active">
+          <div className="reels-admin-form__actions">
+            <button className="admin-primary-action" disabled={busy}>
+              {busy ? "Saving…" : editingId ? "Save changes" : "Add reel"}
+            </button>
+            {editingId ? (
+              <button
+                className="admin-secondary-action"
+                type="button"
+                onClick={resetForm}
+              >
+                Cancel edit
+              </button>
+            ) : null}
+          </div>
+          {message ? (
+            <p role="status" className="reels-admin-message">
+              {message}
+            </p>
+          ) : null}
+        </form>
+        <section
+          className="reels-admin-list"
+          aria-labelledby="reels-admin-list-heading"
+        >
+          <header className="reels-admin-list__header">
+            <div className="reels-admin-panel-heading">
+              <p className="section-kicker">Content library</p>
+              <h2 id="reels-admin-list-heading">Added reels</h2>
+            </div>
+            <span className="reels-admin-count">
+              {reels.length} {reels.length === 1 ? "reel" : "reels"}
+            </span>
+          </header>
+          {reels.length ? (
+            <>
+              <label className="reels-admin-select-all">
                 <input
                   type="checkbox"
-                  checked={reel.isActive}
+                  checked={selected.length === reels.length}
                   onChange={(event) =>
-                    void mutate("PATCH", {
-                      action: "toggle",
-                      id: reel.id,
-                      isActive: event.target.checked,
-                    }).catch((error) => setMessage(error.message))
+                    setSelected(
+                      event.target.checked ? reels.map((reel) => reel.id) : [],
+                    )
                   }
-                />
-                Active
+                />{" "}
+                Select all
               </label>
-              <div className="reels-admin-row__actions">
+              <div className="reels-admin-list__items">
+                {reels.map((reel, index) => (
+                  <article
+                    key={reel.id}
+                    className="reels-admin-row"
+                    draggable
+                    onDragStart={() => {
+                      draggedIndex.current = index;
+                    }}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={() => void reorderTo(index)}
+                  >
+                    <input
+                      aria-label={`Select ${reel.title || reel.shortcode}`}
+                      type="checkbox"
+                      checked={selected.includes(reel.id)}
+                      onChange={(event) =>
+                        setSelected(
+                          event.target.checked
+                            ? [...selected, reel.id]
+                            : selected.filter((id) => id !== reel.id),
+                        )
+                      }
+                    />
+                    <span className="reels-admin-row__mark" aria-hidden="true">
+                      IG
+                    </span>
+                    <div className="reels-admin-row__copy">
+                      <strong>{reel.title || "Untitled reel"}</strong>
+                      <span>{reel.shortcode}</span>
+                    </div>
+                    <label className="reels-admin-row__active">
+                      <input
+                        type="checkbox"
+                        checked={reel.isActive}
+                        onChange={(event) =>
+                          void mutate("PATCH", {
+                            action: "toggle",
+                            id: reel.id,
+                            isActive: event.target.checked,
+                          }).catch((error) => setMessage(error.message))
+                        }
+                      />
+                      Active
+                    </label>
+                    <div className="reels-admin-row__actions">
+                      <button
+                        type="button"
+                        disabled={!index}
+                        onClick={() => void move(index, -1)}
+                        aria-label={`Move ${reel.title || reel.shortcode} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === reels.length - 1}
+                        onClick={() => void move(index, 1)}
+                        aria-label={`Move ${reel.title || reel.shortcode} down`}
+                      >
+                        ↓
+                      </button>
+                      <button type="button" onClick={() => edit(reel)}>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm("Delete this reel?"))
+                            void mutate("DELETE", { id: reel.id }).catch(
+                              (error) => setMessage(error.message),
+                            );
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <div className="reels-admin-bulk">
                 <button
                   type="button"
-                  disabled={!index}
-                  onClick={() => void move(index, -1)}
-                  aria-label={`Move ${reel.title || reel.shortcode} up`}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  disabled={index === reels.length - 1}
-                  onClick={() => void move(index, 1)}
-                  aria-label={`Move ${reel.title || reel.shortcode} down`}
-                >
-                  ↓
-                </button>
-                <button type="button" onClick={() => edit(reel)}>
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm("Delete this reel?"))
-                      void mutate("DELETE", { id: reel.id }).catch((error) =>
-                        setMessage(error.message),
-                      );
+                  disabled={!selected.length}
+                  onClick={async () => {
+                    for (const id of selected)
+                      await mutate("PATCH", {
+                        action: "toggle",
+                        id,
+                        isActive: true,
+                      });
+                    setSelected([]);
+                    setMessage("Selected reels activated.");
                   }}
                 >
-                  Delete
+                  Activate selected
+                </button>
+                <button
+                  type="button"
+                  disabled={!selected.length}
+                  onClick={async () => {
+                    for (const id of selected)
+                      await mutate("PATCH", {
+                        action: "toggle",
+                        id,
+                        isActive: false,
+                      });
+                    setSelected([]);
+                    setMessage("Selected reels deactivated.");
+                  }}
+                >
+                  Deactivate selected
+                </button>
+                <button
+                  type="button"
+                  disabled={!selected.length}
+                  onClick={async () => {
+                    if (
+                      !window.confirm(`Delete ${selected.length} selected reels?`)
+                    )
+                      return;
+                    for (const id of selected)
+                      await mutate("DELETE", { id });
+                    setSelected([]);
+                  }}
+                >
+                  Delete selected
                 </button>
               </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <p className="admin-empty-state">
-          Paste an Instagram reel link. Active reels appear on the homepage.
-        </p>
-      )}
-      {reels.length ? (
-        <div className="reels-admin-bulk">
-          <button
-            type="button"
-            disabled={!selected.length}
-            onClick={async () => {
-              for (const id of selected)
-                await mutate("PATCH", { action: "toggle", id, isActive: true });
-              setSelected([]);
-              setMessage("Selected reels activated.");
-            }}
-          >
-            Activate selected
-          </button>
-          <button
-            type="button"
-            disabled={!selected.length}
-            onClick={async () => {
-              for (const id of selected)
-                await mutate("PATCH", {
-                  action: "toggle",
-                  id,
-                  isActive: false,
-                });
-              setSelected([]);
-              setMessage("Selected reels deactivated.");
-            }}
-          >
-            Deactivate selected
-          </button>
-          <button
-            type="button"
-            disabled={!selected.length}
-            onClick={async () => {
-              if (!window.confirm(`Delete ${selected.length} selected reels?`))
-                return;
-              for (const id of selected) await mutate("DELETE", { id });
-              setSelected([]);
-            }}
-          >
-            Delete selected
-          </button>
-        </div>
-      ) : null}
+            </>
+          ) : (
+            <div className="reels-admin-empty">
+              <strong>No reels added yet</strong>
+              <p>Paste a reel link in the form to start your content library.</p>
+            </div>
+          )}
+        </section>
+      </div>
       {preview && reels.length ? (
         <div
           className="reels-admin-modal"

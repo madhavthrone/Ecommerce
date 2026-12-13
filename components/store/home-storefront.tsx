@@ -6,6 +6,7 @@ import { BeadRing3D } from "@/components/store/bead-ring-3d";
 import { CountUpNumber } from "@/components/store/count-up-number";
 import { BottomBagPill } from "@/components/store/bottom-bag-pill";
 import { HomeCategoriesBand } from "@/components/store/home-categories-band";
+import { HomeLocationSection } from "@/components/store/home-location-section";
 import { ScrollReveal } from "@/components/store/scroll-reveal";
 import { ScatteredCategoryWall } from "@/components/store/scattered-product-wall";
 import { StatusPanel } from "@/components/store/status-panel";
@@ -23,10 +24,7 @@ import { JsonLdScript } from "@/components/store/json-ld-script";
 import { WebMcpRegistration } from "@/components/store/webmcp-registration";
 import { getSiteOrigin } from "@/lib/site-url";
 import { createProductStructuredData } from "@/lib/structured-data";
-import {
-  instagramProfileUrl,
-  storePhoneNumber,
-} from "@/lib/store-social-links";
+import { instagramProfileUrl } from "@/lib/store-social-links";
 
 const ownedBrands = [
   {
@@ -54,28 +52,10 @@ export async function HomeStorefront({
   categories: StoreCategory[];
 }) {
   const publicReviews = await listPublicReviews(8);
-  const siteOrigin = getSiteOrigin();
 
   return (
     <main id="main-content">
       <WebMcpRegistration />
-      <JsonLdScript
-        data={{
-          "@context": "https://schema.org",
-          "@graph": [
-            {
-              "@type": "Organization",
-              "@id": `${siteOrigin}/#organization`,
-              telephone: storePhoneNumber,
-              contactPoint: {
-                "@type": "ContactPoint",
-                telephone: storePhoneNumber,
-                contactType: "customer support",
-              },
-            },
-          ],
-        }}
-      />
       <div id="home" className="sr-only" aria-hidden="true" />
       <Suspense fallback={null}>
         <ScatteredCategoryWall
@@ -202,17 +182,7 @@ export async function HomeStorefront({
         </ScrollReveal>
       </div>
 
-      <ScrollReveal className="page-shell py-8">
-        <p className="text-sm text-store-muted">
-          Questions about the catalogue?{" "}
-          <a
-            className="font-medium text-store-ink underline underline-offset-4"
-            href={`tel:${storePhoneNumber}`}
-          >
-            Call {storePhoneNumber}
-          </a>
-        </p>
-      </ScrollReveal>
+      <HomeLocationSection />
 
       <ScrollReveal className="instagram-profile page-shell">
         <section

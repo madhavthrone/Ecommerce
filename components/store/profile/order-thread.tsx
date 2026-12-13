@@ -125,7 +125,20 @@ function OrderCard({ order }: { order: OrderSummary }) {
                       src={item.imageUrl || "/products/bead-object.svg"}
                       width={64}
                     />
-                    <span className="order-line__name">{item.productName}</span>
+                    <div className="order-line__detail">
+                      <span className="order-line__name">
+                        {item.productName}
+                      </span>
+                      {order.status === "fulfilled" &&
+                      order.paymentStatus === "paid" ? (
+                        <Link
+                          className="order-line__review"
+                          href={`/products/${encodeURIComponent(item.productSlug)}#product-reviews`}
+                        >
+                          Write a review
+                        </Link>
+                      ) : null}
+                    </div>
                     <span className="order-line__qty">Qty {item.quantity}</span>
                     <span className="order-line__price">
                       {formatPrice(item.lineTotalPaise)}

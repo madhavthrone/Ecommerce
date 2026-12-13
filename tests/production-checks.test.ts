@@ -37,6 +37,7 @@ import {
   getRazorpayCheckoutConfig,
   getRazorpayConfig,
 } from "../lib/razorpay.ts";
+import { hasVerifiedAdminAccess } from "../lib/admin-header-access.ts";
 import {
   homepageCarouselUpdateSchema,
   homepageImagePathSchema,
@@ -63,6 +64,22 @@ class MemoryStorage implements Storage {
     this.map.set(key, value);
   }
 }
+
+test("admin header access requires an email-verified admin session", () => {
+  assert.equal(
+    hasVerifiedAdminAccess({ role: "admin", emailVerified: true }),
+    true,
+  );
+  assert.equal(
+    hasVerifiedAdminAccess({ role: "admin", emailVerified: false }),
+    false,
+  );
+  assert.equal(
+    hasVerifiedAdminAccess({ role: "customer", emailVerified: true }),
+    false,
+  );
+  assert.equal(hasVerifiedAdminAccess(null), false);
+});
 
 test("productInputSchema rejects whitespace-only names, invalid SKU, missing images, and MRP < price", () => {
   const invalid = productInputSchema.safeParse({
@@ -181,8 +198,12 @@ test("product review validation bounds ratings and rejects empty review content"
   );
   assert.equal(reviewModerationSchema.safeParse({}).success, false);
   assert.equal(
-    reviewModerationSchema.safeParse({ status: "approved", isTest: true }).success,
+    reviewModerationSchema.safeParse({ status: "approved" }).success,
     true,
+  );
+  assert.equal(
+    reviewModerationSchema.safeParse({ status: "approved", isTest: true }).success,
+    false,
   );
 });
 

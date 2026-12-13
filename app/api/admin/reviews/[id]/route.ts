@@ -54,12 +54,9 @@ export async function PATCH(
     const review = await prisma.productReview.update({
       where: { id },
       data: {
-        ...(parsed.data.status ? { status: parsed.data.status } : {}),
-        ...(parsed.data.isTest !== undefined
-          ? { isTest: parsed.data.isTest }
-          : {}),
+        status: parsed.data.status,
       },
-      select: { id: true, status: true, isTest: true },
+      select: { id: true, status: true },
     });
 
     recordAdminAudit({
@@ -67,13 +64,52 @@ export async function PATCH(
       action: "moderate_product_review",
       resourceType: "product_review",
       resourceId: review.id,
-      metadata: { status: review.status, isTest: review.isTest },
+      metadata: { status: review.status },
     });
     return NextResponse.json({ review });
   } catch (error) {
     console.error("Admin review update error:", error);
     return NextResponse.json(
       { message: "Could not update this review right now." },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: RouteContext,
+) {
+  const originError = requireSameOrigin(request);
+  if (originError) return originError;
+
+  const admin = await requireAdmin(request.headers);
+  if (admin instanceof Response) return admin;
+  const rate = consumeRateLimit(`admin-review:${admin.userId}`, 60, 60_000);
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds);
+
+  const { id } = await context.params;
+  if (!idSchema.safeParse(id).success) {
+    return NextResponse.json({ message: "Review not found." }, { status: 404 });
+  }
+
+  try {
+    const deleted = await prisma.productReview.deleteMany({ where: { id } });
+    if (deleted.count === 0) {
+      return NextResponse.json({ message: "Review not found." }, { status: 404 });
+    }
+
+    recordAdminAudit({
+      adminUserId: admin.userId,
+      action: "delete_product_review",
+      resourceType: "product_review",
+      resourceId: id,
+    });
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    console.error("Admin review delete error:", error);
+    return NextResponse.json(
+      { message: "Could not delete this review right now." },
       { status: 500 },
     );
   }

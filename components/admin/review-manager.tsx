@@ -14,12 +14,16 @@ type AdminReview = {
   reviewerEmail: string;
   rating: number;
   body: string;
-  status: string;
-  isTest: boolean;
+  status: ReviewStatus;
   createdAt: string;
 };
 
 type ReviewStatus = "pending" | "approved" | "rejected";
+type ReviewView = "requests" | "all";
+
+function isReviewStatus(value: unknown): value is ReviewStatus {
+  return value === "pending" || value === "approved" || value === "rejected";
+}
 
 function isAdminReview(value: unknown): value is AdminReview {
   if (typeof value !== "object" || value === null) return false;
@@ -32,20 +36,20 @@ function isAdminReview(value: unknown): value is AdminReview {
     typeof review.reviewerEmail === "string" &&
     typeof review.rating === "number" &&
     typeof review.body === "string" &&
-    typeof review.status === "string" &&
-    typeof review.isTest === "boolean" &&
+    isReviewStatus(review.status) &&
     typeof review.createdAt === "string"
   );
 }
 
 export function ReviewManager() {
-  const [status, setStatus] = useState<ReviewStatus>("pending");
+  const [view, setView] = useState<ReviewView>("requests");
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<AdminPageSize>(25);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const status = view === "requests" ? "pending" : "all";
   const pageCount = Math.max(1, Math.ceil(reviews.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pagedReviews = reviews.slice(
@@ -101,7 +105,7 @@ export function ReviewManager() {
 
   async function updateReview(
     review: AdminReview,
-    update: { status?: "approved" | "rejected"; isTest?: boolean },
+    update: { status: "approved" | "rejected" },
   ) {
     setBusyId(review.id);
     setError("");
@@ -127,6 +131,38 @@ export function ReviewManager() {
     }
   }
 
+  async function deleteReview(review: AdminReview) {
+    if (
+      !window.confirm(
+        `Permanently delete the review for ${review.productName}? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+
+    setBusyId(review.id);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/admin/reviews/${encodeURIComponent(review.id)}`,
+        { method: "DELETE" },
+      );
+      const result = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        throw new Error(result.message ?? "Could not delete review.");
+      }
+      await loadReviews();
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Could not delete this review right now.",
+      );
+    } finally {
+      setBusyId("");
+    }
+  }
+
   return (
     <section className="admin-page admin-reviews-page">
       <header className="admin-page-header">
@@ -135,21 +171,32 @@ export function ReviewManager() {
           <h1>Product reviews</h1>
           <p>Only reviews from completed, paid orders can be submitted. Approve before publishing.</p>
         </div>
-        <label className="admin-review-filter">
-          Review status
-          <select
-            onChange={(event) => {
-              setStatus(event.currentTarget.value as ReviewStatus);
-              setPage(1);
-            }}
-            value={status}
-          >
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </label>
       </header>
+
+      <div aria-label="Review lists" className="admin-review-tabs" role="group">
+        <button
+          aria-pressed={view === "requests"}
+          className={view === "requests" ? "is-selected" : ""}
+          onClick={() => {
+            setView("requests");
+            setPage(1);
+          }}
+          type="button"
+        >
+          Review requests
+        </button>
+        <button
+          aria-pressed={view === "all"}
+          className={view === "all" ? "is-selected" : ""}
+          onClick={() => {
+            setView("all");
+            setPage(1);
+          }}
+          type="button"
+        >
+          All reviews
+        </button>
+      </div>
 
       {error ? (
         <div className="admin-inline-error" role="alert">
@@ -159,7 +206,9 @@ export function ReviewManager() {
       ) : null}
       {loading ? <p className="admin-reviews-empty">Loading reviews…</p> : null}
       {!loading && !error && reviews.length === 0 ? (
-        <p className="admin-reviews-empty">No {status} reviews.</p>
+        <p className="admin-reviews-empty">
+          {view === "requests" ? "No pending review requests." : "No reviews yet."}
+        </p>
       ) : null}
 
       {!loading && !error ? (
@@ -181,9 +230,15 @@ export function ReviewManager() {
           <article className="admin-review-card" key={review.id}>
             <div className="admin-review-card__header">
               <div>
-                <p className="section-kicker">{review.productName}</p>
-                <h2>{review.rating} / 5 stars</h2>
+                <p className="section-kicker">Reviewed product</p>
+                <h2>{review.productName}</h2>
               </div>
+              <p
+                aria-label={`${review.rating} out of 5 stars`}
+                className="admin-review-card__rating"
+              >
+                {review.rating} <span aria-hidden="true">★</span>
+              </p>
             </div>
             <p className="admin-review-card__body">{review.body}</p>
             <p className="admin-review-card__byline">
@@ -192,35 +247,39 @@ export function ReviewManager() {
                 new Date(review.createdAt),
               )}
             </p>
-            <label className="admin-review-test-toggle">
-              <input
-                checked={review.isTest}
-                disabled={busyId === review.id}
-                onChange={(event) =>
-                  void updateReview(review, { isTest: event.currentTarget.checked })
-                }
-                type="checkbox"
-              />
-              Mark as test data (shows a TEST pill publicly if approved)
-            </label>
-            {review.status === "pending" ? (
-              <div className="admin-review-card__actions">
+            <div className="admin-review-card__actions">
+              <span className={`admin-review-card__status is-${review.status}`}>
+                {review.status}
+              </span>
+              {view === "requests" && review.status === "pending" ? (
+                <>
+                  <button
+                    disabled={busyId === review.id}
+                    onClick={() => void updateReview(review, { status: "approved" })}
+                    type="button"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    disabled={busyId === review.id}
+                    onClick={() => void updateReview(review, { status: "rejected" })}
+                    type="button"
+                  >
+                    Reject
+                  </button>
+                </>
+              ) : null}
+              {view === "all" ? (
                 <button
+                  className="admin-review-card__delete"
                   disabled={busyId === review.id}
-                  onClick={() => void updateReview(review, { status: "approved" })}
+                  onClick={() => void deleteReview(review)}
                   type="button"
                 >
-                  Approve
+                  Delete
                 </button>
-                <button
-                  disabled={busyId === review.id}
-                  onClick={() => void updateReview(review, { status: "rejected" })}
-                  type="button"
-                >
-                  Reject
-                </button>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </article>
         ))}
       </div>

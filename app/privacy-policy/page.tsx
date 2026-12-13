@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
         {
           heading: "Who we are",
           paragraphs: [
-            "Tulsimalas is operated by Vrajwasi Global Private Limited. You can contact us through the WhatsApp link on our Contact page for questions or requests about your personal information.",
+            "Tulsimalas is operated by Vrajwasi Global Private Limited. The Contact page lists the contact channel currently available for questions or requests about your personal information.",
           ],
         },
         {

@@ -3,7 +3,9 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-api";
 import { prisma } from "@/lib/prisma";
 
-const statusSchema = z.enum(["pending", "approved", "rejected"]).default("pending");
+const statusSchema = z
+  .enum(["pending", "approved", "rejected", "all"])
+  .default("pending");
 
 export async function GET(request: Request) {
   const admin = await requireAdmin(request.headers);
@@ -18,7 +20,7 @@ export async function GET(request: Request) {
 
   try {
     const records = await prisma.productReview.findMany({
-      where: { status: parsedStatus.data },
+      where: parsedStatus.data === "all" ? {} : { status: parsedStatus.data },
       orderBy: { createdAt: "desc" },
       take: 100,
       select: {
@@ -26,7 +28,6 @@ export async function GET(request: Request) {
         rating: true,
         body: true,
         status: true,
-        isTest: true,
         createdAt: true,
         product: { select: { name: true, slug: true } },
         user: { select: { name: true, email: true } },
@@ -41,7 +42,6 @@ export async function GET(request: Request) {
       rating: review.rating,
       body: review.body,
       status: review.status,
-      isTest: review.isTest,
       createdAt: review.createdAt,
     }));
     return NextResponse.json(

@@ -237,8 +237,8 @@ export function ProductDetail({
               className="mb-4 inline-flex items-center gap-2 text-sm text-store-ink no-underline hover:underline"
               href="#product-reviews"
             >
+              <strong>{ratingSummary.averageRating.toFixed(1)}</strong>
               <span aria-hidden="true" className="text-amber-500">★</span>
-              <strong>{ratingSummary.averageRating.toFixed(1)} / 5</strong>
               <span className="text-store-muted">
                 ({ratingSummary.total} {ratingSummary.total === 1 ? "review" : "reviews"})
               </span>
@@ -364,13 +364,17 @@ export function ProductDetail({
                 Returns are accepted only for damaged or defective items
                 reported within 72 hours of delivery. Send an unboxing video
                 through{" "}
-                <a
-                  href={whatsappChatUrl}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  WhatsApp
-                </a>{" "}
+                {whatsappChatUrl ? (
+                  <a
+                    href={whatsappChatUrl}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    WhatsApp
+                  </a>
+                ) : (
+                  "WhatsApp (contact option currently unavailable)"
+                )}{" "}
                 and submit a request from your order details. The store covers
                 return shipping for approved claims; a refund or replacement
                 may be offered after review. Refunds take 7–15 working days

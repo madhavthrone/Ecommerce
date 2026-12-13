@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-api";
+import {
+  adminAttentionOrderWhere,
+  adminPendingReviewWhere,
+  adminPendingServiceRequestWhere,
+} from "@/lib/admin-notification-filters";
 import { prisma } from "@/lib/prisma";
-
-const attentionOrderWhere = {
-  status: { in: ["paid", "confirmed", "processing", "payment_review"] },
-};
 
 export async function GET(request: Request) {
   const admin = await requireAdmin(request.headers);
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
     const [orders, orderCount, reviews, reviewCount, requests, requestCount] =
       await prisma.$transaction([
       prisma.order.findMany({
-        where: attentionOrderWhere,
+        where: adminAttentionOrderWhere,
         orderBy: { createdAt: "desc" },
         take: 100,
         select: {
@@ -26,9 +27,9 @@ export async function GET(request: Request) {
           createdAt: true,
         },
       }),
-      prisma.order.count({ where: attentionOrderWhere }),
+      prisma.order.count({ where: adminAttentionOrderWhere }),
       prisma.productReview.findMany({
-        where: { status: "pending" },
+        where: adminPendingReviewWhere,
         orderBy: { createdAt: "desc" },
         take: 100,
         select: {
@@ -39,9 +40,9 @@ export async function GET(request: Request) {
           user: { select: { name: true } },
         },
       }),
-      prisma.productReview.count({ where: { status: "pending" } }),
+      prisma.productReview.count({ where: adminPendingReviewWhere }),
       prisma.orderServiceRequest.findMany({
-        where: { status: "pending" },
+        where: adminPendingServiceRequestWhere,
         orderBy: { createdAt: "desc" },
         take: 100,
         select: {
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
           order: { select: { customerName: true, publicReference: true } },
         },
       }),
-      prisma.orderServiceRequest.count({ where: { status: "pending" } }),
+      prisma.orderServiceRequest.count({ where: adminPendingServiceRequestWhere }),
     ]);
 
     const notifications = [

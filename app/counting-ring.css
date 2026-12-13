@@ -1024,27 +1024,6 @@
     overflow: clip;
   }
 
-  .counting-ring__mobile .product-carousel__item[data-card-drop-id] {
-    isolation: isolate;
-  }
-
-  .product-card__drop-shadow {
-    position: absolute;
-    z-index: -1;
-    inset: 4px;
-    pointer-events: none;
-  }
-
-  .product-card__drop-shadow--high {
-    opacity: 0;
-    box-shadow: 0 30px 40px rgb(32 35 31 / 10%);
-  }
-
-  .product-card__drop-shadow--final {
-    opacity: 0.45;
-    box-shadow: 0 6px 14px rgb(32 35 31 / 8%);
-  }
-
   .counting-ring__mobile .product-card {
     position: relative;
     z-index: 1;

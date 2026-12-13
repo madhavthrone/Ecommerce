@@ -6,7 +6,7 @@ import { whatsappChatUrl } from "@/lib/store-social-links";
 
 export function FloatingSocialLinks() {
   const pathname = usePathname();
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin") || !whatsappChatUrl) return null;
 
   return (
     <nav aria-label="WhatsApp contact" className="floating-social-links">

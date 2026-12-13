@@ -33,4 +33,9 @@ test("admin customer promotion requires password re-verification and an eligible
   assert.match(route, /recordAdminAudit/);
   assert.match(manager, /autoComplete="current-password"/);
   assert.match(manager, /type="password"/);
+  assert.match(manager, /<details className="admin-user-actions-menu">/);
+  assert.match(manager, /aria-label=\{`Manage \$\{user\.name\}`\}/);
+  assert.match(manager, /Promote to admin/);
+  assert.match(manager, /Send verification/);
+  assert.match(manager, /Delete customer/);
 });

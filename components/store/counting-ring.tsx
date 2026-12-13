@@ -16,7 +16,6 @@ import { ProductFan } from "@/components/store/product-fan";
 import { ProductCarousel } from "@/components/store/product-carousel";
 import { CountingRingScene } from "@/components/store/counting-ring-scene";
 import { useStopProgress } from "@/components/store/use-stop-progress";
-import { useCardDrop } from "@/components/store/use-card-drop";
 import type { StoreCategory, StoreProduct } from "@/lib/store-data";
 
 type Collection = {
@@ -55,7 +54,6 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
   const panelRefs = useRef<Array<HTMLDivElement | null>>([]);
   const copyRefs = useRef<Array<HTMLDivElement | null>>([]);
   const mobileStopRefs = useRef<Array<HTMLElement | null>>([]);
-  const cardDropRef = useCardDrop(!pinnedViewport && !standardLayout);
   const scrollTriggerRef = useRef<
     import("gsap/ScrollTrigger").ScrollTrigger | null
   >(null);
@@ -464,7 +462,6 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
       <div
         className={`counting-ring__mobile${standardLayout ? " is-standard" : ""}`}
         id="counting-ring-mobile"
-        ref={cardDropRef}
       >
         {renderedCollections.map(({ category, products }, index) => (
           <section
@@ -514,7 +511,6 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
               endLabel="View all"
               label={`${category.name} products`}
               products={products}
-              cardDrop
             />
           </section>
         ))}

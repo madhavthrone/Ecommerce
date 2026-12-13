@@ -18,16 +18,25 @@ export function BeadRating({
 
   return (
     <fieldset
-      className="bead-rating"
+      className="product-review-form__rating"
       disabled={disabled}
+      onBlur={(event) => {
+        const nextTarget = event.relatedTarget;
+        if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+          setHovered(null);
+        }
+      }}
       onMouseLeave={() => setHovered(null)}
     >
       <legend>Rating</legend>
-      <div className="bead-rating__row">
+      <div className="product-review-form__rating-stars">
         {[1, 2, 3, 4, 5].map((score) => {
           const filled = score <= shown;
           return (
-            <label className="bead-rating__choice" key={score}>
+            <label
+              className={`product-review-form__rating-option${filled ? " is-selected" : ""}`}
+              key={score}
+            >
               <input
                 checked={value === score}
                 name={name}
@@ -38,11 +47,7 @@ export function BeadRating({
                 type="radio"
                 value={score}
               />
-              <span
-                aria-hidden="true"
-                className={`bead-rating__bead${filled ? " is-filled" : ""}`}
-                style={{ animationDelay: filled ? `${(score - 1) * 55}ms` : undefined }}
-              />
+              <span aria-hidden="true">{filled ? "★" : "☆"}</span>
               <span className="sr-only">
                 {score} {score === 1 ? "star" : "stars"}
               </span>

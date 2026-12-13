@@ -11,7 +11,6 @@ import { Preloader } from "@/components/store/preloader";
 import { listStoreCategories } from "@/lib/catalog";
 import { JsonLdScript } from "@/components/store/json-ld-script";
 import { getSiteOrigin } from "@/lib/site-url";
-import { whatsappChatUrl } from "@/lib/store-social-links";
 import "./globals.css";
 
 const siteOrigin = getSiteOrigin();
@@ -75,11 +74,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 logo: `${siteOrigin}/brand/tulsimalas-logo.svg`,
                 description:
                   "Browse Tulsimalas japa malas and explore product details, prices, and availability across the catalogue.",
-                contactPoint: {
-                  "@type": "ContactPoint",
-                  contactType: "customer support",
-                  url: whatsappChatUrl,
-                },
+                sameAs: ["https://tulsimalastore.in"],
               },
               {
                 "@type": "WebSite",

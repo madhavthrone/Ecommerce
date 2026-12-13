@@ -3,8 +3,12 @@ import { hasAuthEnvironment } from "@/lib/auth-env";
 import { getAccountAccess } from "@/lib/account-access";
 import { getSiteOrigin } from "@/lib/site-url";
 import { isSameOriginRequest } from "@/lib/request-origin";
+import {
+  ADMIN_TWO_FACTOR_COOKIE,
+  hasValidAdminTwoFactorCookie,
+} from "@/lib/admin-two-factor";
 
-export async function requireAdmin(headers: Headers) {
+export async function requireAdminIdentity(headers: Headers) {
   if (!hasAuthEnvironment()) {
     return NextResponse.json(
       { message: "Authentication and database are not configured." },
@@ -37,7 +41,44 @@ export async function requireAdmin(headers: Headers) {
     );
   }
 
-  return { userId: session.user.id };
+  return {
+    userId: session.user.id,
+    sessionId: session.session.id,
+  };
+}
+
+function getCookieValue(headers: Headers, name: string) {
+  const cookieHeader = headers.get("cookie");
+  if (!cookieHeader) return undefined;
+  const prefix = `${name}=`;
+  const entry = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return entry?.slice(prefix.length);
+}
+
+export async function requireAdmin(headers: Headers) {
+  const admin = await requireAdminIdentity(headers);
+  if (admin instanceof Response) return admin;
+
+  if (
+    !hasValidAdminTwoFactorCookie(
+      getCookieValue(headers, ADMIN_TWO_FACTOR_COOKIE),
+      admin.userId,
+      admin.sessionId,
+    )
+  ) {
+    return NextResponse.json(
+      {
+        message: "Complete email verification to access administrator tools.",
+        code: "ADMIN_TWO_FACTOR_REQUIRED",
+      },
+      { status: 403 },
+    );
+  }
+
+  return { userId: admin.userId };
 }
 
 export function requireSameOrigin(request: Request) {

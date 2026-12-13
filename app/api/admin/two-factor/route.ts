@@ -2,12 +2,12 @@ import { randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  requireAdmin,
+  requireAdminIdentity,
   requireSameOrigin,
 } from "@/lib/admin-api";
 import {
   ADMIN_TWO_FACTOR_COOKIE,
-  ADMIN_TWO_FACTOR_LIFETIME_MS,
+  ADMIN_TWO_FACTOR_COOKIE_MAX_AGE_SECONDS,
   ADMIN_TWO_FACTOR_OTP_LIFETIME_MS,
   adminTwoFactorIdentifier,
   createAdminTwoFactorCookie,
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
 
-  const admin = await requireAdmin(request.headers);
+  const admin = await requireAdminIdentity(request.headers);
   if (admin instanceof Response) return admin;
 
   const rate = consumeRateLimit(`admin-2fa-send:${admin.userId}`, 3, 10 * 60_000);
@@ -54,7 +54,10 @@ export async function POST(request: Request) {
 
   if (parsed.data.action === "send") {
     const otp = String(randomInt(100_000, 1_000_000));
-    const identifier = adminTwoFactorIdentifier(admin.userId);
+    const identifier = adminTwoFactorIdentifier(
+      admin.userId,
+      admin.sessionId,
+    );
 
     await prisma.$transaction([
       prisma.verification.deleteMany({ where: { identifier } }),
@@ -62,7 +65,7 @@ export async function POST(request: Request) {
         data: {
           id: crypto.randomUUID(),
           identifier,
-          value: hashAdminTwoFactorOtp(admin.userId, otp),
+          value: hashAdminTwoFactorOtp(admin.userId, admin.sessionId, otp),
           expiresAt: new Date(Date.now() + ADMIN_TWO_FACTOR_OTP_LIFETIME_MS),
         },
       }),
@@ -86,7 +89,7 @@ export async function PATCH(request: Request) {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
 
-  const admin = await requireAdmin(request.headers);
+  const admin = await requireAdminIdentity(request.headers);
   if (admin instanceof Response) return admin;
 
   const rate = consumeRateLimit(`admin-2fa-verify:${admin.userId}`, 8, 10 * 60_000);
@@ -104,12 +107,20 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ message: "Enter the six-digit code." }, { status: 400 });
   }
 
-  const identifier = adminTwoFactorIdentifier(admin.userId);
+  const identifier = adminTwoFactorIdentifier(admin.userId, admin.sessionId);
   const challenge = await prisma.verification.findFirst({
     where: { identifier, expiresAt: { gt: new Date() } },
   });
 
-  if (!challenge || !verifyAdminTwoFactorOtp(admin.userId, parsed.data.otp, challenge.value)) {
+  if (
+    !challenge ||
+    !verifyAdminTwoFactorOtp(
+      admin.userId,
+      admin.sessionId,
+      parsed.data.otp,
+      challenge.value,
+    )
+  ) {
     return NextResponse.json(
       { message: "The code is invalid or has expired. Send a new code." },
       { status: 400 },
@@ -127,12 +138,12 @@ export async function PATCH(request: Request) {
   const response = NextResponse.json({ verified: true });
   response.cookies.set({
     name: ADMIN_TWO_FACTOR_COOKIE,
-    value: createAdminTwoFactorCookie(admin.userId),
+    value: createAdminTwoFactorCookie(admin.userId, admin.sessionId),
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: Math.floor(ADMIN_TWO_FACTOR_LIFETIME_MS / 1000),
+    maxAge: ADMIN_TWO_FACTOR_COOKIE_MAX_AGE_SECONDS,
   });
   return response;
 }

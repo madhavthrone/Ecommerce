@@ -34,3 +34,11 @@
 
 - **Root cause:** Commit `46379a6` switched `pnpm build` to `next build --webpack`, while the only Tailwind compiler was the Turbopack-only loader. Webpack therefore emitted CSS files without generated utilities, breaking layout and responsive styles throughout the storefront.
 - **Fix:** Replaced the Turbopack-only loader with the Tailwind PostCSS plugin and `postcss.config.mjs`. Local production CSS and browser checks now confirm grid, screen-reader-only, responsive visibility, and map sizing utilities are emitted and applied. Deployment must be rebuilt to update the live site.
+
+## W4 administrator email 2FA
+
+- **Branch:** `w4-admin-two-factor`, created from `main`; existing unrelated worktree edits were preserved.
+- **Enforcement:** The admin layout renders the email-OTP gate until the current authenticated Better Auth session is verified. Shared `requireAdmin` now enforces the same gate for every admin API; `/api/admin/two-factor` uses identity-and-role authorization only so it can issue and verify the challenge.
+- **Session behavior:** The signed `HttpOnly`, `SameSite=Lax` assertion contains the admin user ID and Better Auth session ID. It remains valid for that session and cannot authorize a different login; the normal auth session is checked on every page/API request. OTP identifiers and HMACs are also bound to the current session. Codes remain one-time and expire after five minutes; the gate allows a replacement code within the existing send rate limit.
+- **Validation:** `pnpm test` passes 54/54, including the W4/W5 migration checks. Focused ESLint and `pnpm exec tsc --noEmit` pass. A fresh `pnpm build` attempt could not start because another Next.js build held the build lock. SMTP delivery and signed-in browser verification are pending; W8 owns specific session-bound 2FA integration coverage.
+- **Checklist availability:** `docs/hostinger-mysql-migration-plan.md`, `docs/migration-contract-v1-draft.md`, `docs/W0-CHECKLIST.md`, and a W4 checklist are absent from this checkout. `docs/ongoing-migration.md` was available and read before implementation.

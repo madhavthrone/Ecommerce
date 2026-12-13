@@ -10,7 +10,7 @@ export function AdminTwoFactorGate() {
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState(
-    "Enter the six-digit code sent to your administrator email.",
+    "Send a six-digit code to your verified administrator email to continue.",
   );
 
   async function sendCode() {
@@ -42,6 +42,11 @@ export function AdminTwoFactorGate() {
     } finally {
       setPending(false);
     }
+  }
+
+  function resendCode() {
+    setOtpDigits(Array.from({ length: 6 }, () => ""));
+    void sendCode();
   }
 
   async function verifyCode(event: FormEvent<HTMLFormElement>) {
@@ -188,6 +193,14 @@ export function AdminTwoFactorGate() {
               type="submit"
             >
               {pending ? "Verifying…" : "Verify and continue"}
+            </button>
+            <button
+              className="account-primary-link mt-3"
+              disabled={pending}
+              onClick={resendCode}
+              type="button"
+            >
+              Resend verification code
             </button>
           </form>
         ) : (

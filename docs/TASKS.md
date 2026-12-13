@@ -6,11 +6,13 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 - **Current milestone:** Phase 5 — storefront, catalogue/admin, review moderation, and payment foundations are implemented; authenticated COD/admin flows, Razorpay sandbox verification, and accessibility checks remain.
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
+- **Public customer contact:** The hardcoded support number has been removed from public pages, structured data, and machine-readable catalogue content. WhatsApp links now require a validated `NEXT_PUBLIC_STORE_WHATSAPP_URL`; the approved business contact URL still needs to be configured before those links and return-proof flow can be verified.
+- **Header and settings recovery:** A short signed-out sign-in reminder and a fix for the Store settings input crash are implemented; live browser verification remains pending.
 - **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are documented as sample data but do not show a `TEST` badge on product cards; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
 - **Blocking business decisions:** Verified product details/prices/imagery, official social URLs, approved posts/photos, exact shipping charges/free-shipping threshold, registered business postal address, and application hosting provider. The user-approved India-wide 7–10 working day delivery estimate and damage/defect return terms are implemented. The supplied Tulsimalas wordmark is used consistently; the favicon awaits a user-provided asset. Configure and verify the selected Hostinger email and persistent image-storage settings.
 - **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until a consent/retention policy is approved.
-- **Admin 2FA and uploads:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while Hostinger SMTP is configured. Uploads use the Hostinger-compatible persistent filesystem path; production storage configuration and verification remain pending.
+- **Admin 2FA and uploads:** Administrator email-code 2FA is now enforced across admin pages and APIs, once per authenticated session; the signed assertion is invalidated by a new login. SMTP delivery and signed-in browser verification remain pending. Uploads use the Hostinger-compatible persistent filesystem path; production storage configuration and verification remain pending.
 - **Reels feature:** The additive Prisma model, shortcode-only input parser, protected admin manager/APIs, public feed, and homepage embed section are implemented. The cover-column migration was applied to MySQL and Prisma Client regenerated; browser/accessibility checks remain pending.
 - **Build generation:** `pnpm build` explicitly regenerates Prisma Client from the checked-in schema before Next.js type checking, so cached deployment installs cannot leave Reel and category model types stale.
 - **Hostinger MySQL table casing:** Prisma models map to the lowercase tables in the imported database. `prisma validate`, TypeScript, and tests pass; deployed query verification and fresh-database migration alignment remain pending.
@@ -26,6 +28,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 ## Phase 1 — Storefront foundation and UI
 
 - [ ] Complete the Instagram Reels section: the carousel is placed in the final “Take a breath” homepage area with the interactive breath beads, displays vertical Instagram embeds without stored cover images, uses viewport-aware sizing, and drops visible cards into place in a staggered scroll entrance; finish browser, responsive, accessibility, and performance verification. Existing upload requirements and the 3D wheel have been removed.
+- [ ] Browser-check the admin Reels add/edit and added-reels panels at desktop and mobile widths, including both the empty and populated library states.
 - [x] Apply the Reel migration, including dropping `Reel.coverImage`, and regenerate Prisma Client.
 - [x] Replace the scattered homepage hero product cards with active category cards linking directly to their category pages; keep product actions in the collection sections below.
 - [x] Keep the editorial line inside the category hero headline and fade it as the hero scrolls away; respect reduced motion.
@@ -83,15 +86,17 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add product image swipe/zoom transitions, complementary collection suggestions, animated cart drawer/add confirmation, skeletons, and reduced-motion-aware empty/error/CTA feedback.
 - [x] Show all active products in category-specific homepage carousels and use a compact horizontally scrollable category strip.
 - [ ] Replace the five stacked homepage collection rows with an accessible scroll-driven Counting Ring on large desktop and an unpinned collection rail with stacked product tracks on mobile and tablet; preserve the existing catalogue and commerce interactions. Four-product fans use one horizontal row; six-item fans use larger, repositioned cards. The six-item layout and Add to bag hit targets were checked at 1200×720; broader keyboard, reduced-motion, tablet, and overflow verification remains pending.
-- [ ] Complete the mobile-first homepage redesign for 320–767px: 56px compact header, full-screen collection menu, horizontal snap collection tracks, 78vw cards (260–340px), 7-item end cards, bottom Bag pill, a category-card hero with direct category links, and sticky collection chapters with rotating ring numerals and repeatable drop-and-settle card reveals. Desktop pinned effects remain gated to larger viewports. Production build and narrow-width browser checks pass; the category hero composition is refined, with no document overflow observed at 320, 390, 480, or 1100 CSS px and its scroll handoff observed at 390px. Animated collection interactions, sheet history, full 320–932px/landscape matrix, Lighthouse, and real-device Safari/Android checks remain.
+- [ ] Complete the mobile-first homepage redesign for 320–767px: 56px compact header, full-screen collection menu, horizontal snap collection tracks, 78vw cards (260–340px), 7-item end cards, bottom Bag pill, a category-card hero with direct category links, and sticky collection chapters with rotating ring numerals. Mobile product cards stay stationary during scroll. Desktop pinned effects remain gated to larger viewports. Production build and narrow-width browser checks pass; the category hero composition is refined, with no document overflow observed at 320, 390, 480, or 1100 CSS px and its scroll handoff observed at 390px. Animated collection interactions, sheet history, full 320–932px/landscape matrix, Lighthouse, and real-device Safari/Android checks remain.
 - [x] Prevent the mobile Counting Ring heading from overlapping its product rail by resetting the inherited sticky offset when the heading returns to normal flow; browser-checked a 16px gap at 377 CSS px with scroll animation active.
-- [x] Add a reduced-motion-aware, repeatable mobile collection card drop: deterministic per-product tilt, 0.12s stagger, landing settle and shadow, vertical-scroll triggers on downward and upward re-entry, and clean inline-style cleanup. Keep offscreen carousel cards visible when swiped in, and use opacity-only reveals for reduced motion.
+- [x] Keep homepage product cards stationary on mobile scroll by removing the mobile card-drop and scroll-entry movement; retain desktop collection motion.
 - [ ] Reapply japa-mala-only catalogue, wishlist, checkout, and order scoping after the user removes legacy sample categories/products.
 - [x] Keep Google ratings hidden; add verified-order onsite reviews with administrator moderation and TEST labels for test records.
-- [x] Replace review-rating dropdown with a keyboard-accessible five-star selector that previews gold stars on hover and commits the clicked rating.
+- [x] Add a “Write a review” link to each delivered, paid item in order history, anchored to its product review form and consistent with server-side review eligibility.
+- [ ] Browser-check the delivered-order review link on desktop and mobile, including its product review anchor.
+- [x] Replace review-rating dropdown with a keyboard-accessible star selector that visibly fills selected stars, previews gold stars on hover, and commits the chosen rating.
 - [x] Show approved, non-test database reviews in the homepage review carousel; hide the section when none exist and do not display placeholder review copy.
-- [x] Show the approved, non-test average rating and review count to all visitors beneath each product title, linked to the product review section.
-- [x] Remove the TEST pill from admin review cards while retaining the test-data toggle and public test-review label.
+- [x] Show the approved, non-test average rating as a numeric score with a star icon and review count beneath each product title, linked to the product review section.
+- [x] Identify the reviewed product in admin moderation and remove the control for marking reviews as test data; retain labels for existing test records.
 - [x] Add social footer placeholders; defer real URLs and story/photo posts until original approved content is supplied. The desktop floating dock and footer both include Instagram and WhatsApp placeholders while official handles are pending.
 - [x] Bound catalogue-list image reads to four images per product.
 - [x] Improve product-card quick view and show in-cart quantity controls beside Add to bag.
@@ -192,7 +197,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Browser-verify category creation, product filters/pagination, and product/category update and delete flows while signed in as admin.
 - [ ] Add full inventory and order-management workflows.
 - [x] Add admin order listing and guarded payment/fulfilment transitions for the currently supported order states.
-- [x] Add protected admin review moderation and public approved-review display.
+- [x] Add protected review-request and all-reviews admin tabs, audited permanent deletion, and public approved-review display.
 - [x] Add server-validated COD payment/fulfilment transitions and administrator confirmation of collected cash; carrier tracking remains unavailable until fulfillment integration exists.
 - [ ] Verify invalid product/category state-transition cases.
 
@@ -232,6 +237,7 @@ Do not enable paid/live services or publish policy claims without explicit appro
 - [ ] Run sandbox end-to-end tests for checkout, payment success/failure/timeout, duplicate submissions, webhook replay, and simultaneous purchase of the last item.
 - [ ] Add automated tests for server pricing, shipping thresholds, stock reservation/release, idempotency, and payment/order-state transitions.
 - [ ] Configure and verify production Hostinger email verification and password recovery; verify session expiry, logout-all-devices, and multi-tab auth synchronization.
+- [ ] Verify the enforced admin email-OTP flow through SMTP: admin APIs must deny access before OTP, admin-page navigation must not repeat OTP, and logout/new login must require a fresh code.
 - [ ] Replace process-local rate limits with a distributed/deployment-aware limiter for auth, order, payment, search, and upload endpoints.
 - [ ] Verify CSP, HTTPS, production CORS, CSRF/origin controls, server-side authorization, and customer-data access before deployment.
 
@@ -247,6 +253,13 @@ Do not enable paid/live services or publish policy claims without explicit appro
 ### P2 — Admin and customer experience
 
 - [x] Redesign the account profile as “The Altar Desk” with hash-linked section navigation, order thread, wishlist pinboard, and animated address forms while preserving existing account and review flows. Verified by focused ESLint, TypeScript, and a production webpack build.
+- [x] Add a brief, dismissible signed-out login reminder beside the profile icon, shown once per browser tab after authentication resolves. TypeScript, lint, and production build pass; live browser verification remains pending below.
+- [x] Remove the hardcoded support number from public content and metadata, make WhatsApp links opt-in via a validated public URL, and add copyright text to both storefront and checkout footers. Regression tests and production build pass.
+- [x] Fix Store settings inputs by capturing event values before deferred state updates. TypeScript and production build pass; live typing verification remains pending below.
+- [x] Restore the homepage OpenStreetMap preview using its historical sample coordinates and correct the external map link format. Focused ESLint, TypeScript, and tests pass; production build completes, though static page generation logs the unavailable configured MySQL connection.
+- [ ] Expand the admin overview with configured stock thresholds, out-of-stock listings, order/review/request queues, and recent product/order details. Focused ESLint and TypeScript pass; production build and signed-in browser verification remain pending because another Next.js build currently holds the build lock.
+- [ ] Browser-verify the once-per-tab signed-out login reminder and Store settings fields after typing.
+- [ ] Browser-verify the homepage map at mobile and desktop widths; replace its sample marker with the verified business location before presenting it as directions.
 - [ ] Complete signed-in browser verification of admin product/category create, edit, publish/archive, deletion guards, stock changes, and order transitions.
 - [ ] Add audited admin activity for price, inventory, and product/order lifecycle changes.
 - [ ] Audit keyboard/screen-reader labels, focus visibility, contrast, touch targets, dialog focus trapping, Escape handling, and background scroll locking.
@@ -259,6 +272,7 @@ Do not enable paid/live services or publish policy claims without explicit appro
 ### P3 — Operations, performance, and launch
 
 - [ ] Select hosting, database, and persistent-image providers; document environment separation, secrets, migrations, backup/restore, and rollback.
+- [ ] Configure and verify the approved public WhatsApp URL via `NEXT_PUBLIC_STORE_WHATSAPP_URL` before publishing contact and return-proof links.
 - [ ] Configure recurring off-host encrypted backups, managed database snapshots/PITR, centralized event storage and latency monitoring, client-side and handled payment/upload alerts, dependency scanning, and load tests at expected peak concurrency.
 - [ ] Verify indexing/query performance, caching, response compression, font/image performance, and Core Web Vitals with representative catalogue data.
 - [ ] Confirm privacy/cookie, terms, shipping, cancellation, return/refund, and contact policies and publish only approved content.

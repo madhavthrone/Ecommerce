@@ -23,7 +23,7 @@ export default function ReturnsRefundsPage() {
         {
           heading: "Unboxing video and return request",
           paragraphs: [
-            "Provide an unboxing video as proof by sending it through the WhatsApp contact link on our Contact page within the same 72-hour period. Also sign in, open the order, and submit a damage or defect request. Please wait for our review and return instructions before sending an item back. Claims are reviewed individually and are not approved automatically.",
+            "Provide an unboxing video as proof through the store's designated WhatsApp contact within the same 72-hour period. Also sign in, open the order, and submit a damage or defect request. Please wait for our review and return instructions before sending an item back. Claims are reviewed individually and are not approved automatically.",
           ],
         },
         {

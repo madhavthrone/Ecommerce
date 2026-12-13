@@ -28,16 +28,6 @@ export const countingRingMotion = {
   },
 } as const;
 
-export const cardDropMotion = {
-  startY: 420,
-  minStartY: 300,
-  maxStartY: 520,
-  rotationRange: 13,
-  fallDuration: 1.05,
-  stagger: 0.1,
-  velocityEnabled: false,
-} as const;
-
 export const checkoutMotion = {
   stepTransitionMs: 400,
   receiptLineStaggerMs: 70,
