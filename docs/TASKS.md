@@ -8,9 +8,9 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
 - **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are documented as sample data but do not show a `TEST` badge on product cards; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
-- **Blocking business decisions:** Verified product details/prices/imagery, official brand assets, social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and application hosting provider.
-- **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until an email provider and consent/retention policy are selected.
-- **Admin 2FA and Cloudinary:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while email delivery is configured. Cloudinary image uploads are implemented and `pnpm build` passes.
+- **Blocking business decisions:** Verified product details/prices/imagery, official brand assets, social URLs, approved posts/photos, shipping/returns policy, and application hosting provider. Configure and verify the selected Hostinger email and persistent image-storage settings.
+- **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until a consent/retention policy is approved.
+- **Admin 2FA and uploads:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while Hostinger SMTP is configured. Uploads use the Hostinger-compatible persistent filesystem path; production storage configuration and verification remain pending.
 - **Reels feature:** The additive Prisma model, shortcode-only input parser, protected admin manager/APIs, public feed, and homepage embed section are implemented. The cover-column migration was applied to MySQL and Prisma Client regenerated; browser/accessibility checks remain pending.
 - **Build generation:** `pnpm build` explicitly regenerates Prisma Client from the checked-in schema before Next.js type checking, so cached deployment installs cannot leave Reel and category model types stale.
 - **Mobile production layout:** Category hero cards sit below the copy and are centered by visible card count within the viewport, the Reels carousel uses flat horizontal transforms on mobile, and the full-screen menu has explicit styles outside feature-support queries to keep it usable in embedded browsers. Deployed-device verification remains pending.
@@ -46,7 +46,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Remove the unused homepage carousel controls from admin; retain legacy slide records without exposing editing UI or write API.
 - [x] Implement homepage introduction and bead illustration content; the separate category hero occupies one viewport.
 - [x] Remove the mala fracture image section from the rendered homepage at the user's request; keep the Counting Ring and existing collection/product discovery.
-- [x] Stabilize Counting Ring SVG bead coordinates for hydration and scope the Tailwind CSS loader to the global stylesheet.
+- [x] Stabilize Counting Ring SVG bead coordinates for hydration and configure Tailwind PostCSS compilation so Webpack production builds emit utility classes.
 - [x] Retain five-second carousel autoplay with play/pause, previous/next controls, keyboard navigation, and reduced-motion handling in the carousel component.
 - [x] Add a mobile-safe floating social dock outside admin routes; keep controls visibly unavailable until official profile URLs are supplied.
 - [x] Remove the app-wide route skeleton; stream home product carousels separately without carousel placeholders, retaining product-specific skeletons and lazy-loaded product images.
@@ -158,7 +158,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add a protected, searchable customer list with verification-code resend, account disable/restore, and hard-delete confirmation.
 - [x] Add customer self-service account deletion; revoke sessions and remove profile/auth data, anonymizing personal order/service-request details when order history exists.
 - [ ] Browser-verify admin customer actions, disabled sign-in rejection, verification delivery/local capture, and both account-deletion branches with test accounts.
-- [ ] Configure Resend with an approved verified sender address and production secrets; configure password recovery before production account use.
+- [ ] Configure Hostinger SMTP with an approved sender mailbox and production secrets; verify OTP and password-reset delivery before production account use.
 - [ ] Select a notification policy before promising back-in-stock notifications.
 - [x] Add persistent user/profile data and server-side sign-in/sign-out flows; public signup cannot set roles.
 - [x] Enforce admin authorization server-side on the protected admin page and all admin APIs.
@@ -226,7 +226,7 @@ Do not enable paid/live services or publish policy claims without explicit appro
 
 - [ ] Run sandbox end-to-end tests for checkout, payment success/failure/timeout, duplicate submissions, webhook replay, and simultaneous purchase of the last item.
 - [ ] Add automated tests for server pricing, shipping thresholds, stock reservation/release, idempotency, and payment/order-state transitions.
-- [ ] Configure production email verification and password recovery; verify session expiry, logout-all-devices, and multi-tab auth synchronization.
+- [ ] Configure and verify production Hostinger email verification and password recovery; verify session expiry, logout-all-devices, and multi-tab auth synchronization.
 - [ ] Replace process-local rate limits with a distributed/deployment-aware limiter for auth, order, payment, search, and upload endpoints.
 - [ ] Verify CSP, HTTPS, production CORS, CSRF/origin controls, server-side authorization, and customer-data access before deployment.
 
@@ -265,7 +265,7 @@ Do not enable paid/live services or publish policy claims without explicit appro
 The following items from the production-readiness audit remain deferred until business approvals, infrastructure choices, or end-to-end runtime verification:
 
 - **API, scaling & monitoring:** Replace in-memory single-instance rate limiter (`lib/rate-limit.ts`) with Redis/distributed rate limiting; add centralized error tracking, backend exception monitoring, API latency monitoring, failed payment/upload alerts, and automated load testing.
-- **Auth & account lifecycle:** Configure production email delivery for verification and password-reset flows; evaluate phone/OTP login if required; verify cross-tab session revocation and multi-tab logout in browser E2E.
+- **Auth & account lifecycle:** Configure Hostinger SMTP for production verification and password-reset flows; evaluate phone/OTP login if required; verify cross-tab session revocation and multi-tab logout in browser E2E.
 - **Payments, checkout & fulfilment:** Verify COD order creation/cancellation/cash-collection transitions and Razorpay sandbox checkout, failures, timeouts, and webhook reconciliation end-to-end; add coupon/discount engines if approved, tax/GST rules, delivery region checks, estimated delivery dates, order confirmation emails, and carrier tracking.
 - **Images & storage:** Add upload progress/retry, image compression/optimization, orphaned-upload cleanup, and a CDN if traffic justifies it.
 - **Admin & auditing:** Persist admin audit logs (currently structured server logs in `lib/audit-log.ts`) and inventory transaction history in MySQL; add bulk CSV import with validation if required; add full admin order search/filtering and signed-in E2E browser verification.

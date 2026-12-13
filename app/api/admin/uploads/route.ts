@@ -1,13 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { requireAdmin, requireSameOrigin } from "@/lib/admin-api";
 import { recordAdminAudit } from "@/lib/audit-log";
-import {
-  hasCloudinaryConfiguration,
-  uploadCloudinaryImage,
-} from "@/lib/cloudinary-storage";
 import {
   hasPersistentStorageConfiguration,
   putUpload,
@@ -135,21 +130,7 @@ export async function POST(request: Request) {
 
   const fileName = `${randomUUID()}.${format.extension}`;
   let url: string;
-  if (hasCloudinaryConfiguration()) {
-    try {
-      const uploaded = await uploadCloudinaryImage({
-        bytes,
-        fileName,
-        contentType: format.mime,
-      });
-      url = uploaded.url;
-    } catch {
-      return NextResponse.json(
-        { message: "Image storage is unavailable. Try again shortly." },
-        { status: 503 },
-      );
-    }
-  } else if (hasPersistentStorageConfiguration()) {
+  if (hasPersistentStorageConfiguration()) {
     try {
       url = await putUpload({
         key: fileName,
@@ -162,14 +143,9 @@ export async function POST(request: Request) {
         { status: 503 },
       );
     }
-  } else if (process.env.NODE_ENV !== "production") {
-    const uploadDirectory = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDirectory, { recursive: true });
-    await writeFile(path.join(uploadDirectory, fileName), bytes, { flag: "wx" });
-    url = `/uploads/${fileName}`;
   } else {
     return NextResponse.json(
-      { message: "Cloudinary or local image storage is not configured." },
+      { message: "Set HOSTINGER_UPLOAD_DIR to enable persistent image storage." },
       { status: 503 },
     );
   }

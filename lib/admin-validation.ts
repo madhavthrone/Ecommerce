@@ -11,13 +11,11 @@ const slugSchema = z
 const productSkuPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\(\d+\))?$/;
 const localUploadedImagePattern = /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
 const apiUploadedImagePattern = /^\/api\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
-const cloudinaryUploadedImagePattern = /^https:\/\/res\.cloudinary\.com\/[^/?#]+\/image\/upload\/(?:[^/?#]+\/)*[^/?#]+$/;
 
 function isUploadedImageUrl(value: string) {
   return (
     localUploadedImagePattern.test(value) ||
-    apiUploadedImagePattern.test(value) ||
-    cloudinaryUploadedImagePattern.test(value)
+    apiUploadedImagePattern.test(value)
   );
 }
 
@@ -62,7 +60,7 @@ export const categoryUpdateSchema = z
   });
 
 const uploadedProductImagePathPattern =
-  /^(?:\/(?:uploads|api\/uploads)\/[a-f0-9-]+\.(?:jpg|png|webp)|https:\/\/res\.cloudinary\.com\/[^/?#]+\/image\/upload\/(?:[^/?#]+\/)*[^/?#]+)$/;
+  /^\/(?:uploads|api\/uploads)\/[a-f0-9-]+\.(?:jpg|png|webp)$/;
 
 const productImageSchema = z.object({
   url: z

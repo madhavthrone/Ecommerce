@@ -8,7 +8,7 @@ const contentSecurityPolicy = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "img-src 'self' data: blob: https://res.cloudinary.com",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval' https://mcp.figma.com"} https://checkout.razorpay.com`,
@@ -36,29 +36,10 @@ const securityHeaders = [
     : []),
 ];
 
-const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME;
-
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-        pathname: cloudinaryCloudName ? `/${cloudinaryCloudName}/**` : "/**",
-      },
-    ],
-  },
   partialPrefetching: true,
   poweredByHeader: false,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
   async headers() {
     return [
       {

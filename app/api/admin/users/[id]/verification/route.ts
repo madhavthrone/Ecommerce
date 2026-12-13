@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin, requireSameOrigin } from "@/lib/admin-api";
 import { recordAdminAudit } from "@/lib/audit-log";
-import { hasResendDeliveryConfiguration } from "@/lib/email-delivery";
+import { hasEmailDeliveryConfiguration } from "@/lib/email-delivery";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { z } from "zod";
@@ -67,7 +67,7 @@ export async function POST(
       sent: true,
       delivery:
         process.env.NODE_ENV !== "production" &&
-        !hasResendDeliveryConfiguration()
+        !hasEmailDeliveryConfiguration()
           ? "local-capture"
           : "email",
     });

@@ -5,7 +5,7 @@ export const homepageImagePathSchema = z
   .trim()
   .min(1)
   .max(2048)
-  .regex(/^(?:\/(?:uploads|products)\/[^?#]+|https:\/\/res\.cloudinary\.com\/[^/?#]+\/image\/upload\/[^?#]+)$/)
+  .regex(/^\/(?:uploads|products)\/[^?#]+$/)
   .refine((value) => !value.split("/").includes(".."));
 
 const homepageCarouselSlideSchema = z

@@ -50,7 +50,7 @@ Customer accounts are required for purchase and email/password is the selected s
 - Subtle motion for page/section entry, cart feedback, loading, and empty/error states, with reduced-motion support.
 - Cart that survives refresh, supports quantity changes and removal, and displays an accurate order summary.
 - Cart presentation uses a responsive item list and thermal-receipt summary, with an accessible mobile summary sheet, truthful checkout-calculated delivery details, and motion that respects reduced-motion preferences without delaying cart state updates.
-- Customer email/password account creation, sign-in, sign-out, and profile session display. An account is required before purchase, and unverified users cannot access checkout or order APIs. Email verification uses a six-digit OTP; local development captures codes in a private, ignored folder unless Resend is configured. Production delivery and password recovery require a verified sender and configured email service.
+- Customer email/password account creation, sign-in, sign-out, and profile session display. An account is required before purchase, and unverified users cannot access checkout or order APIs. Email verification uses a six-digit OTP; local development captures codes in a private, ignored folder unless Hostinger SMTP credentials are configured. Production delivery and password recovery require a verified sender and configured Hostinger SMTP.
 - Customers can request deletion of their own accounts. Accounts with order history are anonymized while order/financial records remain; customers are signed out and cannot access those records afterward.
 - Checkout that collects customer contact and delivery details, validates them, summarizes the order, and provides a confirmation state. Purchase remains account- and verified-email-gated.
 - Calm checkout stages: Details, Delivery address, Payment, and Review, with a Bag link, browser-history navigation, retained form values, focus management, blur validation, and server-quoted totals. The delivery stage shows only the existing shipping calculation; it does not offer unconfigured carrier methods.
@@ -94,7 +94,7 @@ Customer accounts are required for purchase and email/password is the selected s
 - Google ratings and third-party reviews.
 - Unverified testimonials or photo/story posts.
 - Guest browsing without an account; checkout/purchase requires a signed-in customer.
-- Production email delivery and password recovery until an email service and workflow are selected and configured.
+- Production email delivery and password recovery until Hostinger SMTP is configured and delivery is verified.
 
 These may be added later after requirements, provider choices, and operational needs are confirmed.
 
