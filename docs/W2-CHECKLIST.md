@@ -24,4 +24,3 @@
 - [ ] Admin notification counts and links.
 - [ ] Homepage content reads; legacy write route behavior confirmed absent or restored intentionally.
 - [ ] No secrets or private customer values appear in logs/tests.
-
