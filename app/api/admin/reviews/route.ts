@@ -17,30 +17,33 @@ export async function GET(request: Request) {
   }
 
   try {
-    const reviews = await prisma.$queryRaw<
-      Array<{
-        id: string;
-        productName: string;
-        productSlug: string;
-        reviewerName: string;
-        reviewerEmail: string;
-        rating: number;
-        body: string;
-        status: string;
-        isTest: boolean;
-        createdAt: Date;
-      }>
-    >`
-      SELECT r."id", p."name" AS "productName", p."slug" AS "productSlug",
-        u."name" AS "reviewerName", u."email" AS "reviewerEmail",
-        r."rating", r."body", r."status", r."isTest", r."createdAt"
-      FROM "ProductReview" r
-      JOIN "Product" p ON p."id" = r."productId"
-      JOIN "user" u ON u."id" = r."userId"
-      WHERE r."status" = ${parsedStatus.data}
-      ORDER BY r."createdAt" DESC
-      LIMIT 100
-    `;
+    const records = await prisma.productReview.findMany({
+      where: { status: parsedStatus.data },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: {
+        id: true,
+        rating: true,
+        body: true,
+        status: true,
+        isTest: true,
+        createdAt: true,
+        product: { select: { name: true, slug: true } },
+        user: { select: { name: true, email: true } },
+      },
+    });
+    const reviews = records.map((review) => ({
+      id: review.id,
+      productName: review.product.name,
+      productSlug: review.product.slug,
+      reviewerName: review.user.name,
+      reviewerEmail: review.user.email,
+      rating: review.rating,
+      body: review.body,
+      status: review.status,
+      isTest: review.isTest,
+      createdAt: review.createdAt,
+    }));
     return NextResponse.json(
       { reviews },
       { headers: { "Cache-Control": "no-store" } },

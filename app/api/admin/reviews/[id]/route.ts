@@ -6,11 +6,15 @@ import { reviewModerationSchema } from "@/lib/review-validation";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
+type RouteContext = {
+  params: Promise<Record<string, string>>;
+};
+
 const idSchema = z.string().min(1).max(64);
 
 export async function PATCH(
   request: Request,
-  context: RouteContext<"/api/admin/reviews/[id]">,
+  context: RouteContext,
 ) {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
@@ -40,20 +44,23 @@ export async function PATCH(
   }
 
   try {
-    const updates = await prisma.$queryRaw<
-      Array<{ id: string; status: string; isTest: boolean }>
-    >`
-      UPDATE "ProductReview"
-      SET "status" = COALESCE(${parsed.data.status ?? null}, "status"),
-          "isTest" = COALESCE(${parsed.data.isTest ?? null}, "isTest"),
-          "updatedAt" = NOW()
-      WHERE "id" = ${id}
-      RETURNING "id", "status", "isTest"
-    `;
-    const review = updates[0];
-    if (!review) {
+    const current = await prisma.productReview.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!current) {
       return NextResponse.json({ message: "Review not found." }, { status: 404 });
     }
+    const review = await prisma.productReview.update({
+      where: { id },
+      data: {
+        ...(parsed.data.status ? { status: parsed.data.status } : {}),
+        ...(parsed.data.isTest !== undefined
+          ? { isTest: parsed.data.isTest }
+          : {}),
+      },
+      select: { id: true, status: true, isTest: true },
+    });
 
     recordAdminAudit({
       adminUserId: admin.userId,

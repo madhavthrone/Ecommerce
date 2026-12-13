@@ -18,13 +18,6 @@ const orderUpdateSchema = z.union([
   trackingUpdateSchema.strict(),
 ]);
 
-type LockedOrder = {
-  id: string;
-  status: string;
-  paymentStatus: string;
-  paymentProvider: string;
-};
-
 class InvalidTransitionError extends Error {}
 
 export async function PATCH(
@@ -69,27 +62,28 @@ export async function PATCH(
   if ("trackingUrl" in parsed.data) {
     const trackingUrl = parsed.data.trackingUrl || null;
     try {
-      const updated = await prisma.$queryRaw<
-        Array<{ trackingUrl: string | null }>
-      >`
-        UPDATE "Order"
-        SET "trackingUrl" = ${trackingUrl}, "updatedAt" = NOW()
-        WHERE "publicReference" = ${reference}
-        RETURNING "trackingUrl"
-      `;
-      if (!updated[0]) {
+      const existing = await prisma.order.findUnique({
+        where: { publicReference: reference },
+        select: { id: true, trackingUrl: true },
+      });
+      if (!existing) {
         return NextResponse.json({ message: "Order not found." }, { status: 404 });
       }
+      const updated = await prisma.order.update({
+        where: { id: existing.id },
+        data: { trackingUrl, updatedAt: new Date() },
+        select: { trackingUrl: true },
+      });
 
       recordAdminAudit({
         adminUserId: admin.userId,
         action: "update_order_tracking",
         resourceType: "order",
         resourceId: reference,
-        metadata: { trackingLinkSet: updated[0].trackingUrl !== null },
+        metadata: { trackingLinkSet: updated.trackingUrl !== null },
       });
 
-      return NextResponse.json({ order: updated[0] });
+      return NextResponse.json({ order: updated });
     } catch (error) {
       console.error("Admin order tracking update error:", error);
       return NextResponse.json(
@@ -102,39 +96,44 @@ export async function PATCH(
   const status = parsed.data.status;
   try {
     const updated = await prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<LockedOrder[]>`
-        SELECT "id", "status", "paymentStatus", "paymentProvider"
-        FROM "Order"
-        WHERE "publicReference" = ${reference}
-        LIMIT 1
-        FOR UPDATE
-      `;
-      const order = rows[0];
+      const order = await tx.order.findUnique({
+        where: { publicReference: reference },
+      });
       if (!order) throw new InvalidTransitionError("Order not found.");
+      const now = new Date();
 
       if (
         order.status === "pending_payment" &&
         order.paymentStatus === "pending" &&
         status === "cancelled"
       ) {
-        await tx.$executeRaw`
-          UPDATE "Order"
-          SET "status" = 'cancelled', "paymentStatus" = 'cancelled', "updatedAt" = NOW()
-          WHERE "id" = ${order.id}
-        `;
-        const orderItems = await tx.$queryRaw<
-          Array<{ productId: string; quantity: number }>
-        >`
-          SELECT "productId", "quantity"
-          FROM "OrderItem"
-          WHERE "orderId" = ${order.id} AND "productId" IS NOT NULL
-          ORDER BY "productId" ASC
-        `;
+        const cancelled = await tx.order.updateMany({
+          where: {
+            id: order.id,
+            status: "pending_payment",
+            paymentStatus: "pending",
+          },
+          data: {
+            status: "cancelled",
+            paymentStatus: "cancelled",
+            updatedAt: now,
+          },
+        });
+        if (cancelled.count !== 1) {
+          throw new InvalidTransitionError(
+            "This order has already changed status.",
+          );
+        }
+        const orderItems = await tx.orderItem.findMany({
+          where: { orderId: order.id, productId: { not: null } },
+          select: { productId: true, quantity: true },
+        });
         for (const item of orderItems) {
-          await tx.$executeRaw`
-            UPDATE "Product" SET "stock" = "stock" + ${item.quantity}
-            WHERE "id" = ${item.productId}
-          `;
+          if (!item.productId) continue;
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity }, updatedAt: now },
+          });
         }
       } else if (
         order.paymentProvider === "cash_on_delivery" &&
@@ -142,39 +141,41 @@ export async function PATCH(
         order.paymentStatus === "cod_due" &&
         status === "cash_collected"
       ) {
-        await tx.$executeRaw`
-          UPDATE "Order" SET "paymentStatus" = 'paid', "updatedAt" = NOW()
-          WHERE "id" = ${order.id}
-            AND "status" = 'fulfilled'
-            AND "paymentStatus" = 'cod_due'
-            AND "paymentProvider" = 'cash_on_delivery'
-        `;
+        await tx.order.updateMany({
+          where: {
+            id: order.id,
+            status: "fulfilled",
+            paymentStatus: "cod_due",
+            paymentProvider: "cash_on_delivery",
+          },
+          data: { paymentStatus: "paid", updatedAt: now },
+        });
       } else if (
         ["paid", "confirmed"].includes(order.status) &&
         status === "processing"
       ) {
-        await tx.$executeRaw`
-          UPDATE "Order" SET "status" = 'processing', "updatedAt" = NOW()
-          WHERE "id" = ${order.id} AND "status" IN ('paid', 'confirmed')
-        `;
+        await tx.order.updateMany({
+          where: { id: order.id, status: { in: ["paid", "confirmed"] } },
+          data: { status: "processing", updatedAt: now },
+        });
       } else if (
         order.status === "processing" &&
         status === "fulfilled"
       ) {
-        await tx.$executeRaw`
-          UPDATE "Order"
-          SET "status" = 'fulfilled', "fulfilledAt" = NOW(), "updatedAt" = NOW()
-          WHERE "id" = ${order.id} AND "status" = 'processing'
-        `;
+        await tx.order.updateMany({
+          where: { id: order.id, status: "processing" },
+          data: { status: "fulfilled", fulfilledAt: now, updatedAt: now },
+        });
       } else {
         throw new InvalidTransitionError(
           "This order cannot be moved to that status.",
         );
       }
 
-      return tx.$queryRaw<Array<{ status: string; paymentStatus: string }>>`
-        SELECT "status", "paymentStatus" FROM "Order" WHERE "id" = ${order.id}
-      `;
+      return tx.order.findUnique({
+        where: { id: order.id },
+        select: { status: true, paymentStatus: true },
+      });
     });
 
     recordAdminAudit({
@@ -183,12 +184,12 @@ export async function PATCH(
       resourceType: "order",
       resourceId: reference,
       metadata: {
-        status: updated[0]?.status ?? status,
-        paymentStatus: updated[0]?.paymentStatus ?? null,
+        status: updated?.status ?? status,
+        paymentStatus: updated?.paymentStatus ?? null,
       },
     });
 
-    return NextResponse.json({ order: updated[0] });
+    return NextResponse.json({ order: updated });
   } catch (error) {
     if (error instanceof InvalidTransitionError) {
       return NextResponse.json({ message: error.message }, { status: 409 });

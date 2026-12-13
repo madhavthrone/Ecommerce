@@ -2,9 +2,13 @@ import { NextResponse } from "next/server";
 import { hasDatabaseEnvironment } from "@/lib/auth-env";
 import { prisma } from "@/lib/prisma";
 
+type RouteContext = {
+  params: Promise<Record<string, string>>;
+};
+
 export async function GET(
   _request: Request,
-  context: RouteContext<"/api/products/[slug]">,
+  context: RouteContext,
 ) {
   if (!hasDatabaseEnvironment()) {
     return NextResponse.json(

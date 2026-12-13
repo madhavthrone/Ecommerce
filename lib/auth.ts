@@ -1,10 +1,12 @@
 import "server-only";
 
-import { getNeonAuth } from "@/lib/auth/server";
+import { getAuth } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
 
 async function getApplicationSession() {
-  const { data: session } = await getNeonAuth().getSession();
+  const session = await getAuth().api.getSession({
+    headers: new Headers(),
+  });
   if (!session?.user) return null;
 
   const managedUser = session.user;
@@ -69,22 +71,17 @@ export const auth = {
       void options;
       return getApplicationSession();
     },
-    sendVerificationOTP: async ({
-      body,
-    }: {
+    sendVerificationOTP: async (input: {
       body: { email: string; type: "email-verification" };
       headers: Headers;
     }) => {
-      const managedAuth = getNeonAuth() as unknown as {
-        emailOtp: {
-          sendVerificationOtp(input: {
-            email: string;
-            type: "email-verification";
-          }): Promise<{ error?: unknown }>;
-        };
+      void input.headers;
+      const otpApi = getAuth().api as unknown as {
+        sendVerificationOTP(input: {
+          body: { email: string; type: "email-verification" };
+        }): Promise<{ success: boolean }>;
       };
-      const result: { error?: unknown } = await managedAuth.emailOtp.sendVerificationOtp(body);
-      return { success: typeof result.error === "undefined" };
+      return otpApi.sendVerificationOTP({ body: input.body });
     },
   },
 };

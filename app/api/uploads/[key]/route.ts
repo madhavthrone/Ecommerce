@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-api";
-import { getUpload } from "@/lib/neon-storage";
+import { getUpload } from "@/lib/hostinger-storage";
 import { prisma } from "@/lib/prisma";
 
 const imageKeyPattern = /^[a-f0-9-]{36}\.(jpg|png|webp)$/i;
@@ -49,7 +49,7 @@ export async function GET(
       return NextResponse.json({ message: "Image not found." }, { status: 404 });
     }
 
-    return new Response(object.Body.transformToWebStream(), {
+    return new Response(object.Body, {
       headers: {
         "Content-Type": object.ContentType ?? "application/octet-stream",
         "Cache-Control": publiclyReferenced

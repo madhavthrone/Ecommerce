@@ -3,9 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model User {
@@ -51,7 +50,7 @@ model Product {
   slug                String          @unique
   sku                 String          @unique
   description         String          @default("")
-  tags                String[]        @default([])
+  tags                Json            @default("[]")
   pricePaise          Int
   compareAtPricePaise Int?
   stock               Int             @default(0)
@@ -68,7 +67,6 @@ model Product {
 
   @@index([categoryId, isActive])
   @@index([isActive, createdAt])
-  @@index([tags], type: Gin)
 }
 
 model ProductReview {

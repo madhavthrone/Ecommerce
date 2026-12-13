@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { ProductList } from "@/components/admin/product-list";
 import { prisma } from "@/lib/prisma";
+import { parseStoredProductTags } from "@/lib/catalog";
 
 export const metadata = { title: "Products" };
 export const instant = false;
@@ -35,5 +36,13 @@ export default async function AdminProductsPage() {
     }),
   ]);
 
-  return <ProductList categories={categories} initialProducts={products} />;
+  return (
+    <ProductList
+      categories={categories}
+      initialProducts={products.map((product) => ({
+        ...product,
+        tags: parseStoredProductTags(product.tags),
+      }))}
+    />
+  );
 }

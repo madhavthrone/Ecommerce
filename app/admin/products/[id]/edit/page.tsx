@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ProductEditForm } from "@/components/admin/product-edit-form";
 import { prisma } from "@/lib/prisma";
+import { parseStoredProductTags } from "@/lib/catalog";
 
 export const metadata = {
   title: "Edit product",
@@ -45,5 +46,10 @@ export default async function EditProductPage({
   ]);
   if (!product) notFound();
 
-  return <ProductEditForm categories={categories} product={product} />;
+  return (
+    <ProductEditForm
+      categories={categories}
+      product={{ ...product, tags: parseStoredProductTags(product.tags) }}
+    />
+  );
 }

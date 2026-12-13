@@ -51,12 +51,11 @@ export async function PATCH(request: Request) {
   }
 
   for (const [key, value] of Object.entries(parsed.data)) {
-    await prisma.$executeRaw`
-      INSERT INTO "StoreSetting" ("key", "value", "updatedAt")
-      VALUES (${key}, to_jsonb(${JSON.stringify(value)}::jsonb), NOW())
-      ON CONFLICT ("key") DO UPDATE
-      SET "value" = EXCLUDED."value", "updatedAt" = NOW()
-    `;
+    await prisma.storeSetting.upsert({
+      where: { key },
+      create: { key, value },
+      update: { value },
+    });
   }
   recordAdminAudit({
     adminUserId: admin.userId,

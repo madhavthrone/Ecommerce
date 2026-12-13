@@ -6,23 +6,6 @@ const attentionOrderWhere = {
   status: { in: ["paid", "confirmed", "processing", "payment_review"] },
 };
 
-type ReviewNotificationRow = {
-  id: string;
-  rating: number;
-  productName: string;
-  reviewerName: string;
-  createdAt: Date;
-};
-
-type RequestNotificationRow = {
-  id: string;
-  kind: string;
-  reason: string;
-  customerName: string;
-  publicReference: string;
-  createdAt: Date;
-};
-
 export async function GET(request: Request) {
   const admin = await requireAdmin(request.headers);
   if (admin instanceof Response) return admin;
@@ -44,35 +27,32 @@ export async function GET(request: Request) {
         },
       }),
       prisma.order.count({ where: attentionOrderWhere }),
-      prisma.$queryRaw<ReviewNotificationRow[]>`
-        SELECT r."id", r."rating", r."createdAt",
-          p."name" AS "productName", u."name" AS "reviewerName"
-        FROM "ProductReview" r
-        JOIN "Product" p ON p."id" = r."productId"
-        JOIN "user" u ON u."id" = r."userId"
-        WHERE r."status" = 'pending'
-        ORDER BY r."createdAt" DESC
-        LIMIT 100
-      `,
-      prisma.$queryRaw<Array<{ count: number }>>`
-        SELECT COUNT(*)::int AS "count"
-        FROM "ProductReview"
-        WHERE "status" = 'pending'
-      `,
-      prisma.$queryRaw<RequestNotificationRow[]>`
-        SELECT r."id", r."kind", r."reason", r."createdAt",
-          o."customerName", o."publicReference"
-        FROM "OrderServiceRequest" r
-        JOIN "Order" o ON o."id" = r."orderId"
-        WHERE r."status" = 'pending'
-        ORDER BY r."createdAt" DESC
-        LIMIT 100
-      `,
-      prisma.$queryRaw<Array<{ count: number }>>`
-        SELECT COUNT(*)::int AS "count"
-        FROM "OrderServiceRequest"
-        WHERE "status" = 'pending'
-      `,
+      prisma.productReview.findMany({
+        where: { status: "pending" },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: {
+          id: true,
+          rating: true,
+          createdAt: true,
+          product: { select: { name: true } },
+          user: { select: { name: true } },
+        },
+      }),
+      prisma.productReview.count({ where: { status: "pending" } }),
+      prisma.orderServiceRequest.findMany({
+        where: { status: "pending" },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: {
+          id: true,
+          kind: true,
+          reason: true,
+          createdAt: true,
+          order: { select: { customerName: true, publicReference: true } },
+        },
+      }),
+      prisma.orderServiceRequest.count({ where: { status: "pending" } }),
     ]);
 
     const notifications = [
@@ -91,7 +71,7 @@ export async function GET(request: Request) {
         id: `review-${review.id}`,
         kind: "review" as const,
         title: "Review awaiting approval",
-        detail: `${review.productName} · ${review.reviewerName} · ${review.rating}/5`,
+        detail: `${review.product.name} · ${review.user.name} · ${review.rating}/5`,
         href: "/admin/reviews",
         createdAt: review.createdAt.toISOString(),
       })),
@@ -102,7 +82,7 @@ export async function GET(request: Request) {
           item.kind === "return"
             ? "Return request needs review"
             : "Cancellation request needs review",
-        detail: `${item.customerName} · Order ${item.publicReference} · ${item.reason}`,
+        detail: `${item.order.customerName} · Order ${item.order.publicReference} · ${item.reason}`,
         href: "/admin/order-requests",
         createdAt: item.createdAt.toISOString(),
       })),
@@ -117,8 +97,8 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         orderCount,
-        reviewCount: reviewCount[0]?.count ?? 0,
-        serviceRequestCount: requestCount[0]?.count ?? 0,
+        reviewCount,
+        serviceRequestCount: requestCount,
         notifications,
       },
       { headers: { "Cache-Control": "no-store" } },

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { ProductForm } from "@/components/admin/product-form";
 import { createCopySku } from "@/lib/admin-validation";
 import { prisma } from "@/lib/prisma";
+import { parseStoredProductTags } from "@/lib/catalog";
 
 export const metadata = { title: "Add product" };
 export const instant = false;
@@ -52,6 +53,7 @@ export default async function NewProductPage({
   const initialProduct = sourceProduct
     ? {
         ...sourceProduct,
+        tags: parseStoredProductTags(sourceProduct.tags),
         copySourceProductId: sourceProduct.id,
         sku: createCopySku(
           sourceProduct.sku ?? sourceProduct.slug,

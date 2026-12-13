@@ -10,11 +10,21 @@ export async function getStoreSettings() {
   let rows: StoreSettingRow[] = [];
 
   try {
-    rows = await prisma.$queryRaw<StoreSettingRow[]>`
-      SELECT "key", "value"
-      FROM "StoreSetting"
-      WHERE "key" IN ('codEnabled', 'returnWindowDays', 'lowStockThreshold', 'showOutOfStockProducts', 'deliveryChargePaise', 'freeShippingThresholdPaise')
-    `;
+    rows = await prisma.storeSetting.findMany({
+      where: {
+        key: {
+          in: [
+            "codEnabled",
+            "returnWindowDays",
+            "lowStockThreshold",
+            "showOutOfStockProducts",
+            "deliveryChargePaise",
+            "freeShippingThresholdPaise",
+          ],
+        },
+      },
+      select: { key: true, value: true },
+    });
   } catch {
     // Public pages and sample catalogue fallback to the existing demo defaults
     // while database connectivity is unavailable.

@@ -43,13 +43,40 @@ export function buildSearchTokens(search?: string): string[] {
     .slice(0, 6);
 }
 
+export function parseStoredProductTags(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((tag): tag is string => typeof tag === "string")
+    : [];
+}
+
+export function matchesSearchTokens(
+  product: {
+    name: string;
+    description: string;
+    tags?: unknown;
+    category: { name: string };
+  },
+  tokens: string[],
+): boolean {
+  if (tokens.length === 0) return true;
+  const haystack = [
+    product.name,
+    product.description,
+    product.category.name,
+    ...parseStoredProductTags(product.tags),
+  ]
+    .join(" ")
+    .toLocaleLowerCase();
+  return tokens.every((token) => haystack.includes(token.toLocaleLowerCase()));
+}
+
 export function toStoreProduct(product: {
   id: string;
   name: string;
   slug: string;
   sku: string;
   description: string;
-  tags?: string[];
+  tags?: unknown;
   pricePaise: number;
   compareAtPricePaise: number | null;
   stock: number;
@@ -74,7 +101,7 @@ export function toStoreProduct(product: {
     categorySlug: product.category.slug,
     categoryName: product.category.name,
     description: product.description,
-    tags: product.tags ?? [],
+    tags: parseStoredProductTags(product.tags),
     pricePaise: product.pricePaise,
     compareAtPricePaise: product.compareAtPricePaise ?? undefined,
     stock: product.stock,
@@ -178,12 +205,11 @@ export async function listStoreProducts(
         ? {
             AND: tokens.map((token) => ({
               OR: [
-                { name: { contains: token, mode: "insensitive" as const } },
-                { description: { contains: token, mode: "insensitive" as const } },
-                { tags: { has: token } },
+                { name: { contains: token } },
+                { description: { contains: token } },
                 {
                   category: {
-                    name: { contains: token, mode: "insensitive" as const },
+                    name: { contains: token },
                   },
                 },
               ],
@@ -213,7 +239,9 @@ export async function listStoreProducts(
     },
   });
 
-    return records.map((record) => toStoreProduct(record, settings.lowStockThreshold));
+    return records
+      .filter((record) => matchesSearchTokens(record, tokens))
+      .map((record) => toStoreProduct(record, settings.lowStockThreshold));
   } catch {
     return sampleProducts;
   }
