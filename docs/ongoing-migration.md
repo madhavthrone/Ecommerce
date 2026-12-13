@@ -24,9 +24,13 @@ Last updated: 2026-12-13
 - Primary checkout merge completed with W0 integration commit.
 - W1-W3 partial work was preserved as a stash and overlaid by the validated W0 versions.
 - W6 safe dry-run/export scaffolding remains staging-gated.
+- Local MySQL attempt on 2026-12-13: `.env.local` now uses `DATABASE_URL=mysql://...@127.0.0.1:3306/ecommerce`, stale Neon/AWS variables were removed, but this shell cannot reach port 3306.
 - W1/W2/W3 static implementation and validation are complete in the integrated checkout.
 - W1-W3 real MySQL integration, concurrency, reconciliation, browser, and restore evidence
   remains with W8/W7 and is blocked only by the absence of a live staging target.
+- Local MySQL evidence: Workbench shows MySQL Enterprise Server running on port 3306 and the `ecommerce` schema exists.
+- Local shell result: `prisma migrate deploy` returned P1001 and could not reach `127.0.0.1:3306`, despite Workbench showing the local server connected.
+- The baseline SQL at `prisma/migrations/0_mysql_baseline/migration.sql` is ready for local execution; no migration was applied from this shell.
 - Legacy Neon upload identifier naming was removed from W2 validation helpers.
 - Final 2026-12-13 W1-W3 evidence:
   - `pnpm test`: pass, 29 tests.
