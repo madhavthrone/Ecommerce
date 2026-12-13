@@ -146,13 +146,19 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
     try {
       if (mode === "sign-up") {
-        await authClient.signUp.email({
+        const result = await authClient.signUp.email({
           name: String(formData.get("name")).trim(),
           email,
           password,
         });
+        if (result.error) {
+          throw new Error(result.error.message || "Could not create account.");
+        }
       } else {
-        await authClient.signIn.email({ email, password });
+        const result = await authClient.signIn.email({ email, password });
+        if (result.error) {
+          throw new Error(result.error.message || "Could not sign in.");
+        }
       }
 
       if (mode === "sign-up") {

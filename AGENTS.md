@@ -17,7 +17,7 @@ These are the technologies present in the workspace today:
 - pnpm `12.25.1` as declared in `package.json`
 - Astryx core and neutral theme `0.7.17`, with StyleX `0.19.2`
 
-The package versions are sourced from `package.json`. Do not describe planned dependencies as already installed. PostgreSQL, Prisma, Better Auth, Zod, hosting, payment, shipping, and image hosting remain proposals until approved and added.
+The package versions are sourced from `package.json`. The current backend uses Prisma with MySQL and self-hosted Better Auth. Preserve this local database and authentication setup.
 
 ## Working rules
 

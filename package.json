@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.ts",
@@ -13,8 +13,6 @@
     "db:studio": "prisma studio",
     "db:backup": "node scripts/mysql-backup.mjs",
     "db:restore": "node scripts/mysql-restore.mjs",
-    "db:migrate-tool": "node scripts/migrate-postgres-to-mysql/run.mjs",
-    "db:postgres-export": "node scripts/migrate-postgres-to-mysql/run.mjs --apply",
     "db:seed-catalog": "node scripts/seed-catalog.mjs",
     "auth:promote-admin": "node scripts/promote-admin.mjs"
   },

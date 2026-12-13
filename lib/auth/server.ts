@@ -27,7 +27,7 @@ export function getAuth() {
     database: prismaAdapter(prisma, { provider: "mysql" }),
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: true,
+      requireEmailVerification: false,
       minPasswordLength: 8,
       maxPasswordLength: 128,
       resetPasswordTokenExpiresIn: 60 * 60,
@@ -42,7 +42,7 @@ export function getAuth() {
         expiresIn: 300,
         allowedAttempts: 3,
         resendStrategy: "rotate",
-        sendVerificationOnSignUp: true,
+        sendVerificationOnSignUp: false,
         overrideDefaultEmailVerification: true,
         sendVerificationOTP: async ({ email, otp }) => {
           await deliverVerificationOtp(email, otp);

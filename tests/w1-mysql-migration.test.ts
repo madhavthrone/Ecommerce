@@ -19,7 +19,7 @@ async function listTsFiles(directory: string): Promise<string[]> {
   return files;
 }
 
-test("W1 routes and helpers contain no PostgreSQL-only raw SQL constructs", async () => {
+test("W1 routes and helpers use Prisma-compatible database operations", async () => {
   const roots = [
     path.join(repoRoot, "app", "api", "orders"),
     path.join(repoRoot, "app", "api", "admin", "orders"),

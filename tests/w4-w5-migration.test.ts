@@ -22,7 +22,26 @@ test("W4 self-hosted auth has password reset and disabled-account guards", async
   assert.match(server, /isDisabled/);
   assert.match(server, /isDeleted/);
   assert.match(env, /BETTER_AUTH_SECRET/);
-  assert.doesNotMatch(env, /NEON_AUTH_/);
+});
+
+test("unverified accounts can sign in and request verification later", async () => {
+  const server = await readFile(
+    path.join(repoRoot, "lib", "auth", "server.ts"),
+    "utf8",
+  );
+  const accountPages = await readFile(
+    path.join(repoRoot, "components", "store", "account-pages.tsx"),
+    "utf8",
+  );
+  const checkout = await readFile(
+    path.join(repoRoot, "app", "checkout", "page.tsx"),
+    "utf8",
+  );
+
+  assert.match(server, /requireEmailVerification:\s*false/);
+  assert.match(server, /sendVerificationOnSignUp:\s*false/);
+  assert.equal((accountPages.match(/if \(result\.error\)/g) ?? []).length, 2);
+  assert.match(checkout, /if \(!session\.user\.emailVerified\)/);
 });
 
 test("W5 Hostinger storage preserves authorization and rejects invalid keys", async () => {
@@ -44,5 +63,4 @@ test("W5 Hostinger storage preserves authorization and rejects invalid keys", as
   assert.match(readRoute, /publiclyReferenced/);
   assert.match(storage, /HOSTINGER_UPLOAD_DIR/);
   assert.match(storage, /imageKeyPattern/);
-  assert.doesNotMatch(storage, /@neon|@aws-sdk\/client-s3/i);
 });

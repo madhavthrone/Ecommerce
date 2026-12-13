@@ -8,10 +8,10 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
 - **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are documented as sample data but do not show a `TEST` badge on product cards; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
-- **Blocking business decisions:** Verified product details/prices/imagery, official brand assets, social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and application hosting provider. Neon is selected for the database and object storage.
+- **Blocking business decisions:** Verified product details/prices/imagery, official brand assets, social URLs, approved posts/photos, email delivery provider, shipping/returns policy, and application hosting provider.
 - **Delivery-related pending:** Pincode serviceability/ETA is not enabled until shipping coverage and provider rules are approved; back-in-stock delivery is not enabled until an email provider and consent/retention policy are selected.
 - **Admin 2FA and Cloudinary:** Administrator email-code 2FA implementation is retained, but its admin layout/API enforcement is temporarily disconnected while email delivery is configured. Cloudinary image uploads are implemented and `pnpm build` passes.
-- **Reels feature:** The additive Prisma model, shortcode-only input parser, protected admin manager/APIs, public feed, and homepage embed section are implemented. The two pending cover-column migrations were applied to Neon and Prisma Client regenerated on 2026-12-12; browser/accessibility checks remain pending.
+- **Reels feature:** The additive Prisma model, shortcode-only input parser, protected admin manager/APIs, public feed, and homepage embed section are implemented. The cover-column migration was applied to MySQL and Prisma Client regenerated; browser/accessibility checks remain pending.
 - **Build generation:** `pnpm build` explicitly regenerates Prisma Client from the checked-in schema before Next.js type checking, so cached deployment installs cannot leave Reel and category model types stale.
 - **Mobile production layout:** Category hero cards sit below the copy and are centered by visible card count within the viewport, the Reels carousel uses flat horizontal transforms on mobile, and the full-screen menu has explicit styles outside feature-support queries to keep it usable in embedded browsers. Deployed-device verification remains pending.
 - **Homepage category selection:** Category create/edit forms now include a “Show on homepage” checkbox. Existing categories remain selected by the migration; new categories default off. This controls only the scattered category hero, while category navigation, the directory, and collection sections retain all active categories. Apply the database migration before using this field.
@@ -25,7 +25,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 ## Phase 1 — Storefront foundation and UI
 
 - [ ] Complete the Instagram Reels section: the carousel is placed in the final “Take a breath” homepage area with the interactive breath beads, displays vertical Instagram embeds without stored cover images, uses viewport-aware sizing, and drops visible cards into place in a staggered scroll entrance; finish browser, responsive, accessibility, and performance verification. Existing upload requirements and the 3D wheel have been removed.
-- [x] Apply the pending Reel migrations to Neon, including dropping `Reel.coverImage`, and regenerate Prisma Client.
+- [x] Apply the Reel migration, including dropping `Reel.coverImage`, and regenerate Prisma Client.
 - [x] Replace the scattered homepage hero product cards with active category cards linking directly to their category pages; keep product actions in the collection sections below.
 - [x] Keep the editorial line inside the category hero headline and fade it as the hero scrolls away; respect reduced motion.
 - [x] Add a persisted “Show on homepage” option to category create/edit and use it to curate the scattered category hero without hiding categories elsewhere.
@@ -97,7 +97,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add wishlist sprinkle and cart/quantity micro-interactions.
 - [x] Position the shopping-bag item count at the top-right of its icon.
 - [x] Polish the admin orders page with order metrics, status filters, search, compact status indicators, expandable customer/item/total details, and explicit confirmation before cancelling unpaid orders.
-- [x] Add responsive profile, sign-in, and sign-up screens; connect email/password forms to Neon Managed Better Auth.
+- [x] Add responsive profile, sign-in, and sign-up screens; connect email/password forms to self-hosted Better Auth.
 - [x] Use mobile-first base layouts and larger-screen breakpoints for the pages implemented.
 - [x] Browser-check the compact layout at 619 CSS px across home, category, product, search, and cart routes; verify navigation and no horizontal overflow.
 - [x] Browser-check the hero carousel at 484px and 819px CSS widths: one slide fills the scroller, next advances one full slide, and profile/auth routes render without horizontal overflow.
@@ -124,13 +124,12 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 ## Phase 3 — Data and backend
 
-- [x] Approve the local backend foundation: Next.js Route Handlers, PostgreSQL + Prisma, Better Auth, and Zod. Neon is selected for the database; application hosting remains unselected.
-- [x] Link the specified Neon production branch and provision PostgreSQL plus a private `uploads` Object Storage bucket; pull Neon environment variables into ignored `.env.local`.
-- [x] Wire Prisma to Neon pooled runtime and direct migration URLs, and route authenticated uploads through private S3-compatible storage with catalogue-gated image delivery.
-- [ ] Apply the checked-in Prisma migrations to Neon and verify the production database through `/api/health`; the current execution environment cannot reach the branch on TCP 5432.
-- [ ] Exercise the authenticated admin upload API and its image proxy against Neon after PostgreSQL connectivity is available.
+- [x] Approve and implement the local backend foundation: Next.js Route Handlers, MySQL + Prisma, self-hosted Better Auth, and Zod.
+- [x] Configure Prisma for MySQL and use server-authorized local or persistent image storage.
+- [ ] Apply the checked-in Prisma migrations to the configured MySQL database and verify `/api/health` from the user's local environment.
+- [ ] Exercise authenticated admin uploads and image delivery against the configured persistent storage.
 - [x] Define auth, category, product, and product-image persistence schema and generate the initial migration.
-- [x] Configure a local PostgreSQL database and apply the initial migration.
+- [x] Configure a local MySQL database and apply the initial migration.
 - [x] Add public category/product read APIs with active-state filtering, search, and pagination.
 - [x] Add optional normalized product tags with comma-separated admin entry, search matching, and product metadata keywords.
 - [x] Add server-validated category/product management APIs and private admin UI.
@@ -152,9 +151,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 ## Phase 4 — Authentication and admin
 
 - [x] Confirm account policy: guests may browse; an account is required to purchase.
-- [x] Select email/password authentication with Neon Managed Better Auth.
-- [x] Enable Neon Auth on the production branch and add the Next.js SDK/proxy with server-only session cookies.
-- [x] Map verified Neon identities to existing Prisma accounts by email; preserve app roles and records, and default new accounts to customer.
+- [x] Select self-hosted Better Auth email/password authentication using MySQL-backed Prisma models.
 - [x] Add managed six-digit OTP verification; never log OTP values.
 - [x] Enter verification codes in six sequential digit fields with auto-advance, paste, and keyboard navigation.
 - [x] Let customers create/sign in to unverified accounts, use a dedicated `/verify-email` page immediately or later from their profile/checkout, and enforce verified email at checkout and customer order APIs.
@@ -163,10 +160,10 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Browser-verify admin customer actions, disabled sign-in rejection, verification delivery/local capture, and both account-deletion branches with test accounts.
 - [ ] Configure Resend with an approved verified sender address and production secrets; configure password recovery before production account use.
 - [ ] Select a notification policy before promising back-in-stock notifications.
-- [x] Add persistent user/profile data and server-side sign-in/sign-out flows; passwords are handled by Neon Managed Auth and public signup cannot set roles.
+- [x] Add persistent user/profile data and server-side sign-in/sign-out flows; public signup cannot set roles.
 - [x] Enforce admin authorization server-side on the protected admin page and all admin APIs.
 - [x] Select restricted operator-run promotion of an already verified account as the initial admin bootstrap; later invitations remain future work.
-- [x] Validate the admin promotion command against a local PostgreSQL database.
+- [x] Validate the admin promotion command against the local MySQL database.
 - [x] Add category/product creation, product price/stock fields, draft/publish controls, and local image upload with cumulative multi-batch selection.
 - [x] Add responsive admin sidebar/header entry, category image management with square presentation, and a dedicated multi-image product creation page.
 - [x] Require unique product SKUs, show price/MRP as rupees, require at least one product image, and display product/category images in square 1:1 frames filled without inset padding.
@@ -215,7 +212,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Complete the relevant checklist in [LAUNCH-CHECKLIST.md](./LAUNCH-CHECKLIST.md).
 - [ ] Test realistic peak concurrency, not only daily visitor totals.
 - [ ] Verify production environment variables, database backups, monitoring, and recovery.
-- [x] Add operator-run PostgreSQL custom-format backup and guarded restore commands, plus Next.js server error and database-health webhook alerts; provider scheduling, hosted snapshots, alert ownership, and recovery drills remain pending.
+- [x] Add operator-run MySQL backup and guarded restore commands, plus Next.js server error and database-health webhook alerts; scheduling, hosted snapshots, alert ownership, and recovery drills remain pending.
 - [x] Add admin operations status for app/database/auth, alert configuration, and local backup presence; add persisted shipping rates, free-shipping threshold, return window, low-stock threshold, and out-of-stock catalogue visibility.
 - [ ] Confirm privacy, terms, shipping, cancellation, return/refund, and contact policies.
 - [ ] Confirm domain, deployment target, and production rollout/rollback procedure.
@@ -271,7 +268,7 @@ The following items from the production-readiness audit remain deferred until bu
 - **Auth & account lifecycle:** Configure production email delivery for verification and password-reset flows; evaluate phone/OTP login if required; verify cross-tab session revocation and multi-tab logout in browser E2E.
 - **Payments, checkout & fulfilment:** Verify COD order creation/cancellation/cash-collection transitions and Razorpay sandbox checkout, failures, timeouts, and webhook reconciliation end-to-end; add coupon/discount engines if approved, tax/GST rules, delivery region checks, estimated delivery dates, order confirmation emails, and carrier tracking.
 - **Images & storage:** Add upload progress/retry, image compression/optimization, orphaned-upload cleanup, and a CDN if traffic justifies it.
-- **Admin & auditing:** Persist admin audit logs (currently structured server logs in `lib/audit-log.ts`) and inventory transaction history in PostgreSQL; add bulk CSV import with validation if required; add full admin order search/filtering and signed-in E2E browser verification.
+- **Admin & auditing:** Persist admin audit logs (currently structured server logs in `lib/audit-log.ts`) and inventory transaction history in MySQL; add bulk CSV import with validation if required; add full admin order search/filtering and signed-in E2E browser verification.
 - **Storefront & compliance:** Add privacy, terms, shipping, cancellation, and return/refund policy pages plus cookie consent if required; decide whether variants are needed; complete 320px/774px/desktop responsive and keyboard/screen-reader accessibility audit; add maintenance mode and integration/E2E checkout test suite.
 
 ## Update protocol

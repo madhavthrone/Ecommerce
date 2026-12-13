@@ -19,7 +19,7 @@ async function collectTypeScriptFiles(directory: string): Promise<string[]> {
   return files;
 }
 
-test("W2 routes and helpers contain no PostgreSQL-only raw SQL constructs", async () => {
+test("W2 routes and helpers use Prisma-compatible database operations", async () => {
   const directories = [
     path.join(root, "app", "api", "admin", "categories"),
     path.join(root, "app", "api", "admin", "products"),
@@ -61,7 +61,7 @@ test("W2 routes and helpers contain no PostgreSQL-only raw SQL constructs", asyn
       assert.doesNotMatch(
         source,
         pattern,
-        `${path.relative(root, file)} contains PostgreSQL-specific SQL ${pattern}`,
+        `${path.relative(root, file)} contains unsupported raw SQL ${pattern}`,
       );
     }
   }

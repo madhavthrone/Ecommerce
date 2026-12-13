@@ -201,7 +201,7 @@ export async function HomeStorefront({
             rel="noreferrer"
             target="_blank"
           >
-            Visit vrajwaso.in <span aria-hidden="true">↗</span>
+            Visit vrajwasi.in <span aria-hidden="true">↗</span>
           </a>
         </section>
       </ScrollReveal>

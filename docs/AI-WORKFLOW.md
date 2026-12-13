@@ -27,8 +27,8 @@ Project facts:
 - The requested store has a category-based product catalogue with exactly one category level and no subcategories.
 - vrajwasi.in is inspiration for the shopping flow only. Do not copy its brand, text, code, layout, or imagery.
 - The current repository state in PROJECT-CONTEXT.md is authoritative. A feature in a plan is not implemented unless verified in the source.
-- `/profile`, `/sign-in`, and `/sign-up` are preview-only routes with disabled credential controls; there is no configured backend or authentication.
-- Proposed backend direction is Next.js Route Handlers/Server Actions, PostgreSQL + Prisma, Better Auth, Zod, and Vercel with managed PostgreSQL. Treat these as recommendations pending approval.
+- `/profile`, `/sign-in`, and `/sign-up` use the implemented self-hosted Better Auth integration and MySQL-backed Prisma models.
+- The backend uses Next.js Route Handlers, MySQL + Prisma, Better Auth, and Zod. Preserve this local stack unless the user approves a change.
 
 Work rules:
 1. Inspect relevant source files and existing patterns before editing.
@@ -73,7 +73,7 @@ Implement the next unchecked Phase 2 task. Inspect existing product and cart beh
 ### Database/backend planning
 
 ```text
-Before changing dependencies or infrastructure, confirm the proposed backend stack and account policy. Plan the smallest PostgreSQL/Prisma schema and Next.js Route Handler/Server Action boundaries that satisfy docs/PRD.md and docs/ARCHITECTURE.md; include migrations, validation, secure sessions, local development, data region, and cost assumptions. For admin access, propose a restricted first-admin bootstrap and later invitation flow; public signup must never assign roles. Do not install packages or connect providers until I approve the proposal.
+Before changing dependencies or infrastructure, confirm the active MySQL/Prisma schema and account policy. Plan the smallest schema and Next.js Route Handler/Server Action boundaries that satisfy docs/PRD.md and docs/ARCHITECTURE.md; include migrations, validation, secure sessions, local development, data region, and cost assumptions. For admin access, use the restricted first-admin bootstrap; public signup must never assign roles. Do not install packages or connect providers until I approve the proposal.
 ```
 
 ### Security-sensitive order/payment work

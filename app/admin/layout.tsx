@@ -25,7 +25,7 @@ export default async function AdminLayout({
             Local setup required
           </h1>
           <p className="mt-4 text-sm leading-7 text-store-muted">
-            Configure the local PostgreSQL connection and authentication values
+            Configure the local MySQL connection and authentication values
             from <code>.env.example</code>, then apply the database migration.
             Admin access is checked on the server and is not granted by signup.
           </p>

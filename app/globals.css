@@ -5750,17 +5750,14 @@ body:has(.admin-shell) footer#about {
 
 .floating-social-links__button {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
   place-items: center;
-  border: 1px solid #25d366;
-  border-radius: 50%;
-  background: #25d366;
-  box-shadow: 0 5px 16px rgb(32 35 31 / 14%);
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
   cursor: pointer;
   opacity: 1;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   transition: transform 160ms ease;
 }
 
@@ -5774,6 +5771,7 @@ body:has(.admin-shell) footer#about {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgb(32 35 31 / 20%));
 }
 
 @media (max-width: 767px) {
