@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { HomeStorefront } from "@/components/store/home-storefront";
 import { JsonLdScript } from "@/components/store/json-ld-script";
+import { WebMcpCatalogTools } from "@/components/store/webmcp-catalog-tools";
 import { listStoreCategories } from "@/lib/catalog";
 import { getSiteOrigin } from "@/lib/site-url";
 
@@ -18,6 +19,7 @@ export default async function Home() {
 
   return (
     <>
+      <WebMcpCatalogTools />
       <JsonLdScript
         data={{
           "@context": "https://schema.org",

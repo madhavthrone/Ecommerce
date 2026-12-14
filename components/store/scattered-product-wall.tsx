@@ -61,6 +61,13 @@ const WALL_POSITIONS = [
 
 const WALL_SIZES = ["small", "medium", "large"] as const;
 const INTRO_INTERACTION_PROGRESS = 0.3;
+const CATEGORY_WALL_COLUMNS = {
+  1: [50],
+  2: [35, 65],
+  3: [27, 50, 73],
+  4: [22, 40.7, 59.3, 78],
+  5: [21, 35.5, 50, 64.5, 79],
+} as const;
 
 type WallItem = {
   product: StoreProduct;
@@ -779,14 +786,21 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const items = useMemo(() => categories.slice(0, WALL_POSITIONS.length).map((category, index) => {
     const hash = stableHash(category.slug);
-    const [x, y] = WALL_POSITIONS[index];
+    const rowIndex = Math.floor(index / 5);
+    const rowStart = rowIndex * 5;
+    const rowCount = Math.min(5, categories.length - rowStart);
+    const rowPosition = CATEGORY_WALL_COLUMNS[rowCount as keyof typeof CATEGORY_WALL_COLUMNS][index - rowStart];
     return {
       category,
-      x: x + (((hash >>> 2) % 501) / 500) * 4 - 2,
-      y: y + (((hash >>> 11) % 501) / 500) * 4 - 2,
-      rotation: (hash % 1401) / 100 - 7,
+      rowIndex,
+      x: rowPosition + (((hash >>> 2) % 301) / 300) * 1.2 - 0.6,
+      y: categories.length > 5 ? (rowIndex === 0 ? 35 : 72) : 48,
+      rotation: (hash % 1001) / 100 - 5,
       size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
       delay: ((hash >>> 9) % 12) * 0.05,
+      floatDuration: 7 + ((hash >>> 17) % 40) / 10,
+      floatX: ((hash >>> 19) % 9) - 4,
+      floatY: 6 + ((hash >>> 23) % 7),
     };
   }), [categories]);
   const mobileVisibleCount = Math.min(items.length, 3);
@@ -796,10 +810,11 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
       <div className="morrowWallScene morrowCategoryWallScene" data-cards-active="true" data-expanded={Boolean(activeSlug)} data-in-view="true">
         <div aria-hidden="true" className="morrowWallDragSurface" />
         <div className={`morrowWallWorld morrowCategoryWallWorld morrowCategoryWallWorld--count-${mobileVisibleCount}`} aria-label="Store categories">
-          {items.map(({ category, x, y, rotation, size, delay }) => (
+          {items.map(({ category, rowIndex, x, y, rotation, size, delay, floatDuration, floatX, floatY }) => (
             <article
               className="morrowWallCard"
               data-size={size}
+              data-row={rowIndex}
               data-expanded={activeSlug === category.slug}
               key={category.slug}
               onMouseEnter={() => setActiveSlug(category.slug)}
@@ -810,7 +825,7 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
               onBlurCapture={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !event.currentTarget.matches(":hover")) setActiveSlug(null);
               }}
-              style={{ "--card-x": `${x}%`, "--card-y": `${y}%`, "--card-rotation": `${rotation.toFixed(2)}deg`, "--card-delay": `${delay.toFixed(3)}s`, zIndex: activeSlug === category.slug ? 50 : 1 } as CSSProperties}
+              style={{ "--card-x": `${x}%`, "--card-y": `${y}%`, "--card-rotation": `${rotation.toFixed(2)}deg`, "--card-delay": `${delay.toFixed(3)}s`, "--card-float-duration": `${floatDuration.toFixed(1)}s`, "--card-float-x": `${floatX}px`, "--card-float-y": `${floatY}px`, zIndex: activeSlug === category.slug ? 50 : 1 } as CSSProperties}
             >
               <Link className="morrowWallCardImage" href={`/category/${encodeURIComponent(category.slug)}`} aria-label={`Explore ${category.name}`}>
                 <StoreImage alt="" fill sizes="(max-width: 767px) 62vw, (max-width: 1199px) 24vw, 340px" src={category.image} />
@@ -835,6 +850,10 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
           </p>
           <a className="morrowWallSkipLink" href="#home-categories">Skip to categories <span aria-hidden="true">↓</span></a>
         </div>
+        <p className="morrowCategoryWallFootnote">
+          Browse the collections at your own pace.
+          <span aria-hidden="true">Scroll to explore ↓</span>
+        </p>
       </div>
     </section>
   );

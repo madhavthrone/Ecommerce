@@ -10,12 +10,13 @@ import { SearchBox } from "@/components/store/search-box";
 import { useWishlist } from "@/components/store/wishlist-provider";
 import { authClient } from "@/lib/auth-client";
 import { hasVerifiedAdminAccess } from "@/lib/admin-header-access";
-import { getSafeSessionStorage } from "@/lib/browser-storage";
 
-const signInReminderStorageKey = "store-sign-in-reminder-shown";
+const signInReminderIntervalMs = 120_000;
+const signInReminderDurationMs = 7_000;
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
   const { itemCount, openDrawer } = useCart();
   const { products: wishlistProducts } = useWishlist();
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
@@ -25,65 +26,57 @@ export function SiteHeader() {
   const cartIconRef = useRef<HTMLSpanElement>(null);
   const previousItemCount = useRef(itemCount);
   const hasMounted = useRef(false);
-  const signInReminderShown = useRef(false);
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const sessionUser = session?.user as
     | { role?: string; emailVerified?: boolean }
     | undefined;
   const isVerifiedAdmin = hasVerifiedAdminAccess(sessionUser);
   const menuOpen = openMenuPath === pathname;
+  const canShowSignInReminder =
+    !sessionPending &&
+    !session?.user.id &&
+    !pathname.startsWith("/admin") &&
+    !["/profile", "/sign-in", "/sign-up"].includes(pathname);
 
   useEffect(() => {
-    if (
-      sessionPending ||
-      session?.user.id ||
-      pathname.startsWith("/admin") ||
-      ["/profile", "/sign-in", "/sign-up"].includes(pathname) ||
-      window.matchMedia("(max-width: 639px)").matches ||
-      signInReminderShown.current
-    ) {
-      return;
-    }
+    pathnameRef.current = pathname;
+  }, [pathname]);
 
-    const storage = getSafeSessionStorage();
-    try {
-      if (storage?.getItem(signInReminderStorageKey) === "shown") {
-        signInReminderShown.current = true;
+  useEffect(() => {
+    if (sessionPending || session?.user.id) return;
+
+    let hideTimer: number | undefined;
+    const showReminder = () => {
+      const currentPath = pathnameRef.current;
+      if (
+        currentPath.startsWith("/admin") ||
+        ["/profile", "/sign-in", "/sign-up"].includes(currentPath)
+      ) {
         return;
       }
-    } catch {
-      // The reminder can still be shown when browser storage is restricted.
-    }
 
-    const showTimer = window.setTimeout(() => {
-      signInReminderShown.current = true;
-      try {
-        storage?.setItem(signInReminderStorageKey, "shown");
-      } catch {
-        // The in-memory guard still prevents repeat reminders on this page.
-      }
       setShowSignInReminder(true);
-    }, 900);
-    const hideTimer = window.setTimeout(
-      () => setShowSignInReminder(false),
-      2600,
+      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(
+        () => setShowSignInReminder(false),
+        signInReminderDurationMs,
+      );
+    };
+    const initialTimer = window.setTimeout(showReminder, 900);
+    const intervalTimer = window.setInterval(
+      showReminder,
+      signInReminderIntervalMs,
     );
 
     return () => {
-      window.clearTimeout(showTimer);
-      window.clearTimeout(hideTimer);
-      setShowSignInReminder(false);
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalTimer);
+      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
-  }, [pathname, session?.user.id, sessionPending]);
+  }, [session?.user.id, sessionPending]);
 
   function dismissSignInReminder() {
-    signInReminderShown.current = true;
     setShowSignInReminder(false);
-    try {
-      getSafeSessionStorage()?.setItem(signInReminderStorageKey, "shown");
-    } catch {
-      // The in-memory guard still prevents repeat reminders on this page.
-    }
   }
 
   useEffect(() => {
@@ -223,18 +216,22 @@ export function SiteHeader() {
               >
                 <StoreIcon name="user" />
               </Link>
-              {showSignInReminder ? (
+              {showSignInReminder && canShowSignInReminder ? (
                 <div
                   className="header-sign-in-reminder"
                   role="status"
                   aria-live="polite"
                   aria-atomic="true"
                 >
+                  <span className="header-sign-in-reminder__message">
+                    Keep your account and orders close by.
+                  </span>
                   <Link
+                    className="header-sign-in-reminder__action"
                     href={`/sign-in?next=${encodeURIComponent(pathname)}`}
                     onClick={dismissSignInReminder}
                   >
-                    Sign in to view your account and orders
+                    Sign in
                   </Link>
                   <button
                     type="button"

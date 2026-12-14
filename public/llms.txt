@@ -4,21 +4,21 @@
 
 ## Key pages
 
-- [Home](/)
-- [About Tulsimalas](/about)
-- [Contact Tulsimalas](/contact)
-- [All categories](/categories)
-- [Search products](/search)
-- [Shipping policy](/shipping-policy)
-- [Returns and refunds](/returns-refunds)
-- [Privacy policy](/privacy-policy)
-- [Terms and conditions](/terms-and-conditions)
+- [Home](https://tulsimalas.in/)
+- [About Tulsimalas](https://tulsimalas.in/about)
+- [Contact Tulsimalas](https://tulsimalas.in/contact)
+- [All categories](https://tulsimalas.in/categories)
+- [Search products](https://tulsimalas.in/search)
+- [Shipping policy](https://tulsimalas.in/shipping-policy)
+- [Returns and refunds](https://tulsimalas.in/returns-refunds)
+- [Privacy policy](https://tulsimalas.in/privacy-policy)
+- [Terms and conditions](https://tulsimalas.in/terms-and-conditions)
 
 ## Contact
 
-- [Contact page](/contact)
+- [Contact page](https://tulsimalas.in/contact)
 
 ## Catalogue
 
 Published product pages include server-rendered descriptions, current prices, availability, and Product structured data.
-Browse [all categories](/categories) or [search products](/search).
+Browse [all categories](https://tulsimalas.in/categories) or [search products](https://tulsimalas.in/search).

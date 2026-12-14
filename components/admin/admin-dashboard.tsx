@@ -229,9 +229,6 @@ export function AdminDashboard({
         </section>
       </div>
 
-      <p className="admin-local-note">
-        Only administrators can upload and manage catalogue images.
-      </p>
     </div>
   );
 }

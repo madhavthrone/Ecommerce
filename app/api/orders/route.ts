@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireSameOrigin } from "@/lib/admin-api";
 import { requireCustomer } from "@/lib/order-session";
 import { formatZodFieldErrors } from "@/lib/admin-validation";
+import { scheduleOrderConfirmationEmail } from "@/lib/order-confirmation-email";
 import { expirePendingPaymentOrder } from "@/lib/order-lifecycle";
 import { createOrderSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
@@ -168,7 +169,7 @@ export async function POST(request: Request) {
           },
         },
       });
-      if (existing) return { order: existing, reused: true };
+      if (existing) return { order: existing, reused: true, emailItems: [] };
 
       if (parsed.data.paymentMethod === "cash_on_delivery") {
         const codSettings = await tx.storeSetting.findUnique({
@@ -263,7 +264,7 @@ export async function POST(request: Request) {
         },
       });
       if (duplicateAfterLock) {
-        return { order: duplicateAfterLock, reused: true };
+        return { order: duplicateAfterLock, reused: true, emailItems: [] };
       }
 
       let subtotalPaise = 0;
@@ -348,7 +349,7 @@ export async function POST(request: Request) {
             },
           });
           if (!duplicate) throw new Error("Could not retrieve the existing order.");
-          return { order: duplicate, reused: true };
+          return { order: duplicate, reused: true, emailItems: [] };
         }
         throw error;
       }
@@ -388,14 +389,49 @@ export async function POST(request: Request) {
         });
       }
 
-      return { order: inserted, reused: false };
+      return {
+        order: inserted,
+        reused: false,
+        emailItems: orderItems.map((item) => ({
+          productName: item.name,
+          quantity: item.quantity,
+          lineTotalPaise: item.lineTotalPaise,
+        })),
+      };
 
     });
+
+    let emailNotification: "scheduled" | "not_sent" = "not_sent";
+    if (
+      !result.reused &&
+      result.order.paymentProvider === "cash_on_delivery" &&
+      result.order.status === "confirmed"
+    ) {
+      emailNotification = "scheduled";
+      scheduleOrderConfirmationEmail(result.order.customerEmail, {
+        publicReference: result.order.publicReference,
+        customerName: result.order.customerName,
+        paymentProvider: result.order.paymentProvider,
+        paymentStatus: result.order.paymentStatus,
+        status: result.order.status,
+        subtotalPaise: result.order.subtotalPaise,
+        shippingPaise: result.order.shippingPaise,
+        totalPaise: result.order.totalPaise,
+        addressLine1: result.order.addressLine1,
+        addressLine2: result.order.addressLine2,
+        city: result.order.city,
+        region: result.order.region,
+        postalCode: result.order.postalCode,
+        country: result.order.country,
+        items: result.emailItems,
+      });
+    }
 
     return NextResponse.json(
       {
         order: result.order,
         reused: result.reused,
+        emailNotification,
         shippingPolicy,
         inventoryReservationMinutes: ORDER_RESERVATION_MINUTES,
       },

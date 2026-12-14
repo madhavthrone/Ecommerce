@@ -6,6 +6,7 @@ export type StoreCategory = {
   image: string;
   productCount?: number;
   showOnHome: boolean;
+  updatedAt?: Date;
 };
 
 export type StoreProduct = {
@@ -25,6 +26,7 @@ export type StoreProduct = {
   imageAlt: string;
   images?: { url: string; altText: string }[];
   featured: boolean;
+  updatedAt?: Date;
 };
 
 export const LOW_STOCK_THRESHOLD = 5;

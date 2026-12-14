@@ -155,12 +155,11 @@ export async function PATCH(
     );
   }
 
-  if (
-    parsed.data.isActive === true &&
-    (parsed.data.categoryId ?? current.categoryId)
-  ) {
+  const nextCategoryId = parsed.data.categoryId ?? current.categoryId;
+  const remainsActive = parsed.data.isActive ?? current.isActive;
+  if (remainsActive) {
     const category = await prisma.category.findFirst({
-      where: { id: parsed.data.categoryId ?? current.categoryId, isActive: true },
+      where: { id: nextCategoryId, isActive: true },
       select: { id: true },
     });
     if (!category) {
@@ -199,6 +198,8 @@ export async function PATCH(
         isActive: true,
         stock: true,
         pricePaise: true,
+        categoryId: true,
+        category: { select: { name: true } },
       },
     });
 

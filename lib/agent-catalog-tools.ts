@@ -6,52 +6,7 @@ import {
 } from "@/lib/catalog";
 import type { StoreProduct } from "@/lib/store-data";
 
-export const publicCatalogTools = [
-  {
-    name: "search_products",
-    description:
-      "Search the public Tulsimalas catalogue. Returns published product names, descriptions, prices, availability, and product links. Read-only.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "Words to search for." },
-        categorySlug: {
-          type: "string",
-          description: "Optional category slug to filter by.",
-        },
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: 24,
-          description: "Maximum number of products to return.",
-        },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "list_categories",
-    description: "List active public product categories. Read-only.",
-    inputSchema: {
-      type: "object",
-      properties: {},
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "get_product",
-    description:
-      "Get a published product by SKU, including its current price and availability. Read-only.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        sku: { type: "string", description: "The product SKU." },
-      },
-      required: ["sku"],
-      additionalProperties: false,
-    },
-  },
-] as const;
+export { publicCatalogTools } from "@/lib/agent-catalog-tool-definitions";
 
 const searchInputSchema = z
   .object({

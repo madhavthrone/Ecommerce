@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireSameOrigin } from "@/lib/admin-api";
 import { requireCustomer } from "@/lib/order-session";
+import { scheduleOrderConfirmationEmail } from "@/lib/order-confirmation-email";
 import { orderReferenceSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
@@ -179,7 +180,32 @@ export async function POST(
   }
   const current = await prisma.order.findUnique({
     where: { id: order.id },
-    select: { status: true, paymentStatus: true },
+    select: {
+      publicReference: true,
+      customerName: true,
+      customerEmail: true,
+      paymentProvider: true,
+      status: true,
+      paymentStatus: true,
+      subtotalPaise: true,
+      shippingPaise: true,
+      totalPaise: true,
+      addressLine1: true,
+      addressLine2: true,
+      city: true,
+      region: true,
+      postalCode: true,
+      country: true,
+      items: {
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: {
+          productName: true,
+          quantity: true,
+          unitPricePaise: true,
+          lineTotalPaise: true,
+        },
+      },
+    },
   });
   if (!current) {
     return NextResponse.json(
@@ -188,7 +214,30 @@ export async function POST(
     );
   }
 
-  return NextResponse.json(current, {
-    headers: { "Cache-Control": "no-store" },
+  scheduleOrderConfirmationEmail(current.customerEmail, {
+    publicReference: current.publicReference,
+    customerName: current.customerName,
+    paymentProvider: current.paymentProvider,
+    paymentStatus: current.paymentStatus,
+    status: current.status,
+    subtotalPaise: current.subtotalPaise,
+    shippingPaise: current.shippingPaise,
+    totalPaise: current.totalPaise,
+    addressLine1: current.addressLine1,
+    addressLine2: current.addressLine2,
+    city: current.city,
+    region: current.region,
+    postalCode: current.postalCode,
+    country: current.country,
+    items: current.items,
   });
+
+  return NextResponse.json(
+    {
+      status: current.status,
+      paymentStatus: current.paymentStatus,
+      emailNotification: "scheduled",
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

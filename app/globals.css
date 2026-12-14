@@ -1557,6 +1557,7 @@ a {
   color: var(--store-ink);
   font-size: 0.82rem;
   line-height: 1.4;
+  padding-right: 40px;
   text-decoration: none;
 }
 
@@ -2756,8 +2757,56 @@ a {
 }
 
 .admin-file-input {
-  min-height: auto;
-  padding: 10px;
+  min-height: 56px;
+  border: 1px solid var(--store-line);
+  border-radius: 10px;
+  padding: 7px;
+  background: var(--store-surface);
+  color: var(--store-muted);
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.admin-file-input::file-selector-button {
+  min-height: 40px;
+  margin-right: 12px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 16px;
+  background: var(--store-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.admin-file-input:hover:not(:disabled) {
+  border-color: var(--store-accent);
+  background: #fff;
+}
+
+.admin-file-input:hover:not(:disabled)::file-selector-button {
+  background: #344632;
+}
+
+.admin-file-input:focus-visible {
+  border-color: var(--store-accent);
+  box-shadow: 0 0 0 3px var(--store-accent-soft);
+  outline: none;
+}
+
+.admin-file-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.admin-file-input:disabled::file-selector-button {
+  cursor: not-allowed;
 }
 
 .admin-image-picker {
@@ -4929,6 +4978,13 @@ body:has(.admin-shell) footer#about {
   line-height: 1.65;
 }
 
+.checkout-confirmation__email-status {
+  border: 1px solid var(--store-line);
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: var(--store-surface);
+}
+
 .checkout-confirmation__ring {
   display: grid;
   width: 68px;
@@ -5918,9 +5974,14 @@ body:has(.admin-shell) footer#about {
   transition: transform 160ms ease;
 }
 
-.floating-social-links__button:hover,
-.floating-social-links__button:focus-visible {
+.floating-social-links__button:not(:disabled):hover,
+.floating-social-links__button:not(:disabled):focus-visible {
   transform: translateY(-2px);
+}
+
+.floating-social-links__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
 }
 
 .floating-social-links__button img {
@@ -6429,10 +6490,11 @@ body:has(.admin-shell) footer#about {
   top: calc(100% + 8px);
   right: 0;
   display: flex;
+  flex-direction: column;
   width: max-content;
   max-width: min(240px, calc(100vw - 24px));
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--store-line);
   border-radius: 12px;
@@ -6443,29 +6505,59 @@ body:has(.admin-shell) footer#about {
   line-height: 1.4;
 }
 
-.header-sign-in-reminder a {
-  color: inherit;
+.header-sign-in-reminder__action {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--store-ink);
+  padding: 0 14px;
+  color: var(--store-paper);
+  font-size: 0.75rem;
   font-weight: 650;
   text-decoration: none;
 }
 
-.header-sign-in-reminder a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.header-sign-in-reminder__action:hover {
+  background: var(--store-accent);
+  color: var(--store-paper);
+}
+
+.header-sign-in-reminder__message {
+  color: var(--store-muted);
+  font-size: 0.72rem;
 }
 
 .header-sign-in-reminder button {
+  position: absolute;
+  top: 5px;
+  right: 5px;
   display: inline-flex;
-  min-width: 24px;
-  min-height: 24px;
+  min-width: 28px;
+  min-height: 28px;
   align-items: center;
   justify-content: center;
   border: 0;
+  border-radius: 50%;
   background: transparent;
   color: var(--store-muted);
   cursor: pointer;
   font-size: 1rem;
 }
+
+.header-sign-in-reminder button:hover {
+  background: var(--store-warm);
+  color: var(--store-ink);
+}
+
+.header-sign-in-reminder__action:focus-visible,
+.header-sign-in-reminder button:focus-visible {
+  outline: 2px solid var(--store-accent);
+  outline-offset: 2px;
+}
+
+
 
 .quiet-header__admin-link {
   display: inline-flex;

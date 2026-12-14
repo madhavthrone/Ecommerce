@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import { resolveWhatsAppChatUrl } from "../lib/store-social-links.ts";
+import {
+  resolveWhatsAppChatUrl,
+  resolveWhatsAppPhoneNumber,
+} from "../lib/store-social-links.ts";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 
@@ -22,17 +25,35 @@ test("WhatsApp links require an explicitly configured secure contact URL", () =>
     ),
     "https://api.whatsapp.com/send?phone=1234567890",
   );
+  assert.equal(
+    resolveWhatsAppPhoneNumber("https://wa.me/+1234567890"),
+    "+1234567890",
+  );
+  assert.equal(
+    resolveWhatsAppPhoneNumber("https://api.whatsapp.com/send?phone=1234567890"),
+    "+1234567890",
+  );
+  assert.equal(resolveWhatsAppPhoneNumber("https://wa.me/contact"), null);
 });
 
-test("public catalogue surfaces do not contain hardcoded phone contact details", async () => {
-  const publicFiles = [
-    "app/layout.tsx",
+test("the approved WhatsApp number is exposed in the call link and Organization schema", async () => {
+  const [layout, footer] = await Promise.all([
+    readFile(path.join(repoRoot, "app/layout.tsx"), "utf8"),
+    readFile(path.join(repoRoot, "components/store/site-footer.tsx"), "utf8"),
+  ]);
+  assert.match(layout, /telephone:\s*storePhoneNumber/);
+  assert.match(footer, /href=\{`tel:\$\{storePhoneNumber\}`\}/);
+  assert.match(footer, /\{storePhoneNumber\}/);
+});
+
+test("public catalogue content does not include telephone contact details", async () => {
+  const catalogueFiles = [
     "app/agent-home/route.ts",
     "components/store/home-storefront.tsx",
     "public/llms.txt",
   ];
 
-  for (const relativePath of publicFiles) {
+  for (const relativePath of catalogueFiles) {
     const contents = await readFile(path.join(repoRoot, relativePath), "utf8");
     assert.doesNotMatch(contents, /storePhoneNumber|tel:|telephone/i, relativePath);
   }

@@ -105,8 +105,11 @@ body:has(.morrowWallScene)
     )
     rotate(var(--card-rotation, 0deg));
   rotate: var(--card-tilt, 0deg);
-  animation: card-deal 900ms cubic-bezier(0.22, 1, 0.36, 1)
-    var(--card-delay, 0s) backwards;
+  animation:
+    card-deal 900ms cubic-bezier(0.22, 1, 0.36, 1)
+      var(--card-delay, 0s) backwards,
+    category-card-drift var(--card-float-duration, 8s) ease-in-out
+      calc(900ms + var(--card-delay, 0s)) infinite alternate;
   transition:
     width 480ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 480ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -140,6 +143,18 @@ body:has(.morrowWallScene)
     )
     rotate(0deg);
   rotate: 0deg;
+}
+
+.morrowCategoryWallScene
+  .morrowWallCard:hover,
+.morrowCategoryWallScene
+  .morrowWallCard:focus-within {
+  animation-play-state: paused;
+}
+
+.morrowCategoryWallScene
+  .morrowWallCard[data-expanded="true"] {
+  z-index: 50;
 }
 
 .morrowWallCard:focus-within {
@@ -460,6 +475,15 @@ body:has(.morrowWallScene)
   }
 }
 
+@keyframes category-card-drift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: var(--card-float-x, 0px) var(--card-float-y, 8px);
+  }
+}
+
 @media (max-width: 767px) {
   html:has(.morrowWallScrollSection) {
     min-width: 0;
@@ -676,6 +700,36 @@ body:has(.morrowWallScene)
   line-height: 1.55;
 }
 
+.morrowCategoryWallFootnote {
+  position: absolute;
+  z-index: 6;
+  bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  display: grid;
+  gap: 5px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  color: #4e5e4d;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.morrowCategoryWallFootnote span {
+  color: #65685e;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.morrowCategoryWallScene:has(.morrowWallCard[data-expanded="true"])
+  > .morrowCategoryWallWorld {
+  z-index: 8;
+}
+
 .morrowCategoryWallScene .morrowWallCard {
   grid-template-rows: auto auto;
 }
@@ -699,10 +753,42 @@ body:has(.morrowWallScene)
   padding-top: 8px;
 }
 
+.morrowCategoryWallScene .morrowWallActions {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .morrowCategoryWallScene .morrowWallProductLink {
   min-height: 44px;
   background: #203d34;
   color: #fff;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .morrowCategoryWallScene .morrowWallCard,
+  .morrowCategoryWallScene .morrowWallCard[data-size="small"],
+  .morrowCategoryWallScene .morrowWallCard[data-size="large"] {
+    width: clamp(104px, 14vw, 128px);
+  }
+
+  .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
+    width: clamp(170px, 24vw, 200px);
+  }
+}
+
+@media (min-width: 768px) and (max-height: 700px) {
+  .morrowCategoryWallScene .morrowWallCard,
+  .morrowCategoryWallScene .morrowWallCard[data-size="small"],
+  .morrowCategoryWallScene .morrowWallCard[data-size="large"] {
+    width: clamp(104px, 10vw, 160px);
+  }
+
+  .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
+    width: clamp(160px, 14vw, 200px);
+  }
+
+  .morrowCategoryWallScene .morrowWallCard[data-row="1"] {
+    top: 65%;
+  }
 }
 
 @media (max-width: 767px) {
@@ -737,7 +823,7 @@ body:has(.morrowWallScene)
   }
 
   .morrowCategoryWallScene .morrowWallCard {
-    width: clamp(88px, 27vw, 118px);
+    width: clamp(88px, 24vw, 104px);
     padding: 5px;
     padding-bottom: 7px;
     grid-template-rows: auto auto auto;
@@ -764,7 +850,7 @@ body:has(.morrowWallScene)
   }
 
   .morrowCategoryWallWorld--count-3 .morrowWallCard:nth-child(1) {
-    left: 21%;
+    left: 18%;
   }
 
   .morrowCategoryWallWorld--count-3 .morrowWallCard:nth-child(2) {
@@ -772,7 +858,7 @@ body:has(.morrowWallScene)
   }
 
   .morrowCategoryWallWorld--count-3 .morrowWallCard:nth-child(3) {
-    left: 79%;
+    left: 82%;
   }
 
   .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
@@ -794,15 +880,44 @@ body:has(.morrowWallScene)
     visibility: visible;
     pointer-events: auto;
   }
+
+  .morrowCategoryWallFootnote {
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    gap: 3px;
+    font-size: 0.68rem;
+  }
 }
 
 @media (max-width: 767px) and (max-height: 640px) {
   .morrowCategoryWallScene .morrowWallCard {
-    top: clamp(265px, 55%, calc(100% - 105px));
+    top: clamp(190px, 48%, calc(100% - 160px));
   }
 
   .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
     width: clamp(88px, 27vw, 112px);
+  }
+
+  .morrowCategoryWallFootnote {
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .morrowCategoryWallFootnote {
+    animation: category-wall-footnote-fade linear both;
+    animation-timeline: --category-wall;
+    animation-range: exit 0% exit 35%;
+  }
+}
+
+@keyframes category-wall-footnote-fade {
+  from {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-50%, 8px, 0);
   }
 }
 
@@ -811,5 +926,16 @@ body:has(.morrowWallScene)
     animation: none;
     opacity: 1;
     transform: none;
+  }
+
+  .morrowCategoryWallScene .morrowWallCard {
+    animation: none;
+    translate: none;
+  }
+
+  .morrowCategoryWallFootnote {
+    animation: none;
+    opacity: 1;
+    transform: translateX(-50%);
   }
 }

@@ -6,8 +6,11 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 - **Current milestone:** Phase 5 — storefront, catalogue/admin, review moderation, and payment foundations are implemented; authenticated COD/admin flows, Razorpay sandbox verification, and accessibility checks remain.
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
-- **Public customer contact:** The hardcoded support number has been removed from public pages, structured data, and machine-readable catalogue content. WhatsApp links now require a validated `NEXT_PUBLIC_STORE_WHATSAPP_URL`; the approved business contact URL still needs to be configured before those links and return-proof flow can be verified.
-- **Header and settings recovery:** A short signed-out sign-in reminder and a fix for the Store settings input crash are implemented; live browser verification remains pending.
+- **Public customer contact:** The user-approved WhatsApp URL flows through the shared validator to Contact, the footer, the floating button, and product/order support. The user has approved exposing its validated phone number as a `tel:` link and Organization telephone. Public support email has not been supplied, and the registered postal address is pending.
+- **Agent discovery:** The homepage registers read-only WebMCP search/list/get catalogue tools when supported by the browser. Sitemap entries now carry last-modified timestamps, and `llms.txt` uses absolute canonical links. Local HTTP checks confirmed homepage/sitemap/`llms.txt` responses and an actual 404 for an unknown route; database-backed catalogue data could not be exercised because the configured MySQL server is unreachable.
+- **Header and settings recovery:** A recurring, dismissible sign-in button below the profile icon and a fix for the Store settings input crash are implemented; live browser verification remains pending.
+- **Homepage category hero:** Category cards use count-aware desktop lanes and compact mobile placement, gentle bounded drift, hover/focus elevation, and a bottom scroll cue that fades as the section exits where supported. Browser verification against live catalogue data remains pending because the configured MySQL server is currently unreachable.
+- **Order confirmation email:** Newly placed COD orders and newly paid Razorpay orders schedule a branded HTML/plain-text email after the order response. Local development writes email previews to ignored `.local-mail/` when SMTP is unavailable. Production SMTP configuration and live delivery verification remain pending; delivery failures are logged but do not have a durable retry queue.
 - **Application implementation:** All active categories and products from the local sample catalogue are temporarily visible in public catalogue, search, wishlist, and checkout flows while sample data is being cleaned up. The configured database currently exposes 19 illustrative products across five categories; no records were deleted. Demo products are documented as sample data but do not show a `TEST` badge on product cards; the intended store focus remains japa malas. Once the user removes legacy sample data, reapply mala-only public and order scoping. Remaining implemented features are summarized in [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md).
 - **Documentation baseline:** Includes project requirements, AI instructions, architecture, design direction, roadmap, reference repositories, and launch checks.
 - **Blocking business decisions:** Verified product details/prices/imagery, official social URLs, approved posts/photos, exact shipping charges/free-shipping threshold, registered business postal address, and confirmed Hostinger plan/runtime limits. The user-approved India-wide 7–10 working day delivery estimate and damage/defect return terms are implemented. The supplied Tulsimalas wordmark is used consistently; the favicon awaits a user-provided asset. Configure and verify the selected Hostinger email and persistent image-storage settings.
@@ -33,6 +36,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Browser-check the admin Reels add/edit and added-reels panels at desktop and mobile widths, including both the empty and populated library states.
 - [x] Apply the Reel migration, including dropping `Reel.coverImage`, and regenerate Prisma Client.
 - [x] Replace the scattered homepage hero product cards with active category cards linking directly to their category pages; keep product actions in the collection sections below.
+- [x] Spread category cards according to the visible count, add slow viewport-bounded drift and hover/focus stacking, and add a bottom scroll-fading cue. Live-catalogue browser verification remains pending because MySQL is unreachable.
 - [x] Keep the editorial line inside the category hero headline and fade it as the hero scrolls away; respect reduced motion.
 - [x] Add a persisted “Show on homepage” option to category create/edit and use it to curate the scattered category hero without hiding categories elsewhere.
 - [x] Suppress scrolling inside Instagram reel iframes where the embed honors the iframe scrolling setting; keep the full active reel list loaded by the public API and reachable through carousel navigation.
@@ -99,7 +103,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Show approved, non-test database reviews in the homepage review carousel; hide the section when none exist and do not display placeholder review copy.
 - [x] Show the approved, non-test average rating as a numeric score with a star icon and review count beneath each product title, linked to the product review section.
 - [x] Identify the reviewed product in admin moderation and remove the control for marking reviews as test data; retain labels for existing test records.
-- [x] Add social footer placeholders; defer real URLs and story/photo posts until original approved content is supplied. The desktop floating dock and footer both include Instagram and WhatsApp placeholders while official handles are pending.
+- [x] Add the social footer and floating WhatsApp contact action; the user-approved WhatsApp URL is configured centrally, while original social posts and photos remain deferred.
 - [x] Bound catalogue-list image reads to four images per product.
 - [x] Improve product-card quick view and show in-cart quantity controls beside Add to bag.
 - [x] Remove the redundant category chip from product cards while retaining category labels on product pages and navigation.
@@ -127,6 +131,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Complete source validation for the current checkout tree: targeted ESLint, `pnpm exec tsc --noEmit`, `pnpm test` (16/16), `pnpm build`, and `git diff --check` pass.
 - [ ] Browser-verify signed-in checkout stage navigation, Back/Forward, field validation/focus, mobile keyboard/action layout, payment failures/retry, and reduced motion. The signed-out browser redirect to `/sign-in?next=/checkout` is verified; provider checkout remains sandbox-gated.
 - [x] Implement COD/manual order confirmation without misrepresenting payment as collected.
+- [x] Send a branded order email after a newly confirmed COD order or a newly paid Razorpay order (including webhook-first payment), without blocking the checkout response; verify template escaping and payment-status wording. SMTP-backed production delivery remains pending.
 - [x] Show an order-confirmation loading screen for at least 1.5 seconds followed by a restrained success receipt after COD placement or verified online payment; include a copyable reference, Continue shopping and order-status actions, and redirect to order details after three minutes.
 - [x] Add focused unit tests (`pnpm test` via `node --test`) for product/category/order validation, shipping calculations, versioned browser storage, and timeout/retry fetch helpers.
 - [ ] Verify out-of-stock, quantity limits, empty cart, and invalid form cases.
@@ -168,7 +173,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Let an existing administrator promote an active, email-verified customer after server-side current-password verification; audit successful role changes.
 - [x] Add customer self-service account deletion; revoke sessions and remove profile/auth data, anonymizing personal order/service-request details when order history exists.
 - [ ] Browser-verify admin customer actions, disabled sign-in rejection, verification delivery/local capture, and both account-deletion branches with test accounts.
-- [ ] Configure Hostinger SMTP with an approved sender mailbox and production secrets; verify OTP and password-reset delivery before production account use.
+- [ ] Configure Hostinger SMTP with an approved sender mailbox and production secrets; verify OTP, password-reset, and order-confirmation delivery before production account use.
 - [ ] Select a notification policy before promising back-in-stock notifications.
 - [x] Add persistent user/profile data and server-side sign-in/sign-out flows; public signup cannot set roles.
 - [x] Enforce admin authorization server-side on the protected admin page and all admin APIs.
@@ -274,13 +279,16 @@ Do not enable paid/live services or publish policy claims without explicit appro
 ### P3 — Operations, performance, and launch
 
 - [ ] Select hosting, database, and persistent-image providers; document environment separation, secrets, migrations, backup/restore, and rollback.
-- [ ] Configure and verify the approved public WhatsApp URL via `NEXT_PUBLIC_STORE_WHATSAPP_URL` before publishing contact and return-proof links.
+- [x] Add the user-approved WhatsApp URL as a validated default, retain `NEXT_PUBLIC_STORE_WHATSAPP_URL` override support, and wire it to Contact and other support links.
+- [ ] Browser-verify the Contact page and WhatsApp links across the footer, floating button, product, and order support surfaces.
 - [ ] Configure recurring off-host encrypted backups, managed database snapshots/PITR, centralized event storage and latency monitoring, client-side and handled payment/upload alerts, dependency scanning, and load tests at expected peak concurrency.
 - [ ] Verify indexing/query performance, caching, response compression, font/image performance, and Core Web Vitals with representative catalogue data.
 - [ ] Confirm privacy/cookie, terms, shipping, cancellation, return/refund, and contact policies and publish only approved content.
 - [x] Add sitemap/canonical metadata and ensure only intended public routes are indexable.
-- [x] Add agent-facing discovery: plain-text `llms.txt`, markdown homepage responses for `Accept: text/markdown`, public Store/Product structured data, WebMCP catalogue search, and a read-only MCP catalogue endpoint/server card. Build, TypeScript, tests, and targeted lint pass; local HTTP smoke verification could not connect to the running server from this sandbox.
-- [ ] Verify 404/500/maintenance behavior and browser back/forward handling.
+- [x] Add agent-facing discovery: plain-text `llms.txt` with absolute canonical links, markdown homepage responses for `Accept: text/markdown`, public Store/Product structured data, WebMCP search/category/product tools, and a read-only MCP catalogue endpoint/server card. Sitemap entries include last-modified timestamps; local HTTP checks confirmed expected 200 responses and a real 404 for unknown routes.
+- [x] Add the user-approved WhatsApp phone number as a `tel:` link and Organization telephone, derived from the validated public WhatsApp URL.
+- [ ] Add the official registered postal address to Organization structured data after the user supplies it.
+- [ ] Verify 500/maintenance behavior and browser back/forward handling.
 - [ ] Run end-to-end, security, and load tests against the launch environment before claiming production readiness.
 
 ## Production readiness backlog (future TODOs)
@@ -289,7 +297,7 @@ The following items from the production-readiness audit remain deferred until bu
 
 - **API, scaling & monitoring:** Replace in-memory single-instance rate limiter (`lib/rate-limit.ts`) with Redis/distributed rate limiting; add centralized error tracking, backend exception monitoring, API latency monitoring, failed payment/upload alerts, and automated load testing.
 - **Auth & account lifecycle:** Configure Hostinger SMTP for production verification and password-reset flows; evaluate phone/OTP login if required; verify cross-tab session revocation and multi-tab logout in browser E2E.
-- **Payments, checkout & fulfilment:** Verify COD order creation/cancellation/cash-collection transitions and Razorpay sandbox checkout, failures, timeouts, and webhook reconciliation end-to-end; add coupon/discount engines if approved, tax/GST rules, delivery region checks, estimated delivery dates, order confirmation emails, and carrier tracking.
+- **Payments, checkout & fulfilment:** Verify COD order creation/cancellation/cash-collection transitions and Razorpay sandbox checkout, failures, timeouts, and webhook reconciliation end-to-end; confirm email delivery-failure handling/retry needs; add coupon/discount engines if approved, tax/GST rules, delivery region checks, dynamic delivery estimates, and carrier tracking.
 - **Images & storage:** Add upload progress/retry, image compression/optimization, orphaned-upload cleanup, and a CDN if traffic justifies it.
 - **Admin & auditing:** Persist admin audit logs (currently structured server logs in `lib/audit-log.ts`) and inventory transaction history in MySQL; add bulk CSV import with validation if required; add full admin order search/filtering and signed-in E2E browser verification.
 - **Storefront & compliance:** Add privacy, terms, shipping, cancellation, and return/refund policy pages plus cookie consent if required; decide whether variants are needed; complete 320px/774px/desktop responsive and keyboard/screen-reader accessibility audit; add maintenance mode and integration/E2E checkout test suite.

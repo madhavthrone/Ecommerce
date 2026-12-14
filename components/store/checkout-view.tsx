@@ -129,6 +129,7 @@ export function CheckoutView({
   const [completedOrder, setCompletedOrder] = useState<{
     reference: string;
     paymentMethod: PaymentMethod;
+    emailNotification: "scheduled" | "not_sent";
   } | null>(null);
   const [completedQuote, setCompletedQuote] = useState<Quote | null>(null);
   const [copiedReference, setCopiedReference] = useState(false);
@@ -418,6 +419,7 @@ export function CheckoutView({
     reference: string,
     method: PaymentMethod,
     totals?: Pick<Quote, "subtotalPaise" | "shippingPaise" | "totalPaise">,
+    emailNotification: "scheduled" | "not_sent" = "not_sent",
   ) {
     const startedAt = confirmationStartedAt.current;
     const remainingMs =
@@ -444,7 +446,7 @@ export function CheckoutView({
     }
     clearCart();
     setOrderStage("success");
-    setCompletedOrder({ reference, paymentMethod: method });
+    setCompletedOrder({ reference, paymentMethod: method, emailNotification });
   }
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
@@ -533,7 +535,7 @@ export function CheckoutView({
         );
       }
 
-      const { order, inventoryReservationMinutes } = orderBody as {
+      const { order, inventoryReservationMinutes, emailNotification } = orderBody as {
         order: {
           publicReference: string;
           status: string;
@@ -543,6 +545,7 @@ export function CheckoutView({
           totalPaise: number;
         };
         inventoryReservationMinutes: number;
+        emailNotification?: "scheduled" | "not_sent";
       };
       setPendingReference(order.publicReference);
       const orderPaymentMethod: PaymentMethod =
@@ -552,7 +555,12 @@ export function CheckoutView({
       setPaymentMethod(orderPaymentMethod);
 
       if (orderPaymentMethod === "cash_on_delivery") {
-        await finishOrder(order.publicReference, orderPaymentMethod, order);
+        await finishOrder(
+          order.publicReference,
+          orderPaymentMethod,
+          order,
+          emailNotification ?? "not_sent",
+        );
         return;
       }
 
@@ -617,6 +625,7 @@ export function CheckoutView({
             const status = verificationBody as {
               paymentStatus?: string;
               status?: string;
+              emailNotification?: "scheduled";
             };
             if (status.paymentStatus !== "paid") {
               confirmationStartedAt.current = null;
@@ -626,7 +635,12 @@ export function CheckoutView({
               );
               return;
             }
-            await finishOrder(order.publicReference, "razorpay", order);
+            await finishOrder(
+              order.publicReference,
+              "razorpay",
+              order,
+              status.emailNotification ?? "not_sent",
+            );
           } catch (reason) {
             confirmationStartedAt.current = null;
             setOrderStage("idle");
@@ -951,6 +965,11 @@ export function CheckoutView({
               ? "Your order is confirmed. Payment is due when it arrives."
               : "Your payment is confirmed and your order has been placed."}
           </p>
+          {completedOrder.emailNotification === "scheduled" ? (
+            <p className="checkout-confirmation__email-status">
+              A confirmation email is being sent to your account email.
+            </p>
+          ) : null}
           <p className="checkout-success__reference">
             Order reference
             <span className="checkout-confirmation__reference-row">

@@ -7,6 +7,7 @@ import {
   AdminPagination,
   type AdminPageSize,
 } from "@/components/admin/admin-pagination";
+import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { StatusPanel } from "@/components/store/status-panel";
 import { StoreImage } from "@/components/store/store-image";
 import { fetchWithTimeout } from "@/lib/fetch-client";
@@ -46,7 +47,12 @@ export function ProductList({
   const [filter, setFilter] = useState<ProductFilter>("all");
   const [categoryId, setCategoryId] = useState("all");
   const [quickEditId, setQuickEditId] = useState("");
-  const [quickValues, setQuickValues] = useState({ price: "", stock: "" });
+  const [quickValues, setQuickValues] = useState({
+    price: "",
+    stock: "",
+    categoryId: "",
+    tags: "",
+  });
   const [deleteId, setDeleteId] = useState("");
   const [archiveId, setArchiveId] = useState("");
   const [page, setPage] = useState(1);
@@ -117,17 +123,15 @@ export function ProductList({
     }
     const saved = await patchProduct(
       product,
-      { pricePaise: Math.round(price * 100), stock },
-      "Price and stock updated.",
+      {
+        pricePaise: Math.round(price * 100),
+        stock,
+        categoryId: quickValues.categoryId,
+        tags: quickValues.tags,
+      },
+      "Product quick edits saved.",
     );
     if (saved) {
-      setProducts((current) =>
-        current.map((item) =>
-          item.id === product.id
-            ? { ...item, pricePaise: Math.round(price * 100), stock }
-            : item,
-        ),
-      );
       setQuickEditId("");
     }
   }
@@ -310,6 +314,8 @@ export function ProductList({
                         setQuickValues({
                           price: String(product.pricePaise / 100),
                           stock: String(product.stock),
+                          categoryId: product.categoryId,
+                          tags: product.tags.join(", "),
                         });
                       }}
                       type="button"
@@ -357,6 +363,29 @@ export function ProductList({
                           value={quickValues.stock}
                         />
                       </label>
+                      <label className="account-field">
+                        <span>Category</span>
+                        <select
+                          className="account-input"
+                          onChange={(event) => {
+                            const categoryId = event.currentTarget.value;
+                            setQuickValues((current) => ({ ...current, categoryId }));
+                          }}
+                          value={quickValues.categoryId}
+                        >
+                          {categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                              {category.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <ProductTagsField
+                        onChange={(tags) =>
+                          setQuickValues((current) => ({ ...current, tags }))
+                        }
+                        value={quickValues.tags}
+                      />
                       <button
                         className="admin-primary-action"
                         disabled={busyId === product.id}

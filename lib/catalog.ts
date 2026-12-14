@@ -81,6 +81,7 @@ export function toStoreProduct(product: {
   compareAtPricePaise: number | null;
   stock: number;
   featured: boolean;
+  updatedAt?: Date;
   category: { name: string; slug: string };
   images: { url: string; altText: string }[];
 }, lowStockThreshold = DEFAULT_LOW_STOCK_THRESHOLD): StoreProduct {
@@ -110,6 +111,7 @@ export function toStoreProduct(product: {
     imageAlt: images[0].altText,
     images,
     featured: product.featured,
+    updatedAt: product.updatedAt,
   };
 }
 
@@ -132,6 +134,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
       description: true,
       imageUrl: true,
       showOnHome: true,
+      updatedAt: true,
       _count: { select: { products: { where: { isActive: true, ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }) } } } },
     },
   });
@@ -144,6 +147,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
       image: category.imageUrl ?? categoryPlaceholder(category.slug),
       productCount: category._count.products,
       showOnHome: category.showOnHome,
+      updatedAt: category.updatedAt,
     }));
   } catch {
     return sampleCategories;
@@ -230,6 +234,7 @@ export async function listStoreProducts(
       compareAtPricePaise: true,
       stock: true,
       featured: true,
+      updatedAt: true,
       category: { select: { name: true, slug: true } },
       images: {
         orderBy: { position: "asc" },
@@ -362,5 +367,60 @@ export async function getStoreProductBySku(
     return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
   } catch {
     return getSampleProductBySku(sku);
+  }
+}
+
+export async function storeProductSlugExists(slug: string): Promise<boolean> {
+  if (!hasDatabaseEnvironment()) return getSampleProductBySlug(slug) !== undefined;
+
+  try {
+    const product = await prisma.product.findFirst({
+      where: {
+        slug,
+        isActive: true,
+        category: { isActive: true },
+      },
+      select: { id: true },
+    });
+    return product !== null;
+  } catch (error) {
+    console.error("Product slug existence check failed; using sample catalogue.", error);
+    return getSampleProductBySlug(slug) !== undefined;
+  }
+}
+
+export async function storeProductSkuExists(sku: string): Promise<boolean> {
+  if (!hasDatabaseEnvironment()) return getSampleProductBySku(sku) !== undefined;
+
+  try {
+    const product = await prisma.product.findFirst({
+      where: {
+        sku,
+        isActive: true,
+        category: { isActive: true },
+      },
+      select: { id: true },
+    });
+    return product !== null;
+  } catch (error) {
+    console.error("Product SKU existence check failed; using sample catalogue.", error);
+    return getSampleProductBySku(sku) !== undefined;
+  }
+}
+
+export async function storeCategorySlugExists(slug: string): Promise<boolean> {
+  if (!hasDatabaseEnvironment()) {
+    return getSampleCategoryBySlug(slug) !== undefined;
+  }
+
+  try {
+    const category = await prisma.category.findFirst({
+      where: { slug, isActive: true },
+      select: { id: true },
+    });
+    return category !== null;
+  } catch (error) {
+    console.error("Category slug existence check failed; using sample catalogue.", error);
+    return getSampleCategoryBySlug(slug) !== undefined;
   }
 }

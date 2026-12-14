@@ -7,6 +7,7 @@ import { ScrollReveal } from "@/components/store/scroll-reveal";
 import type { StoreCategory } from "@/lib/store-data";
 import {
   instagramProfileUrl,
+  storePhoneNumber,
   whatsappChatUrl,
 } from "@/lib/store-social-links";
 
@@ -111,6 +112,15 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
                   target="_blank"
                 >
                   WhatsApp
+                </a>
+              ) : null}
+              {storePhoneNumber ? (
+                <a
+                  aria-label={`Call ${storePhoneNumber}`}
+                  className="footer-link"
+                  href={`tel:${storePhoneNumber}`}
+                >
+                  Call {storePhoneNumber}
                 </a>
               ) : null}
             </div>

@@ -9,6 +9,7 @@ import { RouteTransition } from "@/components/store/route-transition";
 import { SmoothScrollProvider } from "@/components/store/smooth-scroll-provider";
 import { Preloader } from "@/components/store/preloader";
 import { listStoreCategories } from "@/lib/catalog";
+import { storePhoneNumber } from "@/lib/store-social-links";
 import { JsonLdScript } from "@/components/store/json-ld-script";
 import { getSiteOrigin } from "@/lib/site-url";
 import "./globals.css";
@@ -75,6 +76,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 description:
                   "Browse Tulsimalas japa malas and explore product details, prices, and availability across the catalogue.",
                 sameAs: ["https://tulsimalastore.in"],
+                ...(storePhoneNumber ? { telephone: storePhoneNumber } : {}),
               },
               {
                 "@type": "WebSite",
