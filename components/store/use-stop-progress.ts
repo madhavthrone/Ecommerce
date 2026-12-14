@@ -187,7 +187,7 @@ export function useStopProgress({
         },
       });
       timeline.addLabel("collection-0", 0);
-
+      let lastTransitionDuration = 0;
       for (let index = 1; index < stopCount; index += 1) {
         const start = firstTransitionStart + (index - 1) * stepDuration;
         const outgoing = panels[index - 1];
@@ -260,6 +260,14 @@ export function useStopProgress({
         );
 
         if (incoming) {
+          const staggeredFanDuration =
+            countingRingMotion.transition.fanIn +
+            Math.max(0, incomingCards.length - 1) *
+              countingRingMotion.transition.fanStagger;
+          const settledAt =
+            start +
+            0.48 +
+            Math.max(staggeredFanDuration, countingRingMotion.transition.titleIn);
           timeline.fromTo(
             incomingCards,
             {
@@ -302,17 +310,12 @@ export function useStopProgress({
             },
             start + 0.48,
           );
-          timeline.addLabel(
-            `collection-${index}`,
-            start + 0.48 + countingRingMotion.transition.fanIn,
-          );
+          timeline.addLabel(`collection-${index}`, settledAt);
+          lastTransitionDuration = settledAt - start;
         }
       }
 
-      timeline.to(
-        {},
-        { duration: stepDuration - 0.48 - countingRingMotion.transition.fanIn },
-      );
+      timeline.to({}, { duration: Math.max(0, stepDuration - lastTransitionDuration) });
 
       scrollTriggerRef.current = timeline.scrollTrigger ?? null;
       root?.setAttribute("data-enhanced", "true");
