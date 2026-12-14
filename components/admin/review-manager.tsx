@@ -1,20 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   AdminPagination,
   type AdminPageSize,
 } from "@/components/admin/admin-pagination";
+import { StoreImage } from "@/components/store/store-image";
 
 type AdminReview = {
   id: string;
+  productId: string;
   productName: string;
   productSlug: string;
+  productSku: string;
+  productCategoryName: string;
+  productImageUrl: string | null;
   reviewerName: string;
   reviewerEmail: string;
   rating: number;
   body: string;
   status: ReviewStatus;
+  isTest: boolean;
   createdAt: string;
 };
 
@@ -30,13 +37,19 @@ function isAdminReview(value: unknown): value is AdminReview {
   const review = value as Record<string, unknown>;
   return (
     typeof review.id === "string" &&
+    typeof review.productId === "string" &&
     typeof review.productName === "string" &&
     typeof review.productSlug === "string" &&
+    typeof review.productSku === "string" &&
+    typeof review.productCategoryName === "string" &&
+    (typeof review.productImageUrl === "string" ||
+      review.productImageUrl === null) &&
     typeof review.reviewerName === "string" &&
     typeof review.reviewerEmail === "string" &&
     typeof review.rating === "number" &&
     typeof review.body === "string" &&
     isReviewStatus(review.status) &&
+    typeof review.isTest === "boolean" &&
     typeof review.createdAt === "string"
   );
 }
@@ -229,9 +242,33 @@ export function ReviewManager() {
         {pagedReviews.map((review) => (
           <article className="admin-review-card" key={review.id}>
             <div className="admin-review-card__header">
-              <div>
-                <p className="section-kicker">Reviewed product</p>
-                <h2>{review.productName}</h2>
+              <div className="admin-review-card__product">
+                <div className="admin-review-card__product-image">
+                  <StoreImage
+                    alt=""
+                    aria-hidden="true"
+                    fill
+                    sizes="64px"
+                    src={review.productImageUrl ?? "/products/bead-object.svg"}
+                    unoptimized
+                  />
+                </div>
+                <div className="admin-review-card__product-details">
+                  <p className="section-kicker">Reviewed product</p>
+                  <h2>
+                    <Link
+                      href={`/admin/products/${encodeURIComponent(review.productId)}/edit`}
+                    >
+                      {review.productName}
+                    </Link>
+                  </h2>
+                  <p className="admin-review-card__product-meta">
+                    {review.productCategoryName} · SKU {review.productSku}
+                  </p>
+                  {review.isTest ? (
+                    <span className="review-test-pill">TEST REVIEW</span>
+                  ) : null}
+                </div>
               </div>
               <p
                 aria-label={`${review.rating} out of 5 stars`}

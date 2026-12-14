@@ -9349,13 +9349,64 @@ body:has(.admin-shell) footer#about {
 }
 
 .admin-review-card__header {
+  align-items: flex-start;
   justify-content: flex-start;
 }
 
+.admin-review-card__product {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+}
+
+.admin-review-card__product-image {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--store-warm);
+}
+
+.admin-review-card__product-image img {
+  object-fit: cover;
+}
+
+.admin-review-card__product-details {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.admin-review-card__product-details > .section-kicker {
+  margin: 0;
+}
+
 .admin-review-card__header h2 {
-  margin: 5px 0 0;
+  margin: 0;
+  overflow-wrap: anywhere;
   font-size: 1rem;
   font-weight: 500;
+}
+
+.admin-review-card__header h2 a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--store-line);
+  text-underline-offset: 3px;
+}
+
+.admin-review-card__product-meta {
+  margin: 0;
+  color: var(--store-muted);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-review-card__product-details .review-test-pill {
+  width: max-content;
 }
 
 .admin-review-card__byline {

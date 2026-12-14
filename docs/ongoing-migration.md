@@ -50,3 +50,11 @@
 - **W8 evidence:** The W6-W8 worktree suite passed 30/30; the focused W6-W8 safety suite passed 7/7. Live MySQL/PostgreSQL fixtures, backup/restore rehearsal, browser checks, concurrency tests, and source/target reconciliation remain blocked on approved staging resources.
 - **Integrated local checks:** `pnpm test` passed 61/61; `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm exec prisma validate`, and `pnpm build` exited successfully. Lint reports five warnings. Build output shows the configured MySQL server is unreachable during database-backed rendering, so this is not live DB verification.
 - **Data handling:** No real customer, product, order, payment, or database data was read, transferred, or copied during integration.
+
+## Review information and homepage preview
+
+- **Admin review details:** The review-list API now includes the linked product ID, SKU, category, and first image; admin cards show those details and link to product editing. Test-flagged reviews are visibly marked.
+- **Homepage behavior:** The homepage review carousel no longer queries or displays customer reviews. It uses three static preview cards with clear “demo / not customer feedback” labels and illustrative-rating disclosure; actual customer reviews remain on product pages.
+- **History check:** Earlier carousel commits used database reviews; no static sample-card copy was found to extract.
+- **Validation:** Focused ESLint and `pnpm exec tsc --noEmit` passed; `pnpm test` passed 66/66; `git diff --check` passed. Browser reload timed out. The production build was not retried because Prisma Client generation previously failed with a sandbox EPERM on the query-engine rename.
+- **W8 handoff:** Add focused tests for the static-only homepage carousel/disclosures and admin product-detail response shape; W8 owns integration-test changes.

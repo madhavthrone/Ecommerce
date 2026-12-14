@@ -100,7 +100,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add a “Write a review” link to each delivered, paid item in order history, anchored to its product review form and consistent with server-side review eligibility.
 - [ ] Browser-check the delivered-order review link on desktop and mobile, including its product review anchor.
 - [x] Replace review-rating dropdown with a keyboard-accessible star selector that visibly fills selected stars, previews gold stars on hover, and commits the chosen rating.
-- [x] Show approved, non-test database reviews in the homepage review carousel; hide the section when none exist and do not display placeholder review copy.
+- [x] Use a static homepage review-carousel preview with explicit demo labels; do not show customer reviews or ratings on the homepage.
 - [x] Show the approved, non-test average rating as a numeric score with a star icon and review count beneath each product title, linked to the product review section.
 - [x] Identify the reviewed product in admin moderation and remove the control for marking reviews as test data; retain labels for existing test records.
 - [x] Add the social footer and floating WhatsApp contact action; the user-approved WhatsApp URL is configured centrally, while original social posts and photos remain deferred.

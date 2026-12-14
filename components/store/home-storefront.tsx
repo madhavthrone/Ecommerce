@@ -18,7 +18,6 @@ import {
   type StoreReel,
 } from "@/components/store/reels-cylinder";
 import { getActiveStoreReels } from "@/lib/reels";
-import { listPublicReviews } from "@/lib/public-reviews";
 import { HomeReviewCarousel } from "@/components/store/home-review-carousel";
 import { JsonLdScript } from "@/components/store/json-ld-script";
 import { WebMcpRegistration } from "@/components/store/webmcp-registration";
@@ -46,13 +45,11 @@ const ownedBrands = [
   { name: "Krsnin", url: "https://krsnin.in" },
 ] as const;
 
-export async function HomeStorefront({
+export function HomeStorefront({
   categories,
 }: {
   categories: StoreCategory[];
 }) {
-  const publicReviews = await listPublicReviews(8);
-
   return (
     <main id="main-content">
       <WebMcpRegistration />
@@ -73,7 +70,7 @@ export async function HomeStorefront({
         <HomeProductCollections categories={categories} />
       </Suspense>
 
-      <HomeReviewCarousel reviews={publicReviews} />
+      <HomeReviewCarousel />
 
       <ScrollReveal className="home-community page-shell">
         <section

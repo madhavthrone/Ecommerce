@@ -21,9 +21,13 @@
 }
 
 .home-reviews__sample-note {
+  max-width: 720px;
   margin: 0.65rem 0 0;
-  color: var(--store-muted);
+  border-left: 3px solid #b88747;
+  padding-left: 10px;
+  color: #6b4a1f;
   font-size: 0.8rem;
+  line-height: 1.55;
 }
 
 .home-reviews__controls {
@@ -83,9 +87,31 @@
   scroll-snap-align: start;
 }
 
+.home-review-card.is-demo {
+  border-top-color: #b88747;
+  background: #fffaf3;
+}
+
+.home-review-card__demo-label {
+  align-self: flex-start;
+  border: 1px solid #d6aa70;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: #fff3e5;
+  color: #774412;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .home-review-card__stars {
   color: var(--store-accent);
   letter-spacing: 0.12em;
+}
+
+.home-review-card.is-demo .home-review-card__stars {
+  color: #9c6a2f;
 }
 
 .home-review-card blockquote {
