@@ -65,7 +65,6 @@ export function useStopProgress({
       const focus = stage.querySelector<HTMLElement>(".counting-ring__focus");
       const stopDegrees = 360 / stopCount;
       const stepDuration = countingRingMotion.transition.step;
-      const firstTransitionStart = 0.4;
       gsap.set(ring, { svgOrigin: "300 300" });
       const getOrigin = (element: HTMLElement) => {
         const elementRect = element.getBoundingClientRect();
@@ -144,8 +143,7 @@ export function useStopProgress({
           anticipatePin: 1,
           invalidateOnRefresh: true,
           snap: {
-            snapTo: "labels",
-            inertia: false,
+            snapTo: 1 / (stopCount - 1),
             duration: {
               min: countingRingMotion.scroll.snapDurationMin,
               max: countingRingMotion.scroll.snapDurationMax,
@@ -154,15 +152,10 @@ export function useStopProgress({
           },
           onUpdate: (trigger) => {
             const progress = trigger.progress;
-            const currentTime = progress * (trigger.animation?.duration() ?? 0);
-            let activeStop = 0;
-            for (let index = 1; index < stopCount; index += 1) {
-              const previousLabel = timeline.labels[`collection-${index - 1}`] ?? 0;
-              const currentLabel = timeline.labels[`collection-${index}`] ?? previousLabel;
-              if (currentTime >= (previousLabel + currentLabel) / 2) {
-                activeStop = index;
-              }
-            }
+            const activeStop = Math.min(
+              stopCount - 1,
+              Math.round(progress * (stopCount - 1)),
+            );
             if (counterRef.current) {
               counterRef.current.textContent = `${String(activeStop + 1).padStart(2, "0")} / ${String(stopCount).padStart(2, "0")}`;
             }
@@ -186,10 +179,9 @@ export function useStopProgress({
           },
         },
       });
-      timeline.addLabel("collection-0", 0);
-      let lastTransitionDuration = 0;
+
       for (let index = 1; index < stopCount; index += 1) {
-        const start = firstTransitionStart + (index - 1) * stepDuration;
+        const start = (index - 1) * stepDuration;
         const outgoing = panels[index - 1];
         const incoming = panels[index];
         const outgoingCards = outgoing
@@ -260,14 +252,6 @@ export function useStopProgress({
         );
 
         if (incoming) {
-          const staggeredFanDuration =
-            countingRingMotion.transition.fanIn +
-            Math.max(0, incomingCards.length - 1) *
-              countingRingMotion.transition.fanStagger;
-          const settledAt =
-            start +
-            0.48 +
-            Math.max(staggeredFanDuration, countingRingMotion.transition.titleIn);
           timeline.fromTo(
             incomingCards,
             {
@@ -310,12 +294,8 @@ export function useStopProgress({
             },
             start + 0.48,
           );
-          timeline.addLabel(`collection-${index}`, settledAt);
-          lastTransitionDuration = settledAt - start;
         }
       }
-
-      timeline.to({}, { duration: Math.max(0, stepDuration - lastTransitionDuration) });
 
       scrollTriggerRef.current = timeline.scrollTrigger ?? null;
       root?.setAttribute("data-enhanced", "true");

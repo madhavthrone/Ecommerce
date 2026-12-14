@@ -32,7 +32,7 @@ export default async function CategoriesPage() {
       </header>
 
       {categories.length ? (
-        <ul className="category-pinboard grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="category-pinboard grid grid-cols-2 list-none gap-5 p-0 lg:grid-cols-4">
           {categories.map((category, index) => (
             <li key={category.slug}>
               <Link
@@ -45,7 +45,7 @@ export default async function CategoriesPage() {
                     aria-hidden="true"
                     className="object-cover transition-transform duration-200 group-hover:scale-105"
                     fill
-                    sizes="(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 100vw"
+                    sizes="(min-width: 1024px) 23vw, 48vw"
                     src={category.image}
                   />
                 </span>

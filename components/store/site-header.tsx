@@ -293,20 +293,20 @@ export function SiteHeader({
             <Link href="/search" onClick={() => setOpenMenuPath(null)}>
               Search products
             </Link>
-            <Link href="/wishlist" onClick={() => setOpenMenuPath(null)}>
-              Wishlist
-              {wishlistProducts.length > 0
-                ? ` (${wishlistProducts.length})`
-                : ""}
-            </Link>
-            <Link href="/profile" onClick={() => setOpenMenuPath(null)}>
-              Profile / sign in
-            </Link>
-            {isVerifiedAdmin ? (
-              <Link href="/admin" onClick={() => setOpenMenuPath(null)}>
-                Admin panel
-              </Link>
-            ) : null}
+            <details className="store-category-menu">
+              <summary>Categories</summary>
+              <div className="store-category-menu__items">
+                {categories.map((category) => (
+                  <Link
+                    href={`/category/${encodeURIComponent(category.slug)}`}
+                    key={category.slug}
+                    onClick={() => setOpenMenuPath(null)}
+                  >
+                    {category.name}
+                  </Link>
+                ))}
+              </div>
+            </details>
           </nav>
         )}
       </header>

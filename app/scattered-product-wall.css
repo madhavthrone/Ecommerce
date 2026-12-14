@@ -195,8 +195,9 @@ body:has(.morrowWallScene)
   overflow: hidden;
   font-size: clamp(0.63rem, 0.85vw, 0.8rem);
   font-weight: 560;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .morrowWallCardCategory {
@@ -693,11 +694,18 @@ body:has(.morrowWallScene)
 
 .morrowCategoryWallHeadline__note {
   grid-area: note;
-  max-width: min(42vw, 440px);
+  max-width: min(52vw, 640px);
   margin: 10px 0 0;
   color: #4e5e4d;
   font-size: clamp(0.8rem, 1.15vw, 0.98rem);
   line-height: 1.55;
+}
+
+.morrowCategoryWallHeadline__note strong {
+  display: block;
+  margin-top: 10px;
+  color: #344b39;
+  font-weight: 650;
 }
 
 .morrowCategoryWallFootnote {

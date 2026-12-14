@@ -22,7 +22,9 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Hostinger MySQL table casing:** Prisma models map to the lowercase tables in the imported database. `prisma validate`, TypeScript, and tests pass; deployed query verification and fresh-database migration alignment remain pending.
 - **Migration operations:** W6/W7 tools and W8 synthetic safety tests are integrated, but no real data or database operation was run. MySQL fixtures, backup/restore rehearsal, browser/concurrency QA, and source/target reconciliation require approved staging resources.
 - **Mobile production layout:** Category hero cards sit below the copy and are centered by visible card count within the viewport, the Reels carousel uses flat horizontal transforms on mobile, and the full-screen menu has explicit styles outside feature-support queries to keep it usable in embedded browsers. Deployed-device verification remains pending.
-- **Homepage category selection:** Category create/edit forms include a persisted “Show on homepage” option with a large, full-row click target and 20px checkbox. Existing categories remain selected by the migration; new categories default off. This controls only the scattered category hero, while category navigation, the directory, and collection sections retain all active categories. Apply the database migration before using this field.
+- **Category directory:** The `/categories` grid uses two columns on mobile and four columns at large screen widths.
+- **Homepage category hero copy:** The hero uses the user-provided Vrindavan Tulsi Mala headline and supporting copy.
+- **Homepage category selection:** Category create/edit forms include a persisted “Show on homepage” option with a large, full-row click target and 20px checkbox. Existing categories remain selected by the migration; new categories default off. Selected categories appear in the scattered category hero and are omitted from the additional All collections band; navigation, the directory, and product collection sections retain all active categories. Apply the database migration before using this field.
 
 ## Phase 0 — Project understanding and docs
 
@@ -52,6 +54,8 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Restore the homepage category band as a stable image-first grid on desktop and tablet, with 1:1 category images and no scroll-trigger hidden cards.
 - [x] Redesign the shared storefront header as “Quiet Header”: slim announcement, 72px three-zone main bar, category data navigation and mega-menu, unified counters, expanding desktop search, scroll-collapse behavior, full-screen mobile menu/search, and the temporary Figma capture script removed.
 - [x] Render the full-screen mobile search panel in a document-level portal and constrain its input and suggestions to the viewport width so sticky-header containing blocks cannot offset the search UI; deployed device verification remains pending.
+- [x] Simplify the mobile storefront menu to Search and an expandable list of active categories; keep wishlist/profile access in the header and omit admin navigation from the storefront menu.
+- [x] Display literal `\\n` sequences in category hero titles as line breaks without changing the stored category name; keep accessible link names on one line.
 - [x] Create labeled sample categories/products with local placeholder illustrations and no subcategories.
 - [x] Build homepage category and featured-product sections using original styling/assets; the hero now uses category cards, with products kept in the collection sections.
 - [x] Remove the unused homepage carousel controls from admin; retain legacy slide records without exposing editing UI or write API.

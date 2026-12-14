@@ -827,11 +827,13 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
               }}
               style={{ "--card-x": `${x}%`, "--card-y": `${y}%`, "--card-rotation": `${rotation.toFixed(2)}deg`, "--card-delay": `${delay.toFixed(3)}s`, "--card-float-duration": `${floatDuration.toFixed(1)}s`, "--card-float-x": `${floatX}px`, "--card-float-y": `${floatY}px`, zIndex: activeSlug === category.slug ? 50 : 1 } as CSSProperties}
             >
-              <Link className="morrowWallCardImage" href={`/category/${encodeURIComponent(category.slug)}`} aria-label={`Explore ${category.name}`}>
+              <Link className="morrowWallCardImage" href={`/category/${encodeURIComponent(category.slug)}`} aria-label={`Explore ${category.name.replace(/\\n|\r?\n/g, " ")}`}>
                 <StoreImage alt="" fill sizes="(max-width: 767px) 62vw, (max-width: 1199px) 24vw, 340px" src={category.image} />
               </Link>
               <span className="morrowWallCardCaption">
-                <span className="morrowWallCardName">{category.name}</span>
+                <span className="morrowWallCardName">
+                  {category.name.replace(/\\n/g, "\n")}
+                </span>
                 <span className="morrowWallCardCategory">{category.productCount === 1 ? "1 item" : category.productCount ? `${category.productCount} items` : "Collection"}</span>
               </span>
               <div className="morrowWallActions">
@@ -842,11 +844,12 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
         </div>
         <div aria-hidden="true" className="morrowWallVignette" />
         <div className="morrowWallHeadline">
-          <p className="morrowWallKicker">Objects for a little space in your day</p>
-          <h1>Find a rhythm that feels like yours.</h1>
+          <p className="morrowWallKicker">Grown in Vrindavan, made in Vrindavan</p>
+          <h1>Pure Vrindavan Tulsi Malas</h1>
           <p className="morrowCategoryWallHeadline__note">
-            Take a moment with each collection and find a piece that feels at
-            home in your day.
+            Made from pure Tulsi, lovingly handcrafted in the land of Shri
+            Radha Krishna.
+            <strong>From Vrindavan to the world, with love and bhakti.</strong>
           </p>
           <a className="morrowWallSkipLink" href="#home-categories">Skip to categories <span aria-hidden="true">↓</span></a>
         </div>
