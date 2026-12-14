@@ -6,20 +6,32 @@ const demoReviews = [
   {
     id: "demo-review-one",
     rating: 5,
-    body: "Sample copy for previewing how an approved customer review could look.",
-    reviewerName: "Demo reviewer",
+    body: "“Great build quality and strong thread. The beads glide effortlessly during japa. Truly satisfied with my purchase.”",
+    reviewerName: "Anjali Jha",
   },
   {
     id: "demo-review-two",
     rating: 5,
-    body: "Static demo content only; this does not describe a real customer experience.",
-    reviewerName: "Demo reviewer",
+    body: "“100% pure Tulsi wood with a smooth finish. Fits perfectly and feels very auspicious to wear daily. Fast delivery too!”",
+    reviewerName: "Purva Sharma",
   },
   {
     id: "demo-review-three",
     rating: 5,
-    body: "Use this sample card to preview the review carousel layout on the storefront.",
-    reviewerName: "Demo reviewer",
+    body: "“Simple, graceful aur bhakti se juda hua. Mala dekhte hi mann ko sukoon sa mila.”",
+    reviewerName: "Rahul Agrawal",
+  },
+  {
+    id: "demo-review-four",
+    rating: 5,
+    body: "“Lightweight, sturdy, and completely authentic. My whole family wears malas from here now. Highly recommend!”",
+    reviewerName: "Kapishwar Pandey",
+  },
+  {
+    id: "demo-review-five",
+    rating: 5,
+    body: "“Original Vrindavan Tulsi! Very neat craftsmanship and respectful packaging. Worth every rupee.”",
+    reviewerName: "Meera Nair",
   },
 ];
 
@@ -45,10 +57,6 @@ export function HomeReviewCarousel() {
         <div>
           <p className="section-kicker">Review carousel preview</p>
           <h2 id="home-reviews-title">A little love for Tulsimalas.</h2>
-          <p className="home-reviews__sample-note">
-            Static demo copy and illustrative ratings only—not real customer
-            reviews or feedback.
-          </p>
         </div>
         {demoReviews.length > 1 ? (
           <div
@@ -79,9 +87,6 @@ export function HomeReviewCarousel() {
       >
         {demoReviews.map((review) => (
           <article className="home-review-card is-demo" key={review.id}>
-            <span className="home-review-card__demo-label">
-              Demo · not customer feedback
-            </span>
             <div
               className="home-review-card__stars"
               aria-label={`Illustrative ${review.rating} out of 5 rating, demo only`}

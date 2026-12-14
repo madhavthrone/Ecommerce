@@ -2902,6 +2902,42 @@ a {
   gap: 8px;
 }
 
+.admin-checks--category-home label {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--store-line);
+  border-radius: 0.65rem;
+  background: var(--store-surface);
+  padding: 10px 14px;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.admin-checks--category-home label:hover,
+.admin-checks--category-home label:has(input:checked) {
+  border-color: var(--store-accent);
+  background: var(--store-accent-soft);
+}
+
+.admin-checks--category-home input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin: 0;
+  accent-color: var(--store-accent);
+  cursor: pointer;
+}
+
+.admin-checks--category-home label:has(input:focus-visible) {
+  outline: 3px solid rgb(71 91 69 / 24%);
+  outline-offset: 2px;
+}
+
 .admin-category-list,
 .admin-product-list {
   margin: 24px 0 0;
@@ -3368,6 +3404,75 @@ a {
   font-size: 0.62rem;
   letter-spacing: 0.12em;
   text-align: center;
+}
+
+.store-announcement {
+  justify-content: space-between;
+  gap: clamp(0.75rem, 3vw, 2.5rem);
+  padding-inline: clamp(16px, 5vw, 72px);
+}
+
+.store-announcement__marquee {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.store-announcement__track {
+  display: flex;
+  width: max-content;
+  animation: store-announcement-marquee 32s linear infinite;
+}
+
+.store-announcement__marquee:hover .store-announcement__track,
+.store-announcement__marquee:focus-within .store-announcement__track {
+  animation-play-state: paused;
+}
+
+.store-announcement__group,
+.store-announcement__item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.store-announcement__group {
+  gap: clamp(1.25rem, 3vw, 2.75rem);
+  padding-right: clamp(1.25rem, 3vw, 2.75rem);
+}
+
+.store-announcement__item {
+  gap: clamp(1.25rem, 3vw, 2.75rem);
+}
+
+.store-announcement__item > a {
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.store-announcement__item > a:hover,
+.store-announcement__item > a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.store-announcement__cod {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 0.6rem;
+  letter-spacing: 0.09em;
+}
+
+@keyframes store-announcement-marquee {
+  to { transform: translateX(-25%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-announcement__track { animation: none; }
+  .store-announcement__group[aria-hidden="true"] { display: none; }
+  .store-announcement__track { width: 100%; justify-content: center; }
 }
 
 .store-announcement > span:first-child {
@@ -6503,6 +6608,7 @@ body:has(.admin-shell) footer#about {
   color: var(--store-ink);
   font-size: 0.75rem;
   line-height: 1.4;
+  animation: header-reminder-shake 520ms ease-in-out 350ms both;
 }
 
 .header-sign-in-reminder__action {
@@ -6525,36 +6631,54 @@ body:has(.admin-shell) footer#about {
 }
 
 .header-sign-in-reminder__message {
+  max-width: 100%;
+  padding-right: 28px;
   color: var(--store-muted);
   font-size: 0.72rem;
 }
 
-.header-sign-in-reminder button {
+.header-sign-in-reminder__close {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  z-index: 1;
+  top: 7px;
+  right: 7px;
   display: inline-flex;
-  min-width: 28px;
-  min-height: 28px;
+  width: 30px;
+  height: 30px;
   align-items: center;
   justify-content: center;
-  border: 0;
+  border: 1px solid var(--store-line);
   border-radius: 50%;
-  background: transparent;
-  color: var(--store-muted);
+  background: var(--store-surface);
+  color: var(--store-ink);
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(32 35 31 / 12%);
 }
 
-.header-sign-in-reminder button:hover {
+.header-sign-in-reminder__close:hover {
   background: var(--store-warm);
   color: var(--store-ink);
 }
 
+@keyframes header-reminder-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  18%, 54% { transform: translateX(-4px) rotate(-1deg); }
+  36%, 72% { transform: translateX(4px) rotate(1deg); }
+  90% { transform: translateX(-2px) rotate(-0.5deg); }
+}
+
 .header-sign-in-reminder__action:focus-visible,
-.header-sign-in-reminder button:focus-visible {
+.header-sign-in-reminder__close:focus-visible {
   outline: 2px solid var(--store-accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-sign-in-reminder {
+    animation: none;
+  }
 }
 
 

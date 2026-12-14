@@ -22,7 +22,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - **Hostinger MySQL table casing:** Prisma models map to the lowercase tables in the imported database. `prisma validate`, TypeScript, and tests pass; deployed query verification and fresh-database migration alignment remain pending.
 - **Migration operations:** W6/W7 tools and W8 synthetic safety tests are integrated, but no real data or database operation was run. MySQL fixtures, backup/restore rehearsal, browser/concurrency QA, and source/target reconciliation require approved staging resources.
 - **Mobile production layout:** Category hero cards sit below the copy and are centered by visible card count within the viewport, the Reels carousel uses flat horizontal transforms on mobile, and the full-screen menu has explicit styles outside feature-support queries to keep it usable in embedded browsers. Deployed-device verification remains pending.
-- **Homepage category selection:** Category create/edit forms now include a “Show on homepage” checkbox. Existing categories remain selected by the migration; new categories default off. This controls only the scattered category hero, while category navigation, the directory, and collection sections retain all active categories. Apply the database migration before using this field.
+- **Homepage category selection:** Category create/edit forms include a persisted “Show on homepage” option with a large, full-row click target and 20px checkbox. Existing categories remain selected by the migration; new categories default off. This controls only the scattered category hero, while category navigation, the directory, and collection sections retain all active categories. Apply the database migration before using this field.
 
 ## Phase 0 — Project understanding and docs
 
@@ -33,6 +33,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 ## Phase 1 — Storefront foundation and UI
 
 - [ ] Complete the Instagram Reels section: the carousel is placed in the final “Take a breath” homepage area with the interactive breath beads, displays vertical Instagram embeds without stored cover images, uses viewport-aware sizing, and drops visible cards into place in a staggered scroll entrance; finish browser, responsive, accessibility, and performance verification. Existing upload requirements and the 3D wheel have been removed.
+- [x] Add a brief reduced-motion-aware shake to the guest sign-in reminder and make its dismiss control visible with reserved message space and a high-contrast close button.
 - [ ] Browser-check the admin Reels add/edit and added-reels panels at desktop and mobile widths, including both the empty and populated library states.
 - [x] Apply the Reel migration, including dropping `Reel.coverImage`, and regenerate Prisma Client.
 - [x] Replace the scattered homepage hero product cards with active category cards linking directly to their category pages; keep product actions in the collection sections below.
@@ -85,6 +86,7 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Keep wheel scrolling responsive across Next.js route transitions by applying the Next.js 16 smooth-scroll override and resetting Lenis after navigation.
 - [x] Replace the product-card hero with a deterministic scattered category wall using active category data and direct category links; retain hover/focus zoom, add a “View category” action for pointer and touch users, and keep product commerce actions in the collection sections below.
 - [x] Replace the homepage's hard-coded category-name marquee with links generated from the active category data.
+- [x] Populate the top announcement strip with a moving active-category marquee and show COD availability only when the persisted store setting is enabled.
 - [x] Add an admin Copy action that prefills a new product form with the source listing and images, generates an available parenthesized SKU suffix, and starts the copy as a draft; validate reused images against the source product, show field-specific errors above invalid fields, and retain the one-image minimum.
 - [x] Redesign the cart with staggered item rows, stock-aware quantity controls, animated exact-value totals, removable rows with a five-second undo, a receipt-style sticky summary, a mobile summary sheet, drawer-to-row thumbnail continuity with a fade fallback, and featured-product suggestions only when available; preserve the existing cart store and server-authoritative checkout.
 - [ ] Browser-verify cart removal/undo, stock limits, drawer thumbnail handoff, mobile sheet drag dismissal, keyboard focus, and reduced-motion behavior.

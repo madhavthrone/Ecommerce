@@ -148,7 +148,7 @@ export function CategoryCreateForm() {
               rows={3}
             />
           </label>
-          <div className="admin-checks">
+          <div className="admin-checks admin-checks--category-home">
             <label>
               <input name="showOnHome" type="checkbox" />
               Show on homepage

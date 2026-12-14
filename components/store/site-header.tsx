@@ -10,11 +10,18 @@ import { SearchBox } from "@/components/store/search-box";
 import { useWishlist } from "@/components/store/wishlist-provider";
 import { authClient } from "@/lib/auth-client";
 import { hasVerifiedAdminAccess } from "@/lib/admin-header-access";
+import type { StoreCategory } from "@/lib/store-data";
 
 const signInReminderIntervalMs = 120_000;
 const signInReminderDurationMs = 7_000;
 
-export function SiteHeader() {
+export function SiteHeader({
+  categories,
+  codEnabled,
+}: {
+  categories: StoreCategory[];
+  codEnabled: boolean;
+}) {
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   const { itemCount, openDrawer } = useCart();
@@ -147,10 +154,27 @@ export function SiteHeader() {
   return (
     <>
       <div className="store-announcement">
-        <span>
-          JAPA MALAS <span className="mx-2 opacity-50">/</span>
-          SAMPLE CATALOGUE
-        </span>
+        <nav className="store-announcement__marquee" aria-label="Shop categories">
+          <div className="store-announcement__track">
+            {[0, 1, 2, 3].map((copy) => (
+              <span
+                aria-hidden={copy === 1 ? true : undefined}
+                className="store-announcement__group"
+                key={copy}
+              >
+                {categories.map((category, index) => (
+                  <span className="store-announcement__item" key={category.slug}>
+                    <Link tabIndex={copy === 1 ? -1 : undefined} href={`/category/${encodeURIComponent(category.slug)}`}>
+                      {category.name}
+                    </Link>
+                    {index < categories.length - 1 ? <span aria-hidden="true">/</span> : null}
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
+        </nav>
+        {codEnabled ? <span className="store-announcement__cod">Cash on delivery available</span> : null}
       </div>
       <header
         className={`site-header-glass sticky top-0 z-30${headerHidden ? " site-header-glass--hidden" : ""}${menuOpen ? " site-header-glass--menu-open" : ""}`}
@@ -235,11 +259,10 @@ export function SiteHeader() {
                   </Link>
                   <button
                     type="button"
+                    className="header-sign-in-reminder__close"
                     aria-label="Dismiss sign-in reminder"
                     onClick={dismissSignInReminder}
-                  >
-                    ×
-                  </button>
+                  >×</button>
                 </div>
               ) : null}
             </div>

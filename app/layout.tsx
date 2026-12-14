@@ -12,6 +12,7 @@ import { listStoreCategories } from "@/lib/catalog";
 import { storePhoneNumber } from "@/lib/store-social-links";
 import { JsonLdScript } from "@/components/store/json-ld-script";
 import { getSiteOrigin } from "@/lib/site-url";
+import { getStoreSettings } from "@/lib/store-settings";
 import "./globals.css";
 
 const siteOrigin = getSiteOrigin();
@@ -53,7 +54,10 @@ function SkipLink() {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   await connection();
-  const categories = await listStoreCategories();
+  const [categories, storeSettings] = await Promise.all([
+    listStoreCategories(),
+    getStoreSettings(),
+  ]);
 
   return (
     <html
@@ -107,7 +111,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               data-store-scroll-progress
             />
             <SkipLink />
-            <SiteHeader />
+            <SiteHeader categories={categories} codEnabled={storeSettings.codEnabled} />
             <RouteTransition>{children}</RouteTransition>
             <SiteFooter categories={categories} />
             <FloatingSocialLinks />

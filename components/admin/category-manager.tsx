@@ -310,7 +310,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
                       <span>Description</span>
                       <textarea className="account-input" defaultValue={category.description} maxLength={1000} name="description" rows={2} />
                     </label>
-                    <div className="admin-checks">
+                    <div className="admin-checks admin-checks--category-home">
                       <label>
                         <input
                           defaultChecked={category.showOnHome}
