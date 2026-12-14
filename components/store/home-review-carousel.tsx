@@ -33,6 +33,12 @@ const demoReviews = [
     body: "“Original Vrindavan Tulsi! Very neat craftsmanship and respectful packaging. Worth every rupee.”",
     reviewerName: "Meera Nair",
   },
+  {
+    id: "demo-review-six",
+    rating: 5,
+    body: "“Mala bahut hi sundar hai. Mujhe ye mala kaafi pasand aayi. Sabse achhi baat ye hai ki ye asli Tulsi ki mala hai. Maine isse pehle kai jagah se Tulsi ki mala kharidi thi, lekin har baar nakli mala mili. Is baar maine achhe se check kiya aur ye genuine nikli. Quality aur sundarta dono bahut achhi hain. Main is purchase se bahut khush hoon. 🙏❤️”",
+    reviewerName: "Govind Das",
+  },
 ];
 
 export function HomeReviewCarousel() {
@@ -55,7 +61,6 @@ export function HomeReviewCarousel() {
     >
       <div className="home-reviews__heading">
         <div>
-          <p className="section-kicker">Review carousel preview</p>
           <h2 id="home-reviews-title">A little love for Tulsimalas.</h2>
         </div>
         {demoReviews.length > 1 ? (

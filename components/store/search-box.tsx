@@ -20,9 +20,11 @@ import {
   writeVersionedStorage,
 } from "@/lib/browser-storage";
 import { extractErrorMessage, fetchWithTimeout } from "@/lib/fetch-client";
+import type { SearchSuggestion } from "@/lib/site-search-types";
 import {
   formatPrice,
   getProductHref,
+  type StoreCategory,
   type StoreProduct,
 } from "@/lib/store-data";
 
@@ -77,6 +79,9 @@ function saveRecentSearch(term: string): string[] {
 export function SearchBox({ mobile = false }: { mobile?: boolean }) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<StoreProduct[]>([]);
+  const [destinations, setDestinations] = useState<
+    Exclude<SearchSuggestion, { type: "product" }>[]
+  >([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [suggestionError, setSuggestionError] = useState("");
@@ -182,11 +187,25 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
           typeof body !== "object" ||
           body === null ||
           !("products" in body) ||
-          !Array.isArray(body.products)
+          !Array.isArray(body.products) ||
+          !("categories" in body) ||
+          !Array.isArray(body.categories) ||
+          !("pages" in body) ||
+          !Array.isArray(body.pages)
         ) {
           throw new Error("Search suggestions could not be loaded.");
         }
         setSuggestions(body.products as StoreProduct[]);
+        setDestinations([
+          ...(body.categories as StoreCategory[]).map((category) => ({
+              type: "category" as const,
+              href: `/category/${encodeURIComponent(category.slug)}`,
+              title: category.name,
+              description: category.description || "Browse this collection.",
+              category,
+            })),
+          ...(body.pages as Extract<SearchSuggestion, { type: "page" }>[]),
+        ]);
         setActiveIndex(-1);
         setSearchOpen(true);
       } catch (error) {
@@ -198,6 +217,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
             : "Search suggestions are temporarily unavailable.",
         );
         setSuggestions([]);
+        setDestinations([]);
         setActiveIndex(-1);
         setSearchOpen(true);
       } finally {
@@ -235,7 +255,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
     const trimmed = query.trim();
     if (trimmed.length >= 2 && activeIndex >= 0 && suggestions[activeIndex]) {
       const selected = suggestions[activeIndex];
-      setRecentSearches(saveRecentSearch(selected.name));
+      setRecentSearches(saveRecentSearch(trimmed));
       router.push(getProductHref(selected));
       closeSearch();
       return;
@@ -314,6 +334,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
           setActiveIndex(-1);
           if (nextQuery.trim().length < 2) {
             setSuggestions([]);
+            setDestinations([]);
             setLoadingSuggestions(false);
             setSuggestionError("");
             const history = loadRecentSearches();
@@ -334,7 +355,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
           }
         }}
         onKeyDown={handleKeyDown}
-        placeholder="Search the collection"
+        placeholder="Search the site"
         ref={inputRef}
         role="combobox"
         tabIndex={mobile || desktopOpen ? 0 : -1}
@@ -410,8 +431,10 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
               Searching…
             </p>
           ) : suggestions.length ? (
-            <ul id={listboxId} role="listbox">
-              {suggestions.map((product, index) => (
+            <>
+              <p className="search-suggestions__header">Products</p>
+              <ul id={listboxId} role="listbox">
+                {suggestions.map((product, index) => (
                 <li
                   aria-selected={activeIndex === index}
                   id={`${listboxId}-option-${index}`}
@@ -448,14 +471,51 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
                     </div>
                   </Link>
                 </li>
-              ))}
-            </ul>
-          ) : (
+                ))}
+              </ul>
+            </>
+          ) : destinations.length ? null : (
             <p className="search-suggestions__empty">
               {suggestionError ||
                 "No suggestions found. Press Enter to view search results."}
             </p>
           )}
+          {destinations.length ? (
+            <div className="search-suggestions__destinations">
+              <p className="search-suggestions__header">Explore the site</p>
+              <ul>
+                {destinations.map((destination) => (
+                  <li key={`${destination.type}:${destination.href}`}>
+                    <Link
+                      className="search-suggestions__destination-link"
+                      href={destination.href}
+                      onClick={() => {
+                        setRecentSearches(saveRecentSearch(query));
+                        closeSearch();
+                      }}
+                    >
+                      <span className="search-suggestions__destination-kind">
+                        {destination.type === "category"
+                          ? "Collection"
+                          : destination.kind}
+                      </span>
+                      <span className="search-suggestions__destination-copy">
+                        <span className="search-suggestions__product-name">
+                          {destination.title}
+                        </span>
+                        <span className="search-suggestions__product-meta">
+                          {destination.description}
+                        </span>
+                      </span>
+                      <span aria-hidden="true" className="search-suggestions__arrow">
+                        ↗
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {!showingRecent && query.trim().length >= 2 ? (
             <Link
               className="search-suggestions__view-all"
@@ -490,7 +550,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
     <div className="mobile-search" ref={containerRef}>
       <button
         aria-expanded={mobileOpen}
-        aria-label={mobileOpen ? "Close search" : "Search products"}
+        aria-label={mobileOpen ? "Close search" : "Search the site"}
         className="icon-button xl:hidden"
         data-tooltip={mobileOpen ? "Close search" : "Search"}
         onClick={() => setMobileOpen((open) => !open)}

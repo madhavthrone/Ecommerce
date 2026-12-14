@@ -7,7 +7,8 @@ import { StoreIcon } from "@/components/store/icons";
 import { StoreImage } from "@/components/store/store-image";
 import { StatusPanel } from "@/components/store/status-panel";
 import { SearchPageBox } from "@/components/store/search-page-box";
-import { listStoreCategories, listStoreProducts } from "@/lib/catalog";
+import { listStoreCategories } from "@/lib/catalog";
+import { searchSite } from "@/lib/site-search";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -48,10 +49,11 @@ async function SearchContent({ searchParams }: SearchPageProps) {
   await connection();
   const { q = "" } = await searchParams;
   const query = q.trim();
-  const categories = query ? [] : await listStoreCategories();
-  const results = query
-    ? await listStoreProducts({ search: query, limit: 24 })
-    : [];
+  const [categories, siteResults] = await Promise.all([
+    query ? Promise.resolve([]) : listStoreCategories(),
+    query ? searchSite(query, { productLimit: 24 }) : Promise.resolve(null),
+  ]);
+  const productResults = siteResults?.products ?? [];
 
   return (
     <main className="page-shell min-h-[60vh] py-12 md:py-20">
@@ -59,18 +61,111 @@ async function SearchContent({ searchParams }: SearchPageProps) {
         <SearchPageBox key={query} initialQuery={query} />
       </div>
       <div className="mb-9">
-        <p className="section-kicker">Search the collection</p>
+        <p className="section-kicker">Search the site</p>
         <h1 className="mt-4 text-4xl font-medium tracking-[-0.06em] md:text-6xl">
           {query ? `Results for “${q.trim()}”` : "Search the catalogue"}
         </h1>
         {query && (
           <p className="mt-4 text-sm text-store-muted">
-            {results.length} {results.length === 1 ? "product" : "products"}
+            Results from products, collections, and helpful pages
           </p>
         )}
       </div>
       {query ? (
-        <CatalogControls products={results} searchTerm={query} />
+        <>
+          {siteResults &&
+          (siteResults.categories.length > 0 || siteResults.pages.length > 0) ? (
+            <div className="mb-12 grid gap-10 md:grid-cols-2">
+              {siteResults.categories.length ? (
+                <section aria-labelledby="search-matching-collections">
+                  <h2
+                    className="mb-4 text-xl font-medium tracking-tight"
+                    id="search-matching-collections"
+                  >
+                    Collections
+                  </h2>
+                  <ul className="grid list-none gap-3 p-0">
+                    {siteResults.categories.map((category) => (
+                      <li key={category.slug}>
+                        <Link
+                          className="flex min-h-16 items-center justify-between gap-4 border border-store-line bg-store-surface px-4 py-3 text-store-ink no-underline transition hover:border-store-accent"
+                          href={`/category/${encodeURIComponent(category.slug)}`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">
+                              {category.name}
+                            </span>
+                            <span className="mt-1 block truncate text-xs text-store-muted">
+                              {category.description}
+                            </span>
+                          </span>
+                          <span aria-hidden="true" className="text-store-accent">
+                            ↗
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {siteResults.pages.length ? (
+                <section aria-labelledby="search-matching-pages">
+                  <h2
+                    className="mb-4 text-xl font-medium tracking-tight"
+                    id="search-matching-pages"
+                  >
+                    Pages &amp; policies
+                  </h2>
+                  <ul className="grid list-none gap-3 p-0">
+                    {siteResults.pages.map((page) => (
+                      <li key={page.href}>
+                        <Link
+                          className="flex min-h-16 items-center justify-between gap-4 border border-store-line bg-store-surface px-4 py-3 text-store-ink no-underline transition hover:border-store-accent"
+                          href={page.href}
+                        >
+                          <span className="min-w-0">
+                            <span className="mb-1 block text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-store-accent">
+                              {page.kind}
+                            </span>
+                            <span className="block truncate font-medium">
+                              {page.title}
+                            </span>
+                            <span className="mt-1 block text-xs text-store-muted">
+                              {page.description}
+                            </span>
+                          </span>
+                          <span aria-hidden="true" className="text-store-accent">
+                            ↗
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </div>
+          ) : null}
+          {productResults.length ? (
+            <section aria-labelledby="search-matching-products">
+              <h2
+                className="mb-4 text-xl font-medium tracking-tight"
+                id="search-matching-products"
+              >
+                Products
+              </h2>
+              <CatalogControls products={productResults} searchTerm={query} />
+            </section>
+          ) : null}
+          {!siteResults?.categories.length &&
+          !siteResults?.pages.length &&
+          !productResults.length ? (
+            <StatusPanel
+              description="Try a different spelling or a broader search. You can also search for a collection, a policy, or a price such as “mala under 500”."
+              kicker="No matches"
+              title="We couldn’t find that yet"
+            />
+          ) : null}
+        </>
       ) : categories.length ? (
         <section aria-labelledby="search-collections-heading">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">

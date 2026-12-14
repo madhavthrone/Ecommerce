@@ -11,6 +11,7 @@ import {
 } from "react";
 import { StoreIcon } from "@/components/store/icons";
 import { StoreImage } from "@/components/store/store-image";
+import type { SearchSuggestion } from "@/lib/site-search-types";
 import {
   getSafeLocalStorage,
   readVersionedStorage,
@@ -21,6 +22,7 @@ import { extractErrorMessage, fetchWithTimeout } from "@/lib/fetch-client";
 import {
   formatPrice,
   getProductHref,
+  type StoreCategory,
   type StoreProduct,
 } from "@/lib/store-data";
 
@@ -53,6 +55,9 @@ export function SearchPageBox({
   const containerRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(initialQuery);
   const [suggestions, setSuggestions] = useState<StoreProduct[]>([]);
+  const [destinations, setDestinations] = useState<
+    Exclude<SearchSuggestion, { type: "product" }>[]
+  >([]);
   const [recentSearches, setRecentSearches] =
     useState<string[]>(loadRecentSearches);
   const [loading, setLoading] = useState(false);
@@ -87,11 +92,25 @@ export function SearchPageBox({
           typeof body !== "object" ||
           body === null ||
           !("products" in body) ||
-          !Array.isArray(body.products)
+          !Array.isArray(body.products) ||
+          !("categories" in body) ||
+          !Array.isArray(body.categories) ||
+          !("pages" in body) ||
+          !Array.isArray(body.pages)
         ) {
           throw new Error("Search suggestions could not be loaded.");
         }
         setSuggestions(body.products as StoreProduct[]);
+        setDestinations([
+          ...(body.categories as StoreCategory[]).map((category) => ({
+            type: "category" as const,
+            href: `/category/${encodeURIComponent(category.slug)}`,
+            title: category.name,
+            description: category.description || "Browse this collection.",
+            category,
+          })),
+          ...(body.pages as Extract<SearchSuggestion, { type: "page" }>[]),
+        ]);
         setActiveIndex(-1);
       } catch (suggestionError) {
         if (controller.signal.aborted) return;
@@ -101,6 +120,7 @@ export function SearchPageBox({
             : "Search suggestions are temporarily unavailable.",
         );
         setSuggestions([]);
+        setDestinations([]);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -179,7 +199,7 @@ export function SearchPageBox({
         onSubmit={submit}
       >
         <label className="sr-only" htmlFor="catalogue-search">
-          Search the collection
+          Search the site
         </label>
         <input
           id="catalogue-search"
@@ -188,13 +208,14 @@ export function SearchPageBox({
           value={query}
           maxLength={100}
           autoComplete="off"
-          placeholder="Search the collection"
+          placeholder="Search products, collections, or pages"
           onChange={(event) => {
             const nextQuery = event.target.value;
             setQuery(nextQuery);
             setActiveIndex(-1);
             if (nextQuery.trim().length < 2) {
               setSuggestions([]);
+              setDestinations([]);
               setLoading(false);
               setError("");
               setOpen(recentSearches.length > 0);
@@ -259,6 +280,7 @@ export function SearchPageBox({
             </p>
           ) : suggestions.length ? (
             <>
+              <p className="search-suggestions__header">Products</p>
               <ul role="listbox">
                 {suggestions.map((product, index) => (
                   <li
@@ -306,12 +328,48 @@ export function SearchPageBox({
                 <span aria-hidden="true">→</span>
               </Link>
             </>
-          ) : (
+          ) : destinations.length ? null : (
             <p className="search-suggestions__empty">
               {error ||
                 "No suggestions found. Press Enter to view search results."}
             </p>
           )}
+          {destinations.length ? (
+            <div className="search-suggestions__destinations">
+              <p className="search-suggestions__header">Explore the site</p>
+              <ul>
+                {destinations.map((destination) => (
+                  <li key={`${destination.type}:${destination.href}`}>
+                    <Link
+                      className="search-suggestions__destination-link"
+                      href={destination.href}
+                      onClick={() => saveRecent(query)}
+                    >
+                      <span className="search-suggestions__destination-kind">
+                        {destination.type === "category"
+                          ? "Collection"
+                          : destination.kind}
+                      </span>
+                      <span className="search-suggestions__destination-copy">
+                        <span className="search-suggestions__product-name">
+                          {destination.title}
+                        </span>
+                        <span className="search-suggestions__product-meta">
+                          {destination.description}
+                        </span>
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="search-suggestions__arrow"
+                      >
+                        ↗
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

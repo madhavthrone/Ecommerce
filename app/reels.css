@@ -493,10 +493,9 @@
     margin: 0 auto;
   }
   .reel-cylinder__card {
-    width: auto;
-    height: 100%;
-    max-width: calc(100vw - 2rem);
-    max-height: 100%;
+    width: min(calc(100vw - 2rem), 26rem, calc((100svh - 10rem) * 0.5625));
+    height: auto;
+    max-height: calc(100svh - 10rem);
     aspect-ratio: 9 / 16;
   }
   .reels-section__controls {

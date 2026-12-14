@@ -10,6 +10,11 @@ import {
   type StoreProduct,
 } from "@/lib/store-data";
 import { DEFAULT_LOW_STOCK_THRESHOLD, getStoreSettings } from "@/lib/store-settings";
+import {
+  matchesPriceIntent,
+  parseSearchIntent,
+  scoreSearchText,
+} from "@/lib/search-intent";
 
 export type CatalogSortOrder =
   | "featured"
@@ -23,6 +28,7 @@ type CatalogOptions = {
   search?: string;
   featured?: boolean;
   limit?: number;
+  imageLimit?: number;
   sort?: CatalogSortOrder;
 };
 
@@ -34,13 +40,7 @@ function categoryPlaceholder(slug: string) {
 }
 
 export function buildSearchTokens(search?: string): string[] {
-  if (!search) return [];
-  return search
-    .trim()
-    .split(/\s+/)
-    .map((token) => token.trim().toLowerCase())
-    .filter(Boolean)
-    .slice(0, 6);
+  return parseSearchIntent(search).tokens;
 }
 
 export function parseStoredProductTags(value: unknown): string[] {
@@ -59,15 +59,12 @@ export function matchesSearchTokens(
   tokens: string[],
 ): boolean {
   if (tokens.length === 0) return true;
-  const haystack = [
+  return scoreSearchText(tokens.join(" "), [
     product.name,
     product.description,
     product.category.name,
     ...parseStoredProductTags(product.tags),
-  ]
-    .join(" ")
-    .toLocaleLowerCase();
-  return tokens.every((token) => haystack.includes(token.toLocaleLowerCase()));
+  ]) > 0;
 }
 
 export function toStoreProduct(product: {
@@ -157,8 +154,25 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
 export async function listStoreProducts(
   options: CatalogOptions = {},
 ): Promise<StoreProduct[]> {
-  const { categorySlug, search, featured, limit, sort = "featured" } = options;
-  const tokens = buildSearchTokens(search);
+  const {
+    categorySlug,
+    search,
+    featured,
+    limit,
+    imageLimit = 4,
+    sort = "featured",
+  } = options;
+  const intent = parseSearchIntent(search);
+  const tokens = intent.tokens;
+  const matchesProduct = (product: StoreProduct) =>
+    matchesPriceIntent(product.pricePaise, intent) &&
+    (intent.tokens.length === 0 ||
+      scoreSearchText(search ?? "", [
+        product.name,
+        product.description,
+        product.categoryName,
+        ...(product.tags ?? []),
+      ]) > 0);
 
   if (!hasDatabaseEnvironment()) {
     const settings = await getStoreSettings().catch(() => null);
@@ -166,11 +180,8 @@ export async function listStoreProducts(
       if (settings?.showOutOfStockProducts === false && product.stock <= 0) return false;
       if (categorySlug && product.categorySlug !== categorySlug) return false;
       if (featured !== undefined && product.featured !== featured) return false;
-      if (tokens.length === 0) return true;
-      const haystack =
-        `${product.name} ${product.categoryName} ${product.description} ${(product.tags ?? []).join(" ")}`
-          .toLocaleLowerCase();
-      return tokens.every((token) => haystack.includes(token.toLocaleLowerCase()));
+      if (!search?.trim()) return true;
+      return matchesProduct(product);
     });
     const sorted = [...filteredProducts].sort((a, b) => {
       if (sort === "price-low") return a.pricePaise - b.pricePaise;
@@ -179,6 +190,23 @@ export async function listStoreProducts(
       if (sort === "newest") return 0;
       return Number(b.featured) - Number(a.featured);
     });
+    if (search?.trim()) {
+      sorted.sort(
+        (left, right) =>
+          scoreSearchText(search, [
+            right.name,
+            right.categoryName,
+            right.description,
+            ...(right.tags ?? []),
+          ]) -
+          scoreSearchText(search, [
+            left.name,
+            left.categoryName,
+            left.description,
+            ...(left.tags ?? []),
+          ]),
+      );
+    }
     return limit === undefined ? sorted : sorted.slice(0, limit);
   }
 
@@ -205,24 +233,21 @@ export async function listStoreProducts(
         ...(categorySlug ? { slug: categorySlug } : {}),
       },
       ...(featured === undefined ? {} : { featured }),
-      ...(tokens.length
-        ? {
-            AND: tokens.map((token) => ({
-              OR: [
-                { name: { contains: token } },
-                { description: { contains: token } },
-                {
-                  category: {
-                    name: { contains: token },
-                  },
-                },
-              ],
-            })),
-          }
-        : {}),
+      ...(intent.minPricePaise === undefined && intent.maxPricePaise === undefined
+        ? {}
+        : {
+            pricePaise: {
+              ...(intent.minPricePaise === undefined
+                ? {}
+                : { gte: intent.minPricePaise }),
+              ...(intent.maxPricePaise === undefined
+                ? {}
+                : { lte: intent.maxPricePaise }),
+            },
+          }),
     },
     orderBy,
-    ...(limit ? { take: limit } : {}),
+    ...(!search?.trim() && limit ? { take: limit } : {}),
     select: {
       id: true,
       name: true,
@@ -238,17 +263,75 @@ export async function listStoreProducts(
       category: { select: { name: true, slug: true } },
       images: {
         orderBy: { position: "asc" },
-        take: 4,
+        take: imageLimit,
         select: { url: true, altText: true },
       },
     },
   });
 
-    return records
-      .filter((record) => matchesSearchTokens(record, tokens))
+    const products = records
+      .filter(
+        (record) =>
+          matchesSearchTokens(record, tokens) &&
+          matchesPriceIntent(record.pricePaise, intent),
+      )
       .map((record) => toStoreProduct(record, settings.lowStockThreshold));
+    if (search?.trim()) {
+      products.sort(
+        (left, right) =>
+          scoreSearchText(search, [
+            right.name,
+            right.categoryName,
+            right.description,
+            ...(right.tags ?? []),
+          ]) -
+          scoreSearchText(search, [
+            left.name,
+            left.categoryName,
+            left.description,
+            ...(left.tags ?? []),
+          ]),
+      );
+    }
+    return limit ? products.slice(0, limit) : products;
   } catch {
-    return sampleProducts;
+    const settings = await getStoreSettings().catch(() => null);
+    const fallbackProducts = sampleProducts
+      .filter((product) => {
+        if (settings?.showOutOfStockProducts === false && product.stock <= 0) {
+          return false;
+        }
+        if (categorySlug && product.categorySlug !== categorySlug) return false;
+        if (featured !== undefined && product.featured !== featured) return false;
+        return !search?.trim() || matchesProduct(product);
+      })
+      .sort((left, right) => {
+        if (sort === "price-low") return left.pricePaise - right.pricePaise;
+        if (sort === "price-high") return right.pricePaise - left.pricePaise;
+        if (sort === "name") return left.name.localeCompare(right.name);
+        if (sort === "newest") return 0;
+        return Number(right.featured) - Number(left.featured);
+      });
+    if (search?.trim()) {
+      fallbackProducts.sort(
+        (left, right) =>
+          scoreSearchText(search, [
+            right.name,
+            right.categoryName,
+            right.description,
+            ...(right.tags ?? []),
+          ]) -
+          scoreSearchText(search, [
+            left.name,
+            left.categoryName,
+            left.description,
+            ...(left.tags ?? []),
+          ]),
+      );
+    }
+    return limit === undefined
+      ? fallbackProducts
+      : fallbackProducts.slice(0, limit);
   }
 }
 

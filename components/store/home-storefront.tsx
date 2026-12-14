@@ -207,7 +207,7 @@ export function HomeStorefront({
             rel="noreferrer"
             target="_blank"
           >
-            Visit vrajwasi.in <span aria-hidden="true">↗</span>
+            Follow us on Instagram <span aria-hidden="true">↗</span>
           </a>
         </section>
       </ScrollReveal>

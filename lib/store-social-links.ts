@@ -1,4 +1,4 @@
-export const instagramProfileUrl = "https://vrajwasi.in";
+export const instagramProfileUrl = "https://www.instagram.com/vrajwasi.in/";
 
 const DEFAULT_WHATSAPP_CHAT_URL = "https://wa.me/+916398906996";
 

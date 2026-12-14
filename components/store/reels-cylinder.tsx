@@ -9,6 +9,7 @@ import {
   reelsMotion,
 } from "@/components/store/motion-config";
 import { getVisibleReelOffsets } from "@/lib/reel-window";
+import { instagramProfileUrl } from "@/lib/store-social-links";
 
 export type StoreReel = {
   id: string;
@@ -324,9 +325,10 @@ export function ReelsCylinder({ reels }: { reels: StoreReel[] }) {
           <h2>Little moments, shared.</h2>
         </div>
         <a
-          href="#"
+          href={instagramProfileUrl}
           aria-label="Official Instagram profile"
-          onClick={(event) => event.preventDefault()}
+          rel="noreferrer"
+          target="_blank"
         >
           Follow us ↗
         </a>

@@ -156,22 +156,16 @@ export function SiteHeader({
       <div className="store-announcement">
         <nav className="store-announcement__marquee" aria-label="Shop categories">
           <div className="store-announcement__track">
-            {[0, 1, 2, 3].map((copy) => (
-              <span
-                aria-hidden={copy === 1 ? true : undefined}
-                className="store-announcement__group"
-                key={copy}
-              >
-                {categories.map((category, index) => (
-                  <span className="store-announcement__item" key={category.slug}>
-                    <Link tabIndex={copy === 1 ? -1 : undefined} href={`/category/${encodeURIComponent(category.slug)}`}>
-                      {category.name}
-                    </Link>
-                    {index < categories.length - 1 ? <span aria-hidden="true">/</span> : null}
-                  </span>
-                ))}
-              </span>
-            ))}
+            <span className="store-announcement__group">
+              {categories.map((category, index) => (
+                <span className="store-announcement__item" key={category.slug}>
+                  <Link href={`/category/${encodeURIComponent(category.slug)}`}>
+                    {category.name}
+                  </Link>
+                  {index < categories.length - 1 ? <span aria-hidden="true">/</span> : null}
+                </span>
+              ))}
+            </span>
           </div>
         </nav>
         {codEnabled ? <span className="store-announcement__cod">Cash on delivery available</span> : null}

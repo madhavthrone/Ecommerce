@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { listStoreProducts } from "@/lib/catalog";
+import { searchSite } from "@/lib/site-search";
 import {
   consumeRateLimit,
   getClientIp,
@@ -33,13 +33,15 @@ export async function GET(request: Request) {
   }
 
   try {
-    const products = await listStoreProducts({
-      search: parsed.data.q,
-      limit: 6,
+    const results = await searchSite(parsed.data.q, {
+      productLimit: 6,
+      imageLimit: 1,
+      categoryLimit: 4,
+      pageLimit: 4,
     });
 
     return NextResponse.json(
-      { products },
+      results,
       {
         headers: {
           "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=60",

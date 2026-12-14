@@ -7,6 +7,7 @@ import {
   parseStoredProductTags,
   toStoreProduct,
 } from "@/lib/catalog";
+import { matchesPriceIntent, parseSearchIntent } from "@/lib/search-intent";
 import { prisma } from "@/lib/prisma";
 import { getStoreSettings } from "@/lib/store-settings";
 import {
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
 
   const { q, category, sort, page, limit } = parsed.data;
   const settings = await getStoreSettings();
+  const intent = parseSearchIntent(q);
   const tokens = buildSearchTokens(q);
   const where = {
     isActive: true,
@@ -64,6 +66,18 @@ export async function GET(request: Request) {
       isActive: true,
       ...(category ? { slug: category } : {}),
     },
+    ...(intent.minPricePaise === undefined && intent.maxPricePaise === undefined
+      ? {}
+      : {
+          pricePaise: {
+            ...(intent.minPricePaise === undefined
+              ? {}
+              : { gte: intent.minPricePaise }),
+            ...(intent.maxPricePaise === undefined
+              ? {}
+              : { lte: intent.maxPricePaise }),
+          },
+        }),
   };
 
   const orderBy =
@@ -108,9 +122,11 @@ export async function GET(request: Request) {
     }));
     const products = normalizedRecords
       .filter((product) => matchesSearchTokens(product, tokens))
+      .filter((product) => matchesPriceIntent(product.pricePaise, intent))
       .slice((page - 1) * limit, page * limit);
     const total = normalizedRecords.filter((product) =>
-      matchesSearchTokens(product, tokens),
+      matchesSearchTokens(product, tokens) &&
+        matchesPriceIntent(product.pricePaise, intent),
     ).length;
 
     return NextResponse.json(

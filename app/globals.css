@@ -3413,8 +3413,10 @@ a {
 }
 
 .store-announcement__marquee {
+  display: flex;
   min-width: 0;
   flex: 1 1 auto;
+  justify-content: center;
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
 }
@@ -3422,7 +3424,7 @@ a {
 .store-announcement__track {
   display: flex;
   width: max-content;
-  animation: store-announcement-marquee 32s linear infinite;
+  animation: store-announcement-marquee-once 18s ease-out 1 both;
 }
 
 .store-announcement__marquee:hover .store-announcement__track,
@@ -3465,13 +3467,13 @@ a {
   letter-spacing: 0.09em;
 }
 
-@keyframes store-announcement-marquee {
-  to { transform: translateX(-25%); }
+@keyframes store-announcement-marquee-once {
+  from { transform: translateX(min(35vw, 420px)); }
+  to { transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .store-announcement__track { animation: none; }
-  .store-announcement__group[aria-hidden="true"] { display: none; }
   .store-announcement__track { width: 100%; justify-content: center; }
 }
 
@@ -7432,6 +7434,64 @@ body:has(.admin-shell) footer#about {
   font-size: 0.68rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.search-suggestions__destinations {
+  border-top: 1px solid var(--store-line);
+}
+
+.search-suggestions__destinations > .search-suggestions__header {
+  margin: 0;
+}
+
+.search-suggestions__destinations ul {
+  padding: 5px;
+}
+
+.search-suggestions__destination-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  padding: 10px 12px;
+  color: var(--store-ink);
+  text-decoration: none;
+}
+
+.search-suggestions__destination-link:hover,
+.search-suggestions__destination-link:focus-visible {
+  background: var(--store-accent-soft);
+}
+
+.search-suggestions__destination-kind {
+  flex: 0 0 68px;
+  color: var(--store-accent);
+  font-size: 0.6rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.search-suggestions__destination-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+  color: var(--store-ink);
+}
+
+.search-suggestions__destination-copy .search-suggestions__product-meta {
+  font-size: 0.65rem;
+  white-space: normal;
+}
+
+.search-suggestions__arrow {
+  flex: 0 0 auto;
+  color: var(--store-muted);
 }
 
 .search-suggestions__view-all {
