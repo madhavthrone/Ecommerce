@@ -28,6 +28,7 @@ type CatalogOptions = {
   categorySlug?: string;
   search?: string;
   featured?: boolean;
+  includeOutOfStock?: boolean;
   limit?: number;
   imageLimit?: number;
   sort?: CatalogSortOrder;
@@ -168,6 +169,7 @@ export async function listStoreProducts(
     categorySlug,
     search,
     featured,
+    includeOutOfStock = false,
     limit,
     imageLimit = 4,
     sort = "featured",
@@ -187,7 +189,7 @@ export async function listStoreProducts(
   if (!hasDatabaseEnvironment()) {
     const settings = await getStoreSettings().catch(() => null);
     const filteredProducts = sampleProducts.filter((product) => {
-      if (settings?.showOutOfStockProducts === false && product.stock <= 0) return false;
+      if (!includeOutOfStock && settings?.showOutOfStockProducts === false && product.stock <= 0) return false;
       if (categorySlug && product.categorySlug !== categorySlug) return false;
       if (featured !== undefined && product.featured !== featured) return false;
       if (!search?.trim()) return true;
@@ -241,7 +243,7 @@ export async function listStoreProducts(
     const records = await prisma.product.findMany({
     where: {
       isActive: true,
-      ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }),
+      ...(settings.showOutOfStockProducts || includeOutOfStock ? {} : { stock: { gt: 0 } }),
       category: {
         isActive: true,
         ...(categorySlug ? { slug: categorySlug } : {}),

@@ -1271,6 +1271,57 @@ a {
   }
 }
 
+.home-featured-products {
+  display: grid;
+  gap: clamp(30px, 5vw, 64px);
+  padding: clamp(28px, 5vw, 64px) 0;
+  background: #f7f7f3;
+}
+
+.home-featured-products__collection {
+  display: grid;
+  gap: 18px;
+}
+
+.home-featured-products__heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.home-featured-products__heading .section-kicker {
+  margin: 0 0 5px;
+}
+
+.home-featured-products__heading h2 {
+  margin: 0;
+  color: #20231f;
+  font-size: clamp(1.8rem, 4vw, 3.2rem);
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.home-featured-products__heading > a {
+  flex: 0 0 auto;
+  border-bottom: 1px solid #53694f;
+  padding: 0 0 5px;
+  color: #344b39;
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+@media (max-width: 560px) {
+  .home-featured-products__heading {
+    align-items: start;
+  }
+
+  .home-featured-products__heading > a {
+    margin-top: 8px;
+    font-size: 0.72rem;
+  }
+}
+
 .product-card__image-actions [data-tooltip]::after {
   top: 50%;
   right: calc(100% + 7px);
@@ -3325,6 +3376,16 @@ a {
 
 .admin-quick-edit .account-field {
   margin: 0;
+}
+
+@media (min-width: 700px) {
+  .admin-quick-edit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-quick-edit > .admin-primary-action {
+    grid-column: 1 / -1;
+  }
 }
 
 .admin-product-image,
@@ -10025,7 +10086,9 @@ body:has(.admin-shell) footer#about {
 
 @media (max-width: 767px) {
   .home-category.scroll-reveal--visible .product-carousel__item {
-    animation: none;
+    animation: product-card-enter-mobile 650ms cubic-bezier(0.22, 1.25, 0.36, 1)
+      both;
+    animation-delay: var(--motion-item-delay, 0ms);
   }
 }
 
@@ -10043,6 +10106,21 @@ body:has(.admin-shell) footer#about {
   to {
     opacity: 1;
     translate: 0 0;
+  }
+}
+
+@keyframes product-card-enter-mobile {
+  from {
+    opacity: 0;
+    translate: 0 -24px;
+    rotate: -2deg;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
   }
 }
 

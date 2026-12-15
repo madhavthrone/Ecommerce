@@ -783,18 +783,7 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const items = useMemo(() => {
     const mobileColumns = [21, 50, 79] as const;
-    const desktopPositions = [
-      [16, 40],
-      [23, 72],
-      [37, 62],
-      [51, 48],
-      [67, 34],
-      [84, 59],
-      [79, 76],
-      [39, 39],
-      [64, 64],
-      [84, 42],
-    ] as const;
+    const desktopColumns = 5;
 
     return categories.map((category, index) => {
       const hash = stableHash(category.slug);
@@ -806,9 +795,23 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
         : mobileRowLength === 2
           ? [35, 65]
           : mobileColumns;
-      const [desktopX, desktopY] = desktopPositions[index] ?? [50, 56];
+      const desktopRow = Math.floor(index / desktopColumns);
+      const desktopRowStart = desktopRow * desktopColumns;
+      const desktopRowLength = Math.min(
+        desktopColumns,
+        categories.length - desktopRowStart,
+      );
+      const desktopColumn = index - desktopRowStart;
+      const desktopX = desktopRowLength === 1
+        ? 50
+        : 13 + (desktopColumn * 74) / (desktopRowLength - 1);
+      const desktopY = categories.length <= desktopColumns
+        ? 58
+        : desktopRow === 0
+          ? 40
+          : 79;
       const xJitter = ((hash >>> 7) % 5) - 2;
-      const yJitter = ((hash >>> 12) % 7) - 3;
+      const yJitter = ((hash >>> 12) % 3) - 1;
       return {
         category,
         x: (desktopX + xJitter + 10) / 1.2,

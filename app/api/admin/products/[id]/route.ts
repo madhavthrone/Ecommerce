@@ -91,11 +91,13 @@ export async function PATCH(
 
   const { images, sku: rawSku, ...fields } = parsed.data;
   const sku = rawSku?.toUpperCase();
-  const data = { ...fields, ...(slug ? { slug } : {}), ...(sku ? { sku } : {}) };
 
   const current = await prisma.product.findUnique({
     where: { id },
     select: {
+      name: true,
+      slug: true,
+      sku: true,
       categoryId: true,
       pricePaise: true,
       compareAtPricePaise: true,
@@ -107,6 +109,11 @@ export async function PATCH(
   if (!current) {
     return NextResponse.json({ message: "Product not found." }, { status: 404 });
   }
+  const data = {
+    ...fields,
+    ...(slug && slug !== current.slug ? { slug } : {}),
+    ...(sku && sku !== current.sku ? { sku } : {}),
+  };
   if (images && images.length === 0) {
     return NextResponse.json(
       { message: "Keep at least one product image." },
@@ -220,8 +227,22 @@ export async function PATCH(
     return NextResponse.json({ product });
   } catch (error) {
     if (isUniqueConstraintError(error)) {
+      const uniqueTarget =
+        typeof error === "object" && error !== null && "meta" in error
+          ? JSON.stringify(error.meta).toLowerCase()
+          : "";
+      const fieldErrors = uniqueTarget.includes("sku")
+        ? { sku: "This SKU is already assigned to another product." }
+        : uniqueTarget.includes("slug")
+          ? { name: "This product name creates a URL already used by another product." }
+          : undefined;
       return NextResponse.json(
-        { message: "A product with this name or SKU already exists." },
+        {
+          message: fieldErrors
+            ? "Resolve the highlighted duplicate before saving."
+            : "A product with this name or SKU already exists.",
+          ...(fieldErrors ? { fieldErrors } : {}),
+        },
         { status: 409 },
       );
     }

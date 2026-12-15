@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CountingRing } from "@/components/store/counting-ring";
+import { ProductCarousel } from "@/components/store/product-carousel";
 import { BeadRing3D } from "@/components/store/bead-ring-3d";
 import { CountUpNumber } from "@/components/store/count-up-number";
 import { BottomBagPill } from "@/components/store/bottom-bag-pill";
@@ -50,14 +51,20 @@ export function HomeStorefront({
 }: {
   categories: StoreCategory[];
 }) {
+  const featuredCategories = categories.filter((category) => category.showOnHome);
+  const remainingCategories = categories.filter((category) => !category.showOnHome);
   return (
     <main id="main-content">
       <WebMcpRegistration />
       <div id="home" className="sr-only" aria-hidden="true" />
       <Suspense fallback={null}>
         <ScatteredCategoryWall
-          categories={categories.filter((category) => category.showOnHome)}
+          categories={featuredCategories}
         />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <HomeFeaturedCategoryProducts categories={featuredCategories} />
       </Suspense>
 
       <HomeCategoriesBand categories={categories} />
@@ -67,7 +74,7 @@ export function HomeStorefront({
       </Suspense>
 
       <Suspense fallback={null}>
-        <HomeProductCollections categories={categories} />
+        <HomeProductCollections categories={remainingCategories} />
       </Suspense>
 
       <HomeReviewCarousel />
@@ -212,6 +219,35 @@ export function HomeStorefront({
         </section>
       </ScrollReveal>
     </main>
+  );
+}
+
+async function HomeFeaturedCategoryProducts({
+  categories,
+}: {
+  categories: StoreCategory[];
+}) {
+  if (!categories.length) return null;
+  const products = await listStoreProducts({ includeOutOfStock: true });
+  const collections = categories
+    .map((category) => ({
+      category,
+      products: products.filter((product) => product.categorySlug === category.slug),
+    }))
+    .filter((collection) => collection.products.length > 0);
+  if (!collections.length) return null;
+  return (
+    <section aria-label="Featured category products" className="home-featured-products">
+      {collections.map(({ category, products: categoryProducts }) => (
+        <div className="home-featured-products__collection page-shell" key={category.slug}>
+          <header className="home-featured-products__heading">
+            <div><p className="section-kicker">Featured collection</p><h2>{category.name}</h2></div>
+            <Link href={`/category/${encodeURIComponent(category.slug)}`}>View all <span aria-hidden="true">↗</span></Link>
+          </header>
+          <ProductCarousel label={`${category.name} products`} products={categoryProducts.slice(0, 8)} />
+        </div>
+      ))}
+    </section>
   );
 }
 
