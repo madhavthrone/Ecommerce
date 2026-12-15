@@ -1,6 +1,7 @@
 export type StoreCategory = {
   id?: string;
   name: string;
+  homepageName?: string;
   slug: string;
   description: string;
   image: string;
@@ -31,6 +32,14 @@ export type StoreProduct = {
 
 export function formatCategoryDisplayName(name: string): string {
   return name.replace(/\\n|\r?\n/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export function formatHomepageCategoryName(name: string): string {
+  return name
+    .replace(/\\n|\r?\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .trim();
 }
 
 export const LOW_STOCK_THRESHOLD = 5;

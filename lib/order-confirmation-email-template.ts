@@ -2,6 +2,7 @@ export type OrderConfirmationEmailItem = {
   productName: string;
   quantity: number;
   lineTotalPaise: number;
+  isFreeGift?: boolean;
 };
 
 export type OrderConfirmationEmailData = {
@@ -78,7 +79,7 @@ export function createOrderConfirmationEmailMessage(
   ].filter(Boolean);
   const textItems = order.items.map(
     (item) =>
-      `${item.productName} × ${item.quantity} — ${formatPrice(item.lineTotalPaise)}`,
+      `${item.productName} × ${item.quantity}${item.isFreeGift ? " — Free gift" : ` — ${formatPrice(item.lineTotalPaise)}`}`,
   );
   const text = [
     "TULSIMALAS",
@@ -120,10 +121,10 @@ export function createOrderConfirmationEmailMessage(
     .map(
       (item) => `<tr>
         <td style="padding:12px 0;border-bottom:1px solid #e7e8e1;color:#30352e;font-size:14px;line-height:1.5;">
-          ${escapeHtml(item.productName)} <span style="color:#777a72;">× ${item.quantity}</span>
+          ${escapeHtml(item.productName)} <span style="color:#777a72;">× ${item.quantity}${item.isFreeGift ? " · Free gift" : ""}</span>
         </td>
         <td align="right" style="padding:12px 0;border-bottom:1px solid #e7e8e1;color:#30352e;font-size:14px;white-space:nowrap;">
-          ${formatPrice(item.lineTotalPaise)}
+          ${item.isFreeGift ? "Free" : formatPrice(item.lineTotalPaise)}
         </td>
       </tr>`,
     )

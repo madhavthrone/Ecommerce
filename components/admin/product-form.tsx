@@ -12,6 +12,7 @@ import { ProductDescriptionEditor } from "@/components/admin/product-description
 import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { StatusPanel } from "@/components/store/status-panel";
 import { fetchWithTimeout } from "@/lib/fetch-client";
+import { formatCategoryDisplayName } from "@/lib/store-data";
 
 type Category = { id: string; name: string; isActive: boolean };
 type SelectedImage = {
@@ -375,7 +376,7 @@ export function ProductForm({
                 <option value="">Choose a category</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
-                    {category.name}{category.isActive ? "" : " (inactive)"}
+                    {formatCategoryDisplayName(category.name)}{category.isActive ? "" : " (inactive)"}
                   </option>
                 ))}
               </select>

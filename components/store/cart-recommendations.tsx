@@ -60,7 +60,7 @@ function mapFeaturedProduct(value: unknown): StoreProduct | null {
     categorySlug: value.category.slug,
     categoryName: formatCategoryDisplayName(value.category.name),
     image: images[0]?.url ?? "/products/bead-object.svg",
-    imageAlt: images[0]?.altText ?? `${value.category.name} product image`,
+    imageAlt: images[0]?.altText ?? `${formatCategoryDisplayName(value.category.name)} product image`,
     images,
   };
 }

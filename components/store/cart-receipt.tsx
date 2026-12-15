@@ -44,7 +44,7 @@ export function ReceiptSummary({
         </strong>
       </div>
       <p className="cart-receipt__note">
-        Final shipping, current prices, and stock are confirmed by the server
+        Final shipping, current prices, and availability are confirmed by the server
         before you place your order.
       </p>
       {hasStockIssues ? (

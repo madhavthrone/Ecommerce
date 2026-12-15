@@ -201,7 +201,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         </div>
         {product.stock > 0 && product.stock <= (product.lowStockThreshold ?? LOW_STOCK_THRESHOLD) ? (
           <p className="product-card__stock-note">
-            Only {product.stock} left in stock
+            Limited availability
           </p>
         ) : null}
         <div className="product-card__actions">
@@ -234,7 +234,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             className={`product-card__add-button${justAdded ? " is-added" : ""}`}
           >
             <Button
-              label={product.stock < 1 ? "Out of stock" : "Add to bag"}
+              label={product.stock < 1 ? "Unavailable" : "Add to bag"}
               variant="primary"
               size="sm"
               isDisabled={product.stock < 1 || cartQuantity >= maxAllowed}

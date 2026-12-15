@@ -123,10 +123,10 @@ export function Pinboard({ products }: { products: StoreProduct[] }) {
                   <p className="pin-card__name">{product.name}</p>
                   <p className="pin-card__price">{formatPrice(product.pricePaise)}</p>
                   {outOfStock ? (
-                    <p className="pin-card__stock">Out of stock</p>
+                    <p className="pin-card__stock">Unavailable</p>
                   ) : product.stock <= (product.lowStockThreshold ?? LOW_STOCK_THRESHOLD) ? (
                     <p className="pin-card__stock">
-                      Only {product.stock} left in stock
+                      Limited availability
                     </p>
                   ) : null}
                 </div>
@@ -139,7 +139,7 @@ export function Pinboard({ products }: { products: StoreProduct[] }) {
                     }}
                     type="button"
                   >
-                    {outOfStock ? "Out of stock" : "Add to bag"}
+                    {outOfStock ? "Unavailable" : "Add to bag"}
                   </button>
                   <button
                     className="pin-card__action pin-card__action--quiet"

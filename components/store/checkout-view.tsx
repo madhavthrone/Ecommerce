@@ -43,6 +43,7 @@ type Quote = {
     quantity: number;
     lineTotalPaise: number;
     inStock: boolean;
+    isFreeGift?: boolean;
   }[];
   subtotalPaise: number;
   discountPaise: number;
@@ -52,10 +53,13 @@ type Quote = {
   coupons: {
     id: string;
     code: string;
+    benefitType: "discount" | "free_gift";
     discountPercent: number;
     minimumSubtotalPaise: number;
     isEligible: boolean;
     remainingPaise: number;
+    giftAvailable: boolean;
+    giftProduct: null | { id: string; name: string; image: string; pricePaise: number; stock: number };
   }[];
   shippingPaise: number;
   totalPaise: number;
@@ -113,6 +117,8 @@ export function CheckoutView({
   }>({ key: "", quote: null, error: "" });
   const [quoteRefreshTick, setQuoteRefreshTick] = useState(0);
   const [selectedCouponCode, setSelectedCouponCode] = useState("");
+  const [couponsDialogOpen, setCouponsDialogOpen] = useState(false);
+  const couponsDialogRef = useRef<HTMLDialogElement>(null);
   const [paymentConfigured, setPaymentConfigured] = useState<boolean | null>(
     null,
   );
@@ -146,6 +152,13 @@ export function CheckoutView({
   } | null>(null);
   const [completedQuote, setCompletedQuote] = useState<Quote | null>(null);
   const [copiedReference, setCopiedReference] = useState(false);
+
+  useEffect(() => {
+    const dialog = couponsDialogRef.current;
+    if (!dialog) return;
+    if (couponsDialogOpen && !dialog.open) dialog.showModal();
+    if (!couponsDialogOpen && dialog.open) dialog.close();
+  }, [couponsDialogOpen]);
   const formRef = useRef<HTMLFormElement>(null);
   const shakeTimer = useRef<number | null>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -1024,7 +1037,7 @@ export function CheckoutView({
               {completedQuote.items.map((item, index) => (
                 <p
                   className="checkout-confirmation__line"
-                  key={item.id}
+                  key={`${item.id}-${item.isFreeGift ? "gift" : "item"}`}
                   style={
                     {
                       "--receipt-line-delay": `${index * checkoutMotion.receiptLineStaggerMs}ms`,
@@ -1034,7 +1047,7 @@ export function CheckoutView({
                   <span>
                     {item.name} × {item.quantity}
                   </span>
-                  <strong>{formatPrice(item.lineTotalPaise)}</strong>
+                  <strong>{item.isFreeGift ? "Free" : formatPrice(item.lineTotalPaise)}</strong>
                 </p>
               ))}
               <p className="checkout-confirmation__line">
@@ -1047,6 +1060,7 @@ export function CheckoutView({
                   <strong>−{formatPrice(completedQuote.discountPaise)}</strong>
                 </p>
               ) : null}
+              {completedQuote.couponCode && completedQuote.discountPaise === 0 ? <p className="checkout-confirmation__line checkout-confirmation__line--discount"><span>{completedQuote.couponCode} · Free gift applied</span><strong>Free</strong></p> : null}
               <p className="checkout-confirmation__line">
                 <span>Delivery</span>
                 <strong>
@@ -1727,7 +1741,7 @@ export function CheckoutView({
                 <>
                   <ul className="checkout-items">
                     {quote.items.map((item) => (
-                      <li className="checkout-item" key={item.id}>
+                      <li className="checkout-item" key={`${item.id}-${item.isFreeGift ? "gift" : "item"}`}>
                         <div className="checkout-item__image">
                           {item.image ? (
                             <StoreImage
@@ -1742,42 +1756,59 @@ export function CheckoutView({
                           <p className="checkout-item__name">{item.name}</p>
                           <p className="checkout-item__meta">
                             Qty {item.quantity}
-                            {!item.inStock ? " · Not enough stock" : ""}
+                            {item.isFreeGift ? " · Free gift" : ""}
+                            {!item.inStock ? " · Quantity unavailable" : ""}
                           </p>
                         </div>
                         <span className="checkout-item__price">
-                          {formatPrice(item.lineTotalPaise)}
+                          {item.isFreeGift ? "Free" : formatPrice(item.lineTotalPaise)}
                         </span>
                       </li>
                     ))}
                   </ul>
                   {!quote.allInStock ? (
                     <p className="account-message mt-4" role="alert">
-                      One or more items do not have enough stock.{" "}
+                      One or more selected quantities are unavailable.{" "}
                       <Link className="underline" href="/cart">
                         Update your bag
                       </Link>
                     </p>
                   ) : null}
                   {quote.coupons.length || selectedCouponCode ? (
-                    <section aria-label="Available coupon offers" className="checkout-coupons">
+                    <section aria-label="Unlocked offers" className="checkout-coupons">
                       <div className="checkout-coupons__heading">
-                        <div><p className="section-kicker">Offers</p><h3>Coupons for this order</h3></div>
-                        {selectedCouponCode ? <button className="admin-text-link" onClick={() => { setSelectedCouponCode(""); idempotencyKey.current = ""; }} type="button">Remove</button> : null}
+                        <div><p className="section-kicker">Offers</p><h3>Unlocked for this order</h3></div>
+                        <button className="checkout-coupons__browse" onClick={() => setCouponsDialogOpen(true)} type="button">All offers ({quote.coupons.length})</button>
                       </div>
-                      {quote.coupons.map((coupon) => {
+                      {quote.coupons.filter((coupon) => coupon.isEligible && (coupon.benefitType !== "free_gift" || coupon.giftAvailable)).map((coupon) => {
                         const applied = quote.couponCode === coupon.code;
-                        const progress = Math.min(100, (quote.subtotalPaise / coupon.minimumSubtotalPaise) * 100);
                         return (
-                          <article className={`checkout-coupon${coupon.isEligible ? " is-eligible" : ""}${applied ? " is-applied" : ""}`} key={coupon.id}>
-                            <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.discountPercent}% off</span></div>
-                            <p>{coupon.isEligible ? "Unlocked for your order" : `Add ${formatPrice(coupon.remainingPaise)} to unlock`}</p>
-                            <div aria-label={`${Math.round(progress)}% of the minimum spend reached`} className="checkout-coupon__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: `${progress}%` }} /></div>
-                            {coupon.isEligible ? <button className="checkout-coupon__action" disabled={applied || !quoteIsCurrent} onClick={() => { setSelectedCouponCode(coupon.code); idempotencyKey.current = ""; }} type="button">{applied ? "Applied" : "Apply coupon"}</button> : null}
+                          <article className={`checkout-coupon checkout-coupon--unlocked${applied ? " is-applied" : ""}`} key={coupon.id}>
+                            <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.benefitType === "free_gift" ? "Free gift" : `${coupon.discountPercent}% off`}</span></div>
+                            {coupon.benefitType === "free_gift" && coupon.giftProduct ? <p>Add <strong>{coupon.giftProduct.name}</strong> to your order at no charge.</p> : <p>Unlocked for your order</p>}
+                            <button className="checkout-coupon__action" disabled={applied || !quoteIsCurrent} onClick={() => { setSelectedCouponCode(coupon.code); idempotencyKey.current = ""; }} type="button">{applied ? "Applied" : "Apply offer"}</button>
                           </article>
                         );
                       })}
+                      {quote.coupons.every((coupon) => !coupon.isEligible || (coupon.benefitType === "free_gift" && !coupon.giftAvailable)) ? <p className="admin-help">No offers unlocked yet. Browse all offers to see what you can unlock.</p> : null}
                       {quote.couponError ? <p className="checkout-coupons__error" role="alert">{quote.couponError}</p> : null}
+                      <dialog aria-labelledby="checkout-offers-title" className="checkout-offers-dialog" onClose={() => setCouponsDialogOpen(false)} ref={couponsDialogRef}>
+                        <div className="checkout-offers-dialog__heading"><div><p className="section-kicker">Offers</p><h2 id="checkout-offers-title">All coupons and gifts</h2></div><button aria-label="Close offers" className="checkout-offers-dialog__close" onClick={() => setCouponsDialogOpen(false)} type="button">×</button></div>
+                        <div className="checkout-offers-dialog__list">
+                          {quote.coupons.map((coupon) => {
+                            const applied = quote.couponCode === coupon.code;
+                            const progress = Math.min(100, (quote.subtotalPaise / coupon.minimumSubtotalPaise) * 100);
+                            const available = coupon.isEligible && (coupon.benefitType !== "free_gift" || coupon.giftAvailable);
+                            return <article className={`checkout-coupon${available ? " is-eligible" : ""}${applied ? " is-applied" : ""}`} key={coupon.id}>
+                              <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.benefitType === "free_gift" ? "Free gift" : `${coupon.discountPercent}% off`}</span></div>
+                              {coupon.benefitType === "free_gift" && coupon.giftProduct ? <p>Gift: {coupon.giftProduct.name} · {formatPrice(coupon.giftProduct.pricePaise)} value</p> : <p>{coupon.isEligible ? "Spend threshold reached" : `Add ${formatPrice(coupon.remainingPaise)} to unlock`}</p>}
+                              <div aria-label={`${Math.round(progress)}% of the minimum spend reached`} className="checkout-coupon__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: `${progress}%` }} /></div>
+                              {coupon.benefitType === "free_gift" && !coupon.giftAvailable ? <p className="checkout-coupons__error">Gift currently unavailable.</p> : null}
+                              {available ? <button className="checkout-coupon__action" disabled={applied || !quoteIsCurrent} onClick={() => { setSelectedCouponCode(coupon.code); idempotencyKey.current = ""; setCouponsDialogOpen(false); }} type="button">{applied ? "Applied" : "Apply offer"}</button> : null}
+                            </article>;
+                          })}
+                        </div>
+                      </dialog>
                     </section>
                   ) : null}
                   <div className="checkout-receipt__line">
@@ -1785,6 +1816,7 @@ export function CheckoutView({
                     <span>{formatPrice(quote.subtotalPaise)}</span>
                   </div>
                   {quote.discountPaise > 0 ? <div className="checkout-receipt__line checkout-receipt__line--discount"><span>{quote.couponCode} ({quote.couponPercent}% off)</span><span>−{formatPrice(quote.discountPaise)}</span></div> : null}
+                  {quote.couponCode && quote.discountPaise === 0 ? <div className="checkout-receipt__line checkout-receipt__line--discount"><span>{quote.couponCode} free gift</span><span>Applied</span></div> : null}
                   <div className="checkout-receipt__line">
                     <span>Delivery</span>
                     <span>
@@ -1800,7 +1832,7 @@ export function CheckoutView({
                 </>
               ) : (
                 <p className="admin-help mt-4" role="status">
-                  {quoteError || "Checking current prices and stock…"}
+                  {quoteError || "Checking current prices and availability…"}
                 </p>
               )}
               <Link className="checkout-receipt__back" href="/cart">

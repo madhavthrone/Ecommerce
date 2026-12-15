@@ -5049,6 +5049,19 @@ body:has(.admin-shell) footer#about {
   font-weight: 600;
 }
 
+.checkout-coupons__browse {
+  min-height: 36px;
+  border: 1px solid rgb(52 75 57 / 30%);
+  border-radius: 999px;
+  padding: 0 12px;
+  background: transparent;
+  color: #344b39;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .checkout-coupons__heading .section-kicker {
   margin: 0;
   font-size: 0.56rem;
@@ -5065,6 +5078,82 @@ body:has(.admin-shell) footer#about {
 .checkout-coupon.is-applied {
   border-color: #53694f;
   background: #f0f3ec;
+}
+
+.checkout-coupon--unlocked {
+  border-color: rgb(52 75 57 / 34%);
+  border-radius: 12px;
+  background: #f0f3ec;
+}
+
+.checkout-offers-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: min(560px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(78dvh, 720px);
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgb(67 62 49 / 20%);
+  border-radius: 18px;
+  padding: 0;
+  background: #fbfaf6;
+  color: #272a23;
+  box-shadow: 0 24px 80px rgb(20 25 20 / 28%);
+  transform: translate(-50%, -50%);
+}
+
+.checkout-offers-dialog::backdrop {
+  background: rgb(18 23 19 / 52%);
+  backdrop-filter: blur(3px);
+}
+
+.checkout-offers-dialog__heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid rgb(67 62 49 / 14%);
+  padding: 18px 20px;
+  background: #fbfaf6;
+}
+
+.checkout-offers-dialog__heading .section-kicker {
+  margin: 0;
+  font-size: 0.58rem;
+}
+
+.checkout-offers-dialog__heading h2 {
+  margin: 3px 0 0;
+  font-size: 1.2rem;
+}
+
+.checkout-offers-dialog__close {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(67 62 49 / 18%);
+  border-radius: 50%;
+  background: #fff;
+  color: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.checkout-offers-dialog__list {
+  display: grid;
+  max-height: calc(min(78dvh, 720px) - 78px);
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 20px 20px;
+}
+
+.checkout-offers-dialog .checkout-coupon {
+  border-radius: 12px;
+  padding: 14px;
 }
 
 .checkout-coupon__topline {
@@ -5133,6 +5222,71 @@ body:has(.admin-shell) footer#about {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.coupon-benefit-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.coupon-benefit-picker legend {
+  margin-bottom: 8px;
+  color: #383b34;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.coupon-benefit-option {
+  display: grid;
+  min-height: 88px;
+  align-content: start;
+  gap: 6px;
+  border: 1px solid #deded6;
+  border-radius: 12px;
+  padding: 14px;
+  background: #fff;
+  color: #272a23;
+  text-align: left;
+  cursor: pointer;
+}
+
+.coupon-benefit-option.is-selected {
+  border-color: #53694f;
+  background: #eef2eb;
+  box-shadow: inset 0 0 0 1px #53694f;
+}
+
+.coupon-benefit-option strong {
+  font-size: 0.9rem;
+}
+
+.coupon-benefit-option span {
+  color: #65645b;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .coupon-benefit-picker {
+    grid-template-columns: 1fr;
+  }
+
+  .coupon-benefit-option {
+    min-height: 72px;
+  }
+
+  .checkout-offers-dialog__heading {
+    padding: 14px;
+  }
+
+  .checkout-offers-dialog__list {
+    padding: 12px 14px 16px;
+  }
 }
 
 .admin-coupon-row {
@@ -8283,6 +8437,16 @@ body:has(.admin-shell) footer#about {
   background-size: 20px 20px;
 }
 
+.category-catalog .product-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 900px) {
+  .category-catalog .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .category-catalog .product-card {
   box-shadow:
     0 0 0 7px #fff,
@@ -10470,6 +10634,12 @@ body:has(.admin-shell) footer#about {
   transform: scaleX(var(--scroll-progress, 0));
   transform-origin: left center;
   pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .store-scroll-progress {
+    top: var(--mobile-header-height, 56px);
+  }
 }
 
 .morrow-preloader {

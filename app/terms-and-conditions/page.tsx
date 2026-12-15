@@ -17,7 +17,7 @@ export default function TermsAndConditionsPage() {
         {
           heading: "Store and catalogue information",
           paragraphs: [
-            "Tulsimalas is operated by Vrajwasi Global Private Limited. Product descriptions, images, prices, and stock information are presented on each listing and may change as the catalogue is updated. If a listing contains a clear error or an item becomes unavailable, we may contact you to correct or cancel the affected order. If payment has already been collected for a cancelled order, we will arrange a refund.",
+            "Tulsimalas is operated by Vrajwasi Global Private Limited. Product descriptions, images, prices, and availability information are presented on each listing and may change as the catalogue is updated. If a listing contains a clear error or an item becomes unavailable, we may contact you to correct or cancel the affected order. If payment has already been collected for a cancelled order, we will arrange a refund.",
           ],
         },
         {

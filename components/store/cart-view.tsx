@@ -150,7 +150,7 @@ export function CartView() {
                 "/products/bead-object.svg",
               imageAlt:
                 firstImage?.altText ??
-                `${data.product.category.name} product image`,
+                `${formatCategoryDisplayName(data.product.category.name)} product image`,
               images: data.product.images,
               featured: data.product.featured,
             };
@@ -534,11 +534,7 @@ export function CartView() {
                 key={cartProductId}
                 maxAllowed={maxAllowed}
                 onLimit={() =>
-                  setAnnouncement(
-                    product.stock < MAX_CART_LINE_QUANTITY
-                      ? `Only ${product.stock} left in stock for ${product.name}.`
-                      : `You can add up to ${MAX_CART_LINE_QUANTITY} of ${product.name} per order.`,
-                  )
+                  setAnnouncement(`Quantity limit reached for ${product.name}.`)
                 }
                 onQuantityChange={(nextQuantity) => {
                   setQuantity(cartProductId, nextQuantity);

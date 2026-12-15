@@ -104,22 +104,22 @@ export function CartItemRow({
         </p>
         {product.stock < 1 ? (
           <p className="cart-row__stock" role="status">
-            Out of stock. Remove this item before checkout.
+            This item is unavailable. Remove it before checkout.
           </p>
         ) : exceedsStock ? (
           <p className="cart-row__stock" role="status">
-            Only {product.stock} left in stock.{" "}
+            The available quantity has changed.{" "}
             <button
               className="cart-row__adjust"
-              onClick={() => onQuantityChange(product.stock)}
+              onClick={() => onQuantityChange(maxAllowed)}
               type="button"
             >
-              Adjust to {product.stock}
+              Adjust quantity
             </button>
           </p>
         ) : quantity >= maxAllowed ? (
           <p className="cart-row__stock" role="status">
-            Only {product.stock} left in stock.
+            Quantity limit reached for this item.
           </p>
         ) : null}
         <div className="cart-row__controls">
@@ -140,7 +140,7 @@ export function CartItemRow({
             <button
               aria-label={
                 quantity >= maxAllowed
-                  ? `Increase quantity of ${product.name} (stock limit reached)`
+                  ? `Increase quantity of ${product.name} (quantity limit reached)`
                   : `Increase quantity of ${product.name}`
               }
               className={atLimit ? "is-limit" : ""}

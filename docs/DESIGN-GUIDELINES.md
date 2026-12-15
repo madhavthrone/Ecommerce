@@ -39,6 +39,10 @@ Avoid:
 12. Use Astryx components and neutral theme where appropriate, following the currently installed package API. Customize the storefront with its own tokens and Tailwind classes.
 13. Reuse the project's current styling approach. Do not add another UI framework or animation library without a clear need and approval.
 
+## Category name line breaks
+
+Category names may contain the literal `\n` marker or stored line breaks. Use `formatCategoryDisplayName` from `lib/store-data` for normal text, search labels, admin selectors, and accessibility text so markers display as spaces. Use `formatHomepageCategoryName` only for the category cards in the homepage landing hero, where the marker is an intentional visual line break; apply `white-space: pre-line` to that card title. Keep the original stored value available to the hero and do not duplicate the conversion logic in components.
+
 ## Component guidance
 
 Build small, task-focused shared components when useful, for example:

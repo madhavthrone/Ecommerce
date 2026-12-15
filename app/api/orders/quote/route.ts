@@ -97,16 +97,31 @@ export async function POST(request: Request) {
   const selectedCoupon = parsed.data.couponCode
     ? couponOffers.find((coupon) => coupon.code === parsed.data.couponCode)
     : undefined;
+  const selectedGiftQuantity = selectedCoupon?.giftProduct
+    ? quantities.get(selectedCoupon.giftProduct.id) ?? 0
+    : 0;
+  const selectedGiftAvailable = Boolean(
+    selectedCoupon?.benefitType === "free_gift" &&
+    selectedCoupon.giftProduct &&
+    selectedCoupon.giftProduct.stock > selectedGiftQuantity,
+  );
   const couponError = parsed.data.couponCode
     ? !selectedCoupon
       ? "This coupon is unavailable. Choose another offer."
       : !selectedCoupon.isEligible
         ? `Add ${formatPrice(selectedCoupon.remainingPaise)} more to use ${selectedCoupon.code}.`
+        : selectedCoupon.benefitType === "free_gift" && !selectedGiftAvailable
+          ? "This gift is currently unavailable. Choose another offer."
         : ""
     : "";
-  const discountPaise = selectedCoupon?.isEligible
+  const couponApplied = Boolean(selectedCoupon?.isEligible && (selectedCoupon.benefitType !== "free_gift" || selectedGiftAvailable));
+  const discountPaise = selectedCoupon?.benefitType === "discount" && couponApplied
     ? calculateCouponDiscountPaise(subtotalPaise, selectedCoupon.discountPercent)
     : 0;
+  const giftItem = couponApplied && selectedCoupon?.benefitType === "free_gift" && selectedCoupon.giftProduct
+    ? { id: selectedCoupon.giftProduct.id, name: selectedCoupon.giftProduct.name, slug: "", image: selectedCoupon.giftProduct.image, imageAlt: selectedCoupon.giftProduct.name, unitPricePaise: 0, quantity: 1, lineTotalPaise: 0, inStock: true, isFreeGift: true }
+    : null;
+  if (giftItem) items.push(giftItem);
   const storeSettings = await getStoreSettings();
   const shippingPolicy = {
     deliveryChargePaise: storeSettings.deliveryChargePaise,
@@ -125,10 +140,13 @@ export async function POST(request: Request) {
     subtotalPaise,
     shippingPaise,
     discountPaise,
-    couponCode: selectedCoupon?.isEligible ? selectedCoupon.code : null,
-    couponPercent: selectedCoupon?.isEligible ? selectedCoupon.discountPercent : null,
+    couponCode: couponApplied ? selectedCoupon!.code : null,
+    couponPercent: couponApplied && selectedCoupon?.benefitType === "discount" ? selectedCoupon.discountPercent : null,
     couponError,
-    coupons: couponOffers,
+    coupons: couponOffers.map((coupon) => ({
+      ...coupon,
+      giftAvailable: coupon.benefitType !== "free_gift" || Boolean(coupon.giftProduct && coupon.giftProduct.stock > (quantities.get(coupon.giftProduct.id) ?? 0)),
+    })),
     totalPaise: subtotalPaise - discountPaise + shippingPaise,
     allInStock: items.every((item) => item.inStock),
     shippingPolicy: {

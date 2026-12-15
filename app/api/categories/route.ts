@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasDatabaseEnvironment } from "@/lib/auth-env";
 import { prisma } from "@/lib/prisma";
+import { formatCategoryDisplayName } from "@/lib/store-data";
 
 export async function GET() {
   if (!hasDatabaseEnvironment()) {
@@ -28,7 +29,10 @@ export async function GET() {
 
     return NextResponse.json(
       {
-        categories,
+        categories: categories.map((category) => ({
+          ...category,
+          name: formatCategoryDisplayName(category.name),
+        })),
       },
       {
         headers: {

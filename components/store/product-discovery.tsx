@@ -58,7 +58,7 @@ function mapProduct(data: Record<string, unknown>): StoreProduct | null {
     categorySlug: data.category.slug,
     categoryName: formatCategoryDisplayName(data.category.name),
     image: firstImage?.url ?? "/products/bead-object.svg",
-    imageAlt: firstImage?.altText ?? `${data.category.name} product image`,
+    imageAlt: firstImage?.altText ?? `${formatCategoryDisplayName(data.category.name)} product image`,
     images,
   };
 }

@@ -16,7 +16,10 @@ import { BeadRing3D } from "@/components/store/bead-ring-3d";
 import { StoreImage } from "@/components/store/store-image";
 import { useCart } from "@/components/store/cart-provider";
 import type { StoreCategory, StoreProduct } from "@/lib/store-data";
-import { formatCategoryDisplayName } from "@/lib/store-data";
+import {
+  formatCategoryDisplayName,
+  formatHomepageCategoryName,
+} from "@/lib/store-data";
 import {
   formatPrice,
   getProductHref,
@@ -63,13 +66,6 @@ const WALL_POSITIONS = [
 const WALL_SIZES = ["small", "medium", "large"] as const;
 const INTRO_INTERACTION_PROGRESS = 0.3;
 
-function formatWallCategoryName(name: string) {
-  return name
-    .replace(/\\n|\r?\n/g, "\n")
-    .replace(/[ \t]+/g, " ")
-    .replace(/ *\n */g, "\n")
-    .trim();
-}
 type WallItem = {
   product: StoreProduct;
   x: number;
@@ -246,7 +242,7 @@ function WallCard({
       </span>
       {product.stock > 0 && product.stock <= (product.lowStockThreshold ?? LOW_STOCK_THRESHOLD) ? (
         <span className={wallClasses.stock}>
-          Only {product.stock} left in stock
+          Limited availability
         </span>
       ) : null}
       <div
@@ -269,7 +265,7 @@ function WallCard({
           type="button"
         >
           {product.stock < 1
-            ? "Out of stock"
+            ? "Unavailable"
             : added
               ? "Added to bag"
               : "Add to bag"}
@@ -854,7 +850,7 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
               </Link>
               <span className="morrowWallCardCaption">
                 <span className="morrowWallCardName">
-                  {formatWallCategoryName(category.name)}
+                  {formatHomepageCategoryName(category.homepageName ?? category.name)}
                 </span>
                 <span className="morrowWallCardCategory">{category.productCount === 1 ? "1 item" : category.productCount ? `${category.productCount} items` : "Collection"}</span>
               </span>

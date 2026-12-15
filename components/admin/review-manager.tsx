@@ -7,6 +7,7 @@ import {
   type AdminPageSize,
 } from "@/components/admin/admin-pagination";
 import { StoreImage } from "@/components/store/store-image";
+import { formatCategoryDisplayName } from "@/lib/store-data";
 
 type AdminReview = {
   id: string;
@@ -263,7 +264,7 @@ export function ReviewManager() {
                     </Link>
                   </h2>
                   <p className="admin-review-card__product-meta">
-                    {review.productCategoryName} · SKU {review.productSku}
+                    {formatCategoryDisplayName(review.productCategoryName)} · SKU {review.productSku}
                   </p>
                   {review.isTest ? (
                     <span className="review-test-pill">TEST REVIEW</span>

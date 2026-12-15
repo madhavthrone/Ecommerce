@@ -11,6 +11,7 @@ import {
 import { ProductDescriptionEditor } from "@/components/admin/product-description-editor";
 import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { fetchWithTimeout } from "@/lib/fetch-client";
+import { formatCategoryDisplayName } from "@/lib/store-data";
 
 type Category = { id: string; name: string; isActive: boolean };
 type EditableImage = { key: string; url: string; file?: File };
@@ -273,7 +274,7 @@ export function ProductEditForm({
             >
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.name}{category.isActive ? "" : " (inactive)"}
+                  {formatCategoryDisplayName(category.name)}{category.isActive ? "" : " (inactive)"}
                 </option>
               ))}
             </select>

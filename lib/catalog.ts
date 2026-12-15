@@ -89,7 +89,7 @@ export function toStoreProduct(product: {
       : [
           {
             url: categoryPlaceholder(product.category.slug),
-            altText: `${product.category.name} product placeholder illustration`,
+            altText: `${formatCategoryDisplayName(product.category.name)} product placeholder illustration`,
           },
         ];
   return {
@@ -118,6 +118,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
     return sampleCategories.map((category) => ({
       ...category,
       name: formatCategoryDisplayName(category.name),
+      homepageName: category.name,
     }));
   }
 
@@ -143,6 +144,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
     return records.map((category) => ({
       id: category.id,
       name: formatCategoryDisplayName(category.name),
+      homepageName: category.name,
       slug: category.slug,
       description: category.description,
       image: category.imageUrl ?? categoryPlaceholder(category.slug),
@@ -154,6 +156,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
     return sampleCategories.map((category) => ({
       ...category,
       name: formatCategoryDisplayName(category.name),
+      homepageName: category.name,
     }));
   }
 }

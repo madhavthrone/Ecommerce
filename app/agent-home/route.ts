@@ -40,7 +40,7 @@ export async function GET() {
     "",
     ...products.map(
       (product) =>
-        `- [${escapeMarkdownLabel(product.name)}](${origin}${getProductHref(product)}) - ${formatPrice(product.pricePaise)}${product.stock > 0 ? " (in stock)" : " (out of stock)"}`,
+        `- [${escapeMarkdownLabel(product.name)}](${origin}${getProductHref(product)}) - ${formatPrice(product.pricePaise)}${product.stock > 0 ? " (available)" : " (unavailable)"}`,
     ),
     "",
   ];

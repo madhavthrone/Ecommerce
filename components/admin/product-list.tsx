@@ -11,7 +11,7 @@ import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { StatusPanel } from "@/components/store/status-panel";
 import { StoreImage } from "@/components/store/store-image";
 import { fetchWithTimeout } from "@/lib/fetch-client";
-import { formatPrice } from "@/lib/store-data";
+import { formatCategoryDisplayName, formatPrice } from "@/lib/store-data";
 
 type Product = {
   id: string;
@@ -69,7 +69,7 @@ export function ProductList({
         product.name,
         product.sku ?? "",
         product.slug,
-        product.category.name,
+        formatCategoryDisplayName(product.category.name),
         ...product.tags,
       ].some((value) => value.toLocaleLowerCase().includes(query));
     });
@@ -203,7 +203,7 @@ export function ProductList({
             >
               <option value="all">All categories</option>
               {categories.map((category) => (
-                <option key={category.id} value={category.id}>{category.name}</option>
+                <option key={category.id} value={category.id}>{formatCategoryDisplayName(category.name)}</option>
               ))}
             </select>
           </label>
@@ -262,7 +262,7 @@ export function ProductList({
                   <div className="admin-product-info">
                     <h3>{product.name}</h3>
                     <p>
-                      SKU {product.sku ?? "not assigned"} · {product.category.name} ·{" "}
+                      SKU {product.sku ?? "not assigned"} · {formatCategoryDisplayName(product.category.name)} ·{" "}
                       {formatPrice(product.pricePaise)} · {product.stock} in stock ·{" "}
                       {product.images.length} {product.images.length === 1 ? "image" : "images"}
                     </p>
@@ -375,7 +375,7 @@ export function ProductList({
                         >
                           {categories.map((category) => (
                             <option key={category.id} value={category.id}>
-                              {category.name}
+                              {formatCategoryDisplayName(category.name)}
                             </option>
                           ))}
                         </select>

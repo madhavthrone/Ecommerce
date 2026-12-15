@@ -482,14 +482,14 @@ export function AdminOrderManager() {
                                       <small>{item.productSku} · Qty {item.quantity}</small>
                                     </span>
                                     <span className="admin-order-item__total">
-                                      {formatPrice(item.unitPricePaise * item.quantity)}
+                                      {item.unitPricePaise === 0 && order.couponCode ? "Free gift" : formatPrice(item.unitPricePaise * item.quantity)}
                                     </span>
                                   </li>
                                 ))}
                               </ul>
                               <div className="admin-order-totals">
                                 <span>Items subtotal <strong>{formatPrice(order.subtotalPaise)}</strong></span>
-                                {order.discountPaise > 0 ? <span>{order.couponCode} ({order.couponPercent}% off) <strong>−{formatPrice(order.discountPaise)}</strong></span> : null}
+                                {order.discountPaise > 0 ? <span>{order.couponCode} ({order.couponPercent}% off) <strong>−{formatPrice(order.discountPaise)}</strong></span> : order.couponCode ? <span>{order.couponCode} · Free gift</span> : null}
                                 <span>Shipping <strong>{formatPrice(order.shippingPaise)}</strong></span>
                                 <span>Total <strong>{formatPrice(order.totalPaise)}</strong></span>
                               </div>

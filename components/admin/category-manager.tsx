@@ -14,6 +14,7 @@ import {
 import { StatusPanel } from "@/components/store/status-panel";
 import { StoreImage } from "@/components/store/store-image";
 import { fetchWithTimeout } from "@/lib/fetch-client";
+import { formatCategoryDisplayName } from "@/lib/store-data";
 
 type Category = {
   id: string;
@@ -48,7 +49,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
       if (statusFilter === "inactive" && category.isActive) return false;
       return (
         !query ||
-        [category.name, category.slug, category.description]
+        [formatCategoryDisplayName(category.name), category.slug, category.description]
           .some((value) => value.toLocaleLowerCase().includes(query))
       );
     });
@@ -67,11 +68,14 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
     event.preventDefault();
     if (busyRef.current) return;
     const formData = new FormData(event.currentTarget);
-    const name = String(formData.get("name") ?? "").trim();
-    if (!name) {
+    const submittedName = String(formData.get("name") ?? "").trim();
+    if (!submittedName) {
       setError("Enter a category name.");
       return;
     }
+    const name = formatCategoryDisplayName(submittedName) === formatCategoryDisplayName(category.name)
+      ? category.name
+      : submittedName;
 
     busyRef.current = true;
     setBusyId(category.id);
@@ -250,7 +254,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
                   <div className="admin-category-image" />
                 )}
                 <div>
-                  <h3>{category.name}</h3>
+                  <h3>{formatCategoryDisplayName(category.name)}</h3>
                   <p>{category._count.products} products</p>
                 </div>
                 <span className={category.isActive ? "admin-status is-live" : "admin-status"}>
@@ -304,7 +308,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
                   >
                     <label className="account-field">
                       <span>Name</span>
-                      <input className="account-input" defaultValue={category.name} maxLength={100} name="name" required />
+                      <input className="account-input" defaultValue={formatCategoryDisplayName(category.name)} maxLength={100} name="name" required />
                     </label>
                     <label className="account-field">
                       <span>Description</span>
@@ -340,7 +344,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
                   </form>
                 ) : null}
                 {confirmDeactivateId === category.id ? (
-                  <div className="admin-delete-confirm" role="group" aria-label={`Deactivate ${category.name}`}>
+                  <div className="admin-delete-confirm" role="group" aria-label={`Deactivate ${formatCategoryDisplayName(category.name)}`}>
                     <span>Deactivate this category? Its {category._count.products} products will be hidden from the store until reactivated.</span>
                     <button className="admin-row-action" disabled={busyId === category.id} onClick={() => void toggleCategory(category)} type="button">
                       Confirm deactivate
@@ -351,7 +355,7 @@ export function CategoryManager({ initialCategories }: { initialCategories: Cate
                   </div>
                 ) : null}
                 {confirmDeleteId === category.id ? (
-                  <div className="admin-delete-confirm" role="group" aria-label={`Delete ${category.name}`}>
+                  <div className="admin-delete-confirm" role="group" aria-label={`Delete ${formatCategoryDisplayName(category.name)}`}>
                     <span>Delete this category? It must have no assigned products.</span>
                     <button className="admin-row-action" disabled={busyId === category.id} onClick={() => void deleteCategory(category)} type="button">
                       Confirm delete

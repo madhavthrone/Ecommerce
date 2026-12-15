@@ -273,7 +273,7 @@ export async function POST(request: Request) {
         const quantity = quantities.get(product.id)!;
         if (product.stock < quantity) {
           throw new OrderConflictError(
-            `${product.name} does not have enough stock for this quantity.`,
+            `The selected quantity for ${product.name} is currently unavailable.`,
           );
         }
         const lineTotalPaise = product.pricePaise * quantity;
@@ -283,10 +283,20 @@ export async function POST(request: Request) {
       let couponCode: string | null = null;
       let couponPercent: number | null = null;
       let discountPaise = 0;
+      let giftOrderItem: (ProductSnapshot & { quantity: number; lineTotalPaise: number }) | null = null;
       if (parsed.data.couponCode) {
         const coupon = await tx.coupon.findUnique({
           where: { code: parsed.data.couponCode },
-          select: { code: true, discountPercent: true, minimumSubtotalPaise: true, isActive: true },
+          select: {
+            code: true,
+            benefitType: true,
+            discountPercent: true,
+            minimumSubtotalPaise: true,
+            isActive: true,
+            giftProduct: {
+              select: { id: true, name: true, slug: true, sku: true, pricePaise: true, stock: true, isActive: true, category: { select: { isActive: true } }, images: { orderBy: { position: "asc" }, take: 1, select: { url: true } } },
+            },
+          },
         });
         if (!coupon || !coupon.isActive) {
           throw new OrderConflictError("This coupon is no longer available. Refresh your offers and try again.");
@@ -295,9 +305,29 @@ export async function POST(request: Request) {
           throw new OrderConflictError("Your cart no longer meets this coupon's minimum spend.");
         }
         couponCode = coupon.code;
-        couponPercent = coupon.discountPercent;
-        discountPaise = calculateCouponDiscountPaise(subtotalPaise, coupon.discountPercent);
+        if (coupon.benefitType === "free_gift") {
+          const gift = coupon.giftProduct;
+          const alreadyInCart = gift ? quantities.get(gift.id) ?? 0 : 0;
+          if (!gift || !gift.isActive || !gift.category.isActive || gift.stock <= alreadyInCart) {
+            throw new OrderConflictError("The free gift is no longer available. Choose another offer.");
+          }
+          giftOrderItem = {
+            id: gift.id,
+            name: gift.name,
+            slug: gift.slug,
+            sku: gift.sku,
+            pricePaise: 0,
+            stock: gift.stock,
+            imageUrl: gift.images[0]?.url ?? "",
+            quantity: 1,
+            lineTotalPaise: 0,
+          };
+        } else {
+          couponPercent = coupon.discountPercent;
+          discountPaise = calculateCouponDiscountPaise(subtotalPaise, coupon.discountPercent);
+        }
       }
+      const allOrderItems = giftOrderItem ? [...orderItems, giftOrderItem] : orderItems;
       const shippingPaise = calculateShippingPaise(subtotalPaise, shippingPolicy);
       const totalPaise = subtotalPaise - discountPaise + shippingPaise;
       if (
@@ -376,7 +406,7 @@ export async function POST(request: Request) {
         throw error;
       }
 
-      for (const item of orderItems) {
+      for (const item of allOrderItems) {
         const reserved = await tx.product.updateMany({
           where: {
             id: item.id,
@@ -414,10 +444,11 @@ export async function POST(request: Request) {
       return {
         order: inserted,
         reused: false,
-        emailItems: orderItems.map((item) => ({
+        emailItems: allOrderItems.map((item) => ({
           productName: item.name,
           quantity: item.quantity,
           lineTotalPaise: item.lineTotalPaise,
+          isFreeGift: item === giftOrderItem,
         })),
       };
 

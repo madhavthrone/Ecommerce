@@ -258,7 +258,7 @@ export function OrderDetailView({ reference }: { reference: string }) {
       setRequestMessage(
         kind === "cancellation"
           ? order.status === "pending_payment"
-            ? "Unpaid order cancelled and reserved stock released."
+            ? "Unpaid order cancelled; its item reservation has been released."
             : "Cancellation request sent for store review."
           : "Return request sent for store review.",
       );
@@ -387,9 +387,10 @@ export function OrderDetailView({ reference }: { reference: string }) {
                   </Link>
                   <span>
                     {item.quantity} × {formatPrice(item.unitPricePaise)}
+                    {item.unitPricePaise === 0 && order.couponCode ? " · Free gift" : ""}
                   </span>
                 </div>
-                <strong>{formatPrice(item.lineTotalPaise)}</strong>
+                <strong>{item.unitPricePaise === 0 && order.couponCode ? "Free" : formatPrice(item.lineTotalPaise)}</strong>
               </li>
             ))}
           </ul>
@@ -398,7 +399,7 @@ export function OrderDetailView({ reference }: { reference: string }) {
               <span>Subtotal</span>
               <strong>{formatPrice(order.subtotalPaise)}</strong>
             </p>
-            {order.discountPaise > 0 ? <p><span>{order.couponCode} ({order.couponPercent}% off)</span><strong>−{formatPrice(order.discountPaise)}</strong></p> : null}
+            {order.discountPaise > 0 ? <p><span>{order.couponCode} ({order.couponPercent}% off)</span><strong>−{formatPrice(order.discountPaise)}</strong></p> : order.couponCode ? <p><span>{order.couponCode} · Free gift</span><strong>Applied</strong></p> : null}
             <p>
               <span>Shipping</span>
               <strong>{formatPrice(order.shippingPaise)}</strong>

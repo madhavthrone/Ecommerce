@@ -10,6 +10,7 @@ export async function GET(request: Request) {
   if (admin instanceof Response) return admin;
   const coupons = await prisma.coupon.findMany({
     orderBy: [{ isActive: "desc" }, { minimumSubtotalPaise: "asc" }],
+    include: { giftProduct: { select: { id: true, name: true, pricePaise: true } } },
   });
   return NextResponse.json({ coupons }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -31,7 +32,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Enter a valid code, discount, and minimum spend." }, { status: 400 });
   }
   try {
-    const coupon = await prisma.coupon.create({ data: parsed.data });
+    if (parsed.data.benefitType === "free_gift") {
+      const gift = await prisma.product.findFirst({ where: { id: parsed.data.giftProductId!, isActive: true, category: { isActive: true } }, select: { id: true } });
+      if (!gift) return NextResponse.json({ message: "Choose a product in an active category for the free gift." }, { status: 400 });
+    }
+    const coupon = await prisma.coupon.create({ data: parsed.data, include: { giftProduct: { select: { id: true, name: true, pricePaise: true } } } });
     recordAdminAudit({ adminUserId: admin.userId, action: "create_coupon", resourceType: "coupon", resourceId: coupon.id, metadata: { code: coupon.code, discountPercent: coupon.discountPercent, minimumSubtotalPaise: coupon.minimumSubtotalPaise } });
     return NextResponse.json({ coupon }, { status: 201 });
   } catch (error) {

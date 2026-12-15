@@ -61,6 +61,7 @@ model Product {
   category            Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images              ProductImage[]
   orderItems          OrderItem[]
+  giftCoupons         Coupon[]
   wishlistItems       WishlistItem[]
   reviews             ProductReview[]
   createdAt           DateTime        @default(now())
@@ -148,13 +149,17 @@ model StoreSetting {
 model Coupon {
   id                   String   @id @default(cuid())
   code                 String   @unique @db.VarChar(40)
-  discountPercent      Int
+  benefitType          String   @default("discount") @db.VarChar(20)
+  discountPercent      Int      @default(0)
   minimumSubtotalPaise Int
+  giftProductId        String?
+  giftProduct          Product? @relation(fields: [giftProductId], references: [id], onDelete: Restrict)
   isActive             Boolean  @default(true)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
   @@index([isActive, minimumSubtotalPaise])
+  @@index([giftProductId])
   @@map("coupon")
 }
 

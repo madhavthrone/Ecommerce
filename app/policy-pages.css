@@ -107,9 +107,7 @@
 }
 
 .policy-mobile-toc {
-  position: sticky;
-  z-index: 20;
-  top: calc(var(--mobile-header-height, 68px) + 46px);
+  position: relative;
   margin: 0 -12px 32px;
 }
 

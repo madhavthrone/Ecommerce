@@ -286,7 +286,7 @@ export function ProductDetail({
             {product.stock < 1
               ? "Currently unavailable"
               : isLowStock
-                ? `Only ${product.stock} left in stock`
+                ? "Limited availability"
                 : "Available"}
           </div>
           <div
@@ -316,7 +316,7 @@ export function ProductDetail({
             </div>
             <div className="product-detail__purchase-buttons">
               <Button
-                label={product.stock < 1 ? "Out of stock" : "Add to bag"}
+                label={product.stock < 1 ? "Unavailable" : "Add to bag"}
                 variant="primary"
                 size="sm"
                 isDisabled={product.stock < 1}

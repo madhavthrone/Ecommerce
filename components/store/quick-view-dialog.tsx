@@ -141,13 +141,13 @@ export function QuickViewDialog({
             <span aria-hidden="true" />
             {product.stock > 0
               ? product.stock <= (product.lowStockThreshold ?? LOW_STOCK_THRESHOLD)
-                ? `Only ${product.stock} left in stock`
+                ? "Limited availability"
                 : "Available to add to your bag"
-              : "Currently out of stock"}
+              : "Currently unavailable"}
           </p>
           <div className="quick-view-dialog__actions">
             <Button
-              label={product.stock < 1 ? "Out of stock" : "Add to bag"}
+              label={product.stock < 1 ? "Unavailable" : "Add to bag"}
               variant="primary"
               isDisabled={product.stock < 1}
               onClick={(event) => {

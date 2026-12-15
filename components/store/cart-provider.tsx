@@ -250,7 +250,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return false;
     }
     if (product.stock < 1) {
-      setMessage(`${product.name} is currently out of stock.`);
+      setMessage(`${product.name} is currently unavailable.`);
       return false;
     }
 
@@ -260,11 +260,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const currentQty = currentLine?.quantity ?? 0;
 
     if (currentQty >= maxAllowed) {
-      setMessage(
-        product.stock < MAX_CART_LINE_QUANTITY
-          ? `Only ${product.stock} in stock for ${product.name}.`
-          : `You can add up to ${MAX_CART_LINE_QUANTITY} of ${product.name} per order.`,
-      );
+      setMessage(`Quantity limit reached for ${product.name}.`);
       return false;
     }
 
@@ -337,7 +333,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     ) {
       setMessage("Your bag could not be saved in this browser. Changes were undone.");
     } else if (quantity > MAX_CART_LINE_QUANTITY) {
-      setMessage(`Orders support up to ${MAX_CART_LINE_QUANTITY} of each item.`);
+      setMessage("Quantity limit reached for this item.");
     } else {
       setMessage("");
     }
