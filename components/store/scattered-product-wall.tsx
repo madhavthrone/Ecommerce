@@ -786,7 +786,7 @@ export function ScatteredProductWall({
 export function ScatteredCategoryWall({ categories }: { categories: StoreCategory[] }) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const items = useMemo(() => {
-    const mobileColumns = [17, 50, 83] as const;
+    const mobileColumns = [21, 50, 79] as const;
     const desktopPositions = [
       [16, 40],
       [23, 72],
@@ -802,6 +802,14 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
 
     return categories.map((category, index) => {
       const hash = stableHash(category.slug);
+      const mobileRow = Math.floor(index / mobileColumns.length);
+      const mobileRowStart = mobileRow * mobileColumns.length;
+      const mobileRowLength = Math.min(mobileColumns.length, categories.length - mobileRowStart);
+      const mobileRowColumns = mobileRowLength === 1
+        ? [50]
+        : mobileRowLength === 2
+          ? [35, 65]
+          : mobileColumns;
       const [desktopX, desktopY] = desktopPositions[index] ?? [50, 56];
       const xJitter = ((hash >>> 7) % 5) - 2;
       const yJitter = ((hash >>> 12) % 7) - 3;
@@ -809,8 +817,8 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
         category,
         x: (desktopX + xJitter + 10) / 1.2,
         y: (desktopY + yJitter + 10) / 1.2,
-        mobileX: mobileColumns[index % mobileColumns.length] + ((hash >>> 15) % 5) - 2,
-        mobileY: (Math.floor(index / mobileColumns.length) === 0 ? 54 : 79) + ((hash >>> 18) % 5) - 2,
+        mobileX: mobileRowColumns[index - mobileRowStart] + ((hash >>> 15) % 3) - 1,
+        mobileY: (categories.length <= 3 ? 66 : mobileRow === 0 ? 51 : 80) + ((hash >>> 18) % 3) - 1,
         rotation: (hash % 1001) / 100 - 5,
         size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
         delay: ((hash >>> 9) % 12) * 0.05,

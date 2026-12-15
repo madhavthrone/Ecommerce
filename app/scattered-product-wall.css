@@ -854,25 +854,25 @@ body:has(.morrowWallScene)
   .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
     top: var(--card-mobile-y);
     left: var(--card-mobile-x);
-    width: clamp(82px, 27vw, 108px);
+    width: clamp(112px, 32vw, 180px);
     min-width: 0;
     grid-template-rows: auto auto auto;
-    padding: 5px;
-    padding-bottom: 7px;
+    padding: 7px;
+    padding-bottom: 9px;
     transform: translate3d(-50%, -50%, 0) rotate(var(--card-rotation, 0deg));
   }
 
   .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
-    width: clamp(82px, 27vw, 108px);
+    width: clamp(112px, 32vw, 180px);
   }
 
   .morrowCategoryWallScene .morrowWallCardName {
-    font-size: clamp(0.62rem, 2.8vw, 0.74rem);
-    line-height: 1.18;
+    font-size: clamp(0.7rem, 3.05vw, 0.88rem);
+    line-height: 1.2;
   }
 
   .morrowCategoryWallScene .morrowWallCardCategory {
-    font-size: 0.49rem;
+    font-size: 0.56rem;
     letter-spacing: 0.07em;
   }
 
@@ -958,7 +958,7 @@ body:has(.morrowWallScene)
   .morrowCategoryWallScene .morrowWallCard[data-size="large"],
   .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
     top: calc(var(--card-mobile-y) - 3%);
-    width: clamp(78px, 25vw, 96px);
+    width: clamp(96px, 28vw, 148px);
   }
 
   .morrowCategoryWallScene .morrowWallHeadline h1 {

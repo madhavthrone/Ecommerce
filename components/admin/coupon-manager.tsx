@@ -100,11 +100,11 @@ export function CouponManager() {
         <h2 className="admin-panel-title" id="coupon-form-title">{editingId ? "Edit coupon" : "Add a coupon"}</h2>
         <form className="admin-form" onSubmit={saveCoupon}>
           <div className="admin-form-pair">
-            <label className="account-field"><span>Coupon code</span><input autoComplete="off" className="account-input" maxLength={40} onChange={(event) => setDraft((current) => ({ ...current, code: event.currentTarget.value.toUpperCase() }))} pattern="[A-Za-z0-9_-]+" required value={draft.code} /></label>
-            <label className="account-field"><span>Discount (%)</span><input className="account-input" max="100" min="1" onChange={(event) => setDraft((current) => ({ ...current, discountPercent: event.currentTarget.value }))} required type="number" value={draft.discountPercent} /></label>
+            <label className="account-field"><span>Coupon code</span><input autoComplete="off" className="account-input" maxLength={40} onChange={(event) => { const code = event.currentTarget.value.toUpperCase(); setDraft((current) => ({ ...current, code })); }} pattern="[A-Za-z0-9_-]+" required value={draft.code} /></label>
+            <label className="account-field"><span>Discount (%)</span><input className="account-input" max="100" min="1" onChange={(event) => { const discountPercent = event.currentTarget.value; setDraft((current) => ({ ...current, discountPercent })); }} required type="number" value={draft.discountPercent} /></label>
           </div>
-          <label className="account-field"><span>Minimum cart subtotal (₹)</span><input className="account-input" min="1" onChange={(event) => setDraft((current) => ({ ...current, minimumRupees: event.currentTarget.value }))} required step="0.01" type="number" value={draft.minimumRupees} /></label>
-          <label className="store-setting-switch"><span>{draft.isActive ? "Available to shoppers" : "Paused"}</span><input checked={draft.isActive} onChange={(event) => setDraft((current) => ({ ...current, isActive: event.currentTarget.checked }))} role="switch" type="checkbox" /></label>
+          <label className="account-field"><span>Minimum cart subtotal (₹)</span><input className="account-input" min="1" onChange={(event) => { const minimumRupees = event.currentTarget.value; setDraft((current) => ({ ...current, minimumRupees })); }} required step="0.01" type="number" value={draft.minimumRupees} /></label>
+          <label className="store-setting-switch"><span>{draft.isActive ? "Available to shoppers" : "Paused"}</span><input checked={draft.isActive} onChange={(event) => { const isActive = event.currentTarget.checked; setDraft((current) => ({ ...current, isActive })); }} role="switch" type="checkbox" /></label>
           <div className="admin-form-actions">
             <button className="admin-primary-action" disabled={saving || loading} type="submit">{saving ? "Saving…" : editingId ? "Save changes" : "Add coupon"}</button>
             {editingId ? <button className="admin-secondary-action" disabled={saving} onClick={resetDraft} type="button">Cancel</button> : null}
