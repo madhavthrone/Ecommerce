@@ -16,6 +16,7 @@ import { ProductFan } from "@/components/store/product-fan";
 import { ProductCarousel } from "@/components/store/product-carousel";
 import { CountingRingScene } from "@/components/store/counting-ring-scene";
 import { useStopProgress } from "@/components/store/use-stop-progress";
+import { countingRingMotion } from "@/components/store/motion-config";
 import type { StoreCategory, StoreProduct } from "@/lib/store-data";
 
 type Collection = {
@@ -65,11 +66,26 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
     setActiveStop((current) => (current === index ? current : index));
   }, []);
 
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const counter = counterRef.current;
+    if (!counter) return;
+    gsap.fromTo(
+      counter,
+      { scale: 1.15 },
+      {
+        scale: 1,
+        duration: countingRingMotion.transition.counterTick,
+        ease: countingRingMotion.easing.counterTick,
+        overwrite: true,
+      },
+    );
+  }, [activeStop]);
+
   useStopProgress({
     stageRef,
     ringRef,
     threadRef,
-    counterRef,
     panelRefs,
     copyRefs,
     scrollTriggerRef,
@@ -444,7 +460,7 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
 
         <div className="counting-ring__readout">
           <output aria-label="Current collection" ref={counterRef}>
-            01 / {String(collections.length).padStart(2, "0")}
+            {String(activeStop + 1).padStart(2, "0")} / {String(collections.length).padStart(2, "0")}
           </output>
         </div>
         <BeadThread

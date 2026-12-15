@@ -62,6 +62,14 @@ const WALL_POSITIONS = [
 
 const WALL_SIZES = ["small", "medium", "large"] as const;
 const INTRO_INTERACTION_PROGRESS = 0.3;
+
+function formatWallCategoryName(name: string) {
+  return name
+    .replace(/\\n|\r?\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .trim();
+}
 type WallItem = {
   product: StoreProduct;
   x: number;
@@ -778,13 +786,14 @@ export function ScatteredProductWall({
 export function ScatteredCategoryWall({ categories }: { categories: StoreCategory[] }) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const items = useMemo(() => {
+    const mobileColumns = [17, 50, 83] as const;
     const desktopPositions = [
-      [17, 43],
-      [39, 62],
-      [64, 39],
+      [16, 40],
+      [23, 72],
+      [37, 62],
+      [51, 48],
+      [67, 34],
       [84, 59],
-      [20, 75],
-      [52, 45],
       [79, 76],
       [39, 39],
       [64, 64],
@@ -800,6 +809,8 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
         category,
         x: (desktopX + xJitter + 10) / 1.2,
         y: (desktopY + yJitter + 10) / 1.2,
+        mobileX: mobileColumns[index % mobileColumns.length] + ((hash >>> 15) % 5) - 2,
+        mobileY: (Math.floor(index / mobileColumns.length) === 0 ? 54 : 79) + ((hash >>> 18) % 5) - 2,
         rotation: (hash % 1001) / 100 - 5,
         size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
         delay: ((hash >>> 9) % 12) * 0.05,
@@ -814,7 +825,7 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
       <div className="morrowWallScene morrowCategoryWallScene" data-cards-active="true" data-expanded={Boolean(activeSlug)} data-in-view="true">
         <div aria-hidden="true" className="morrowWallDragSurface" />
         <div className="morrowWallWorld morrowCategoryWallWorld" aria-label="Store categories">
-          {items.map(({ category, x, y, rotation, size, delay, floatDuration, floatX, floatY }) => (
+          {items.map(({ category, x, y, mobileX, mobileY, rotation, size, delay, floatDuration, floatX, floatY }) => (
             <article
               className="morrowWallCard"
               data-size={size}
@@ -828,14 +839,14 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
               onBlurCapture={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !event.currentTarget.matches(":hover")) setActiveSlug(null);
               }}
-              style={{ "--card-x": `${x}%`, "--card-y": `${y}%`, "--card-rotation": `${rotation.toFixed(2)}deg`, "--card-delay": `${delay.toFixed(3)}s`, "--card-float-duration": `${floatDuration.toFixed(1)}s`, "--card-float-x": `${floatX}px`, "--card-float-y": `${floatY}px`, zIndex: activeSlug === category.slug ? 50 : 1 } as CSSProperties}
+              style={{ "--card-x": `${x}%`, "--card-y": `${y}%`, "--card-mobile-x": `${mobileX}%`, "--card-mobile-y": `${mobileY}%`, "--card-rotation": `${rotation.toFixed(2)}deg`, "--card-delay": `${delay.toFixed(3)}s`, "--card-float-duration": `${floatDuration.toFixed(1)}s`, "--card-float-x": `${floatX}px`, "--card-float-y": `${floatY}px`, zIndex: activeSlug === category.slug ? 50 : 1 } as CSSProperties}
             >
               <Link className="morrowWallCardImage" href={`/category/${encodeURIComponent(category.slug)}`} aria-label={`Explore ${formatCategoryDisplayName(category.name)}`}>
                 <StoreImage alt="" fill sizes="(max-width: 767px) 62vw, (max-width: 1199px) 24vw, 340px" src={category.image} />
               </Link>
               <span className="morrowWallCardCaption">
                 <span className="morrowWallCardName">
-                  {formatCategoryDisplayName(category.name)}
+                  {formatWallCategoryName(category.name)}
                 </span>
                 <span className="morrowWallCardCategory">{category.productCount === 1 ? "1 item" : category.productCount ? `${category.productCount} items` : "Collection"}</span>
               </span>

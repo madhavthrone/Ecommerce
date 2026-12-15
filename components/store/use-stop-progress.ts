@@ -10,7 +10,6 @@ type UseStopProgressOptions = {
   stageRef: RefObject<HTMLDivElement | null>;
   ringRef: RefObject<SVGGElement | null>;
   threadRef: RefObject<SVGPathElement | null>;
-  counterRef: RefObject<HTMLOutputElement | null>;
   panelRefs: RefObject<Array<HTMLDivElement | null>>;
   copyRefs: RefObject<Array<HTMLDivElement | null>>;
   scrollTriggerRef: RefObject<ScrollTriggerInstance | null>;
@@ -23,7 +22,6 @@ export function useStopProgress({
   stageRef,
   ringRef,
   threadRef,
-  counterRef,
   panelRefs,
   copyRefs,
   scrollTriggerRef,
@@ -156,24 +154,9 @@ export function useStopProgress({
               stopCount - 1,
               Math.round(progress * (stopCount - 1)),
             );
-            if (counterRef.current) {
-              counterRef.current.textContent = `${String(activeStop + 1).padStart(2, "0")} / ${String(stopCount).padStart(2, "0")}`;
-            }
             gsap.set(thread, { strokeDashoffset: pathLength * (1 - progress) });
             if (previousStop !== activeStop) {
               previousStop = activeStop;
-              if (counterRef.current) {
-                gsap.fromTo(
-                  counterRef.current,
-                  { scale: 1.15 },
-                  {
-                    scale: 1,
-                    duration: countingRingMotion.transition.counterTick,
-                    ease: countingRingMotion.easing.counterTick,
-                    overwrite: true,
-                  },
-                );
-              }
               onStopChange(activeStop);
             }
           },
@@ -312,7 +295,6 @@ export function useStopProgress({
     };
   }, [
     copyRefs,
-    counterRef,
     onStopChange,
     panelRefs,
     ringRef,

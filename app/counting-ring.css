@@ -262,16 +262,24 @@
   pointer-events: none;
 }
 
-.product-fan[data-fan-index="0"] {
+.counting-ring:not([data-enhanced="true"]) .collection-stop[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.counting-ring:not([data-enhanced="true"]) .collection-stop[aria-hidden="false"] {
   visibility: visible;
 }
 
-.product-fan[data-fan-index="0"] .product-fan__item {
-  opacity: 1;
+.counting-ring:not([data-enhanced="true"]) .product-fan[aria-hidden="false"] {
+  visibility: visible;
+  pointer-events: auto;
 }
 
-.collection-stop:not([data-stop-index="0"]) {
-  visibility: hidden;
+.counting-ring:not([data-enhanced="true"])
+  .product-fan[aria-hidden="false"]
+  .product-fan__item {
+  opacity: 1;
+  transform: none;
 }
 
 .product-fan__item {
