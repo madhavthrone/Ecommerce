@@ -25,6 +25,9 @@ type AdminOrder = {
   postalCode: string;
   country: string;
   subtotalPaise: number;
+  discountPaise: number;
+  couponCode: string | null;
+  couponPercent: number | null;
   shippingPaise: number;
   totalPaise: number;
   createdAt: string;
@@ -486,6 +489,7 @@ export function AdminOrderManager() {
                               </ul>
                               <div className="admin-order-totals">
                                 <span>Items subtotal <strong>{formatPrice(order.subtotalPaise)}</strong></span>
+                                {order.discountPaise > 0 ? <span>{order.couponCode} ({order.couponPercent}% off) <strong>−{formatPrice(order.discountPaise)}</strong></span> : null}
                                 <span>Shipping <strong>{formatPrice(order.shippingPaise)}</strong></span>
                                 <span>Total <strong>{formatPrice(order.totalPaise)}</strong></span>
                               </div>

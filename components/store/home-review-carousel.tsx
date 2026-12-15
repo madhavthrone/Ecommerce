@@ -6,37 +6,37 @@ const demoReviews = [
   {
     id: "demo-review-one",
     rating: 5,
-    body: "“Great build quality and strong thread. The beads glide effortlessly during japa. Truly satisfied with my purchase.”",
+    body: "Mala bahut hi sundar aur asli Tulsi ki hai. Quality aur design dono kaafi achhe hain. Pehle maine kai jagah se mala kharidi thi, lekin ye genuine nikli, isliye main is purchase se bahut khush hoon. 🙏❤️",
     reviewerName: "Anjali Jha",
   },
   {
     id: "demo-review-two",
     rating: 5,
-    body: "“100% pure Tulsi wood with a smooth finish. Fits perfectly and feels very auspicious to wear daily. Fast delivery too!”",
+    body: "100% pure Tulsi wood with a smooth finish. Fits perfectly and feels very auspicious to wear daily. Fast delivery too!",
     reviewerName: "Purva Sharma",
   },
   {
     id: "demo-review-three",
     rating: 5,
-    body: "“Simple, graceful aur bhakti se juda hua. Mala dekhte hi mann ko sukoon sa mila.”",
+    body: "Simple, graceful aur bhakti se juda hua. Mala dekhte hi mann ko sukoon sa mila.",
     reviewerName: "Rahul Agrawal",
   },
   {
     id: "demo-review-four",
     rating: 5,
-    body: "“Lightweight, sturdy, and completely authentic. My whole family wears malas from here now. Highly recommend!”",
+    body: "Lightweight, sturdy, and completely authentic. My whole family wears malas from here now. Highly recommend!",
     reviewerName: "Kapishwar Pandey",
   },
   {
     id: "demo-review-five",
     rating: 5,
-    body: "“Original Vrindavan Tulsi! Very neat craftsmanship and respectful packaging. Worth every rupee.”",
+    body: "Original Vrindavan Tulsi! Very neat craftsmanship and respectful packaging. Worth every rupee.",
     reviewerName: "Meera Nair",
   },
   {
     id: "demo-review-six",
     rating: 5,
-    body: "“Mala bahut hi sundar hai. Mujhe ye mala kaafi pasand aayi. Sabse achhi baat ye hai ki ye asli Tulsi ki mala hai. Maine isse pehle kai jagah se Tulsi ki mala kharidi thi, lekin har baar nakli mala mili. Is baar maine achhe se check kiya aur ye genuine nikli. Quality aur sundarta dono bahut achhi hain. Main is purchase se bahut khush hoon. 🙏❤️”",
+    body: "Great build quality and strong thread. The beads glide effortlessly during japa. Truly satisfied with my purchase.",
     reviewerName: "Govind Das",
   },
 ];

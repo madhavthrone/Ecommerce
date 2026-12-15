@@ -78,11 +78,21 @@ export const orderItemsSchema = z
   .min(1, "Your bag must include at least one item.")
   .max(20, "Orders can include up to 20 distinct items.");
 
-export const quoteOrderSchema = z.object({ items: orderItemsSchema });
+const couponCodeSchema = z
+  .string()
+  .trim()
+  .max(40)
+  .transform((value) => value.toUpperCase());
+
+export const quoteOrderSchema = z.object({
+  items: orderItemsSchema,
+  couponCode: couponCodeSchema.optional(),
+});
 
 export const createOrderSchema = z.object({
   idempotencyKey: z.uuid(),
   paymentMethod: z.enum(["razorpay", "cash_on_delivery"]).default("razorpay"),
   items: orderItemsSchema,
+  couponCode: couponCodeSchema.optional(),
   address: addressSchema,
 });

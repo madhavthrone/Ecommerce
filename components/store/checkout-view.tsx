@@ -45,6 +45,18 @@ type Quote = {
     inStock: boolean;
   }[];
   subtotalPaise: number;
+  discountPaise: number;
+  couponCode: string | null;
+  couponPercent: number | null;
+  couponError: string;
+  coupons: {
+    id: string;
+    code: string;
+    discountPercent: number;
+    minimumSubtotalPaise: number;
+    isEligible: boolean;
+    remainingPaise: number;
+  }[];
   shippingPaise: number;
   totalPaise: number;
   allInStock: boolean;
@@ -100,6 +112,7 @@ export function CheckoutView({
     error: string;
   }>({ key: "", quote: null, error: "" });
   const [quoteRefreshTick, setQuoteRefreshTick] = useState(0);
+  const [selectedCouponCode, setSelectedCouponCode] = useState("");
   const [paymentConfigured, setPaymentConfigured] = useState<boolean | null>(
     null,
   );
@@ -144,7 +157,8 @@ export function CheckoutView({
   const itemsKey = JSON.stringify(
     items.map(({ productId, quantity }) => [productId, quantity]),
   );
-  const idempotencyStorageKey = `morrow-order-idempotency:${itemsKey}`;
+  const quoteRequestKey = `${itemsKey}:${selectedCouponCode}`;
+  const idempotencyStorageKey = `morrow-order-idempotency:${quoteRequestKey}`;
   const idempotencyStorageKeyRef = useRef(idempotencyStorageKey);
 
   useEffect(() => {
@@ -322,7 +336,7 @@ export function CheckoutView({
     fetchWithRetry("/api/orders/quote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: requestItems }),
+      body: JSON.stringify({ items: requestItems, couponCode: selectedCouponCode || undefined }),
       cache: "no-store",
       signal: controller.signal,
     })
@@ -341,9 +355,7 @@ export function CheckoutView({
           previousTotalRef.current !== null &&
           previousTotalRef.current !== result.totalPaise
         ) {
-          setNotice(
-            "Prices or availability changed since you opened checkout. Review your updated summary below.",
-          );
+          setNotice("Your order total changed. Review the updated summary before placing your order.");
           idempotencyKey.current = "";
           removeStorageItem(
             getSafeSessionStorage(),
@@ -351,12 +363,12 @@ export function CheckoutView({
           );
         }
         previousTotalRef.current = result.totalPaise;
-        setQuoteState({ key: itemsKey, quote: result, error: "" });
+        setQuoteState({ key: quoteRequestKey, quote: result, error: "" });
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
         setQuoteState({
-          key: itemsKey,
+          key: quoteRequestKey,
           quote: null,
           error:
             reason instanceof Error
@@ -366,9 +378,9 @@ export function CheckoutView({
       });
 
     return () => controller.abort();
-  }, [items, itemsKey, quoteRefreshTick]);
+  }, [items, itemsKey, quoteRequestKey, quoteRefreshTick, selectedCouponCode]);
 
-  const quoteIsCurrent = quoteState.key === itemsKey;
+  const quoteIsCurrent = quoteState.key === quoteRequestKey;
   const quote = items.length ? quoteState.quote : null;
   const quoteError = items.length && quoteIsCurrent ? quoteState.error : "";
 
@@ -418,7 +430,7 @@ export function CheckoutView({
   async function finishOrder(
     reference: string,
     method: PaymentMethod,
-    totals?: Pick<Quote, "subtotalPaise" | "shippingPaise" | "totalPaise">,
+    totals?: Pick<Quote, "subtotalPaise" | "discountPaise" | "couponCode" | "couponPercent" | "shippingPaise" | "totalPaise">,
     emailNotification: "scheduled" | "not_sent" = "not_sent",
   ) {
     const startedAt = confirmationStartedAt.current;
@@ -438,7 +450,7 @@ export function CheckoutView({
     confirmationStartedAt.current = null;
     setIsDirty(false);
     removeStorageItem(getSafeSessionStorage(), idempotencyStorageKey);
-    if (quoteState.key === itemsKey && quoteState.quote) {
+    if (quoteState.key === quoteRequestKey && quoteState.quote) {
       setCompletedQuote({
         ...quoteState.quote,
         ...totals,
@@ -516,6 +528,7 @@ export function CheckoutView({
         body: JSON.stringify({
           idempotencyKey: idempotencyKey.current,
           paymentMethod,
+          couponCode: selectedCouponCode || undefined,
           items: items.map(({ productId, quantity }) => ({
             productId,
             quantity,
@@ -541,6 +554,9 @@ export function CheckoutView({
           status: string;
           paymentProvider: string;
           subtotalPaise: number;
+          discountPaise: number;
+          couponCode: string | null;
+          couponPercent: number | null;
           shippingPaise: number;
           totalPaise: number;
         };
@@ -1025,6 +1041,12 @@ export function CheckoutView({
                 <span>Subtotal</span>
                 <strong>{formatPrice(completedQuote.subtotalPaise)}</strong>
               </p>
+              {completedQuote.discountPaise > 0 ? (
+                <p className="checkout-confirmation__line checkout-confirmation__line--discount">
+                  <span>{completedQuote.couponCode} ({completedQuote.couponPercent}% off)</span>
+                  <strong>−{formatPrice(completedQuote.discountPaise)}</strong>
+                </p>
+              ) : null}
               <p className="checkout-confirmation__line">
                 <span>Delivery</span>
                 <strong>
@@ -1737,10 +1759,32 @@ export function CheckoutView({
                       </Link>
                     </p>
                   ) : null}
+                  {quote.coupons.length || selectedCouponCode ? (
+                    <section aria-label="Available coupon offers" className="checkout-coupons">
+                      <div className="checkout-coupons__heading">
+                        <div><p className="section-kicker">Offers</p><h3>Coupons for this order</h3></div>
+                        {selectedCouponCode ? <button className="admin-text-link" onClick={() => { setSelectedCouponCode(""); idempotencyKey.current = ""; }} type="button">Remove</button> : null}
+                      </div>
+                      {quote.coupons.map((coupon) => {
+                        const applied = quote.couponCode === coupon.code;
+                        const progress = Math.min(100, (quote.subtotalPaise / coupon.minimumSubtotalPaise) * 100);
+                        return (
+                          <article className={`checkout-coupon${coupon.isEligible ? " is-eligible" : ""}${applied ? " is-applied" : ""}`} key={coupon.id}>
+                            <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.discountPercent}% off</span></div>
+                            <p>{coupon.isEligible ? "Unlocked for your order" : `Add ${formatPrice(coupon.remainingPaise)} to unlock`}</p>
+                            <div aria-label={`${Math.round(progress)}% of the minimum spend reached`} className="checkout-coupon__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: `${progress}%` }} /></div>
+                            {coupon.isEligible ? <button className="checkout-coupon__action" disabled={applied || !quoteIsCurrent} onClick={() => { setSelectedCouponCode(coupon.code); idempotencyKey.current = ""; }} type="button">{applied ? "Applied" : "Apply coupon"}</button> : null}
+                          </article>
+                        );
+                      })}
+                      {quote.couponError ? <p className="checkout-coupons__error" role="alert">{quote.couponError}</p> : null}
+                    </section>
+                  ) : null}
                   <div className="checkout-receipt__line">
                     <span>Subtotal</span>
                     <span>{formatPrice(quote.subtotalPaise)}</span>
                   </div>
+                  {quote.discountPaise > 0 ? <div className="checkout-receipt__line checkout-receipt__line--discount"><span>{quote.couponCode} ({quote.couponPercent}% off)</span><span>−{formatPrice(quote.discountPaise)}</span></div> : null}
                   <div className="checkout-receipt__line">
                     <span>Delivery</span>
                     <span>

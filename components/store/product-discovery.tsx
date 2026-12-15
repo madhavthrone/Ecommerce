@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import { ProductGrid } from "@/components/store/product-grid";
 import { ProductCarousel } from "@/components/store/product-carousel";
 import { fetchWithRetry } from "@/lib/fetch-client";
-import { getProductBySlug, type StoreProduct } from "@/lib/store-data";
+import {
+  formatCategoryDisplayName,
+  getProductBySlug,
+  type StoreProduct,
+} from "@/lib/store-data";
 import { useRecentlyViewed } from "@/components/store/recently-viewed-provider";
 
 function mapProduct(data: Record<string, unknown>): StoreProduct | null {
@@ -52,7 +56,7 @@ function mapProduct(data: Record<string, unknown>): StoreProduct | null {
     stock: data.stock,
     featured: data.featured,
     categorySlug: data.category.slug,
-    categoryName: data.category.name,
+    categoryName: formatCategoryDisplayName(data.category.name),
     image: firstImage?.url ?? "/products/bead-object.svg",
     imageAlt: firstImage?.altText ?? `${data.category.name} product image`,
     images,

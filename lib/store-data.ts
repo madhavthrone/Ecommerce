@@ -29,6 +29,10 @@ export type StoreProduct = {
   updatedAt?: Date;
 };
 
+export function formatCategoryDisplayName(name: string): string {
+  return name.replace(/\\n|\r?\n/g, " ").replace(/\s+/g, " ").trim();
+}
+
 export const LOW_STOCK_THRESHOLD = 5;
 
 export const categories: StoreCategory[] = [

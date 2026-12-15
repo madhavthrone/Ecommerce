@@ -145,6 +145,19 @@ model StoreSetting {
   @@map("storesetting")
 }
 
+model Coupon {
+  id                   String   @id @default(cuid())
+  code                 String   @unique @db.VarChar(40)
+  discountPercent      Int
+  minimumSubtotalPaise Int
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([isActive, minimumSubtotalPaise])
+  @@map("coupon")
+}
+
 model HomeCarouselSlide {
   id        String   @id
   imageUrl  String
@@ -241,6 +254,9 @@ model Order {
   postalCode         String
   country            String
   subtotalPaise      Int
+  discountPaise      Int                   @default(0)
+  couponCode         String?               @db.VarChar(40)
+  couponPercent      Int?
   shippingPaise      Int
   totalPaise         Int
   inventoryExpiresAt DateTime

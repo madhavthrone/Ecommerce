@@ -33,6 +33,9 @@ type OrderDetail = {
   customerEmail: string;
   customerPhone: string;
   subtotalPaise: number;
+  discountPaise: number;
+  couponCode: string | null;
+  couponPercent: number | null;
   shippingPaise: number;
   totalPaise: number;
   createdAt: string;
@@ -395,6 +398,7 @@ export function OrderDetailView({ reference }: { reference: string }) {
               <span>Subtotal</span>
               <strong>{formatPrice(order.subtotalPaise)}</strong>
             </p>
+            {order.discountPaise > 0 ? <p><span>{order.couponCode} ({order.couponPercent}% off)</span><strong>−{formatPrice(order.discountPaise)}</strong></p> : null}
             <p>
               <span>Shipping</span>
               <strong>{formatPrice(order.shippingPaise)}</strong>

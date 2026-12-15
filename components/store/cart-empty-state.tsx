@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { useCart } from "@/components/store/cart-provider";
 import { StoreImage } from "@/components/store/store-image";
 import { fetchWithRetry } from "@/lib/fetch-client";
-import { formatPrice, getProductHref, type StoreProduct } from "@/lib/store-data";
+import {
+  formatCategoryDisplayName,
+  formatPrice,
+  getProductHref,
+  type StoreProduct,
+} from "@/lib/store-data";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -50,7 +55,7 @@ function mapProduct(value: unknown): StoreProduct | null {
     stock: value.stock,
     featured: value.featured,
     categorySlug: value.category.slug,
-    categoryName: value.category.name,
+    categoryName: formatCategoryDisplayName(value.category.name),
     image: images[0]?.url ?? "/products/bead-object.svg",
     imageAlt: images[0]?.altText ?? `${value.category.name} product image`,
     images,

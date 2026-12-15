@@ -11,6 +11,9 @@ export type OrderConfirmationEmailData = {
   paymentStatus: string;
   status: string;
   subtotalPaise: number;
+  discountPaise?: number;
+  couponCode?: string | null;
+  couponPercent?: number | null;
   shippingPaise: number;
   totalPaise: number;
   addressLine1: string;
@@ -90,6 +93,9 @@ export function createOrderConfirmationEmailMessage(
     "ORDER SUMMARY",
     ...textItems,
     `Subtotal: ${formatPrice(order.subtotalPaise)}`,
+    ...(order.discountPaise && order.discountPaise > 0
+      ? [`${order.couponCode ?? "Coupon"} discount: −${formatPrice(order.discountPaise)}`]
+      : []),
     `Delivery: ${order.shippingPaise ? formatPrice(order.shippingPaise) : "Free"}`,
     `Total: ${formatPrice(order.totalPaise)}`,
     "",
@@ -164,6 +170,7 @@ export function createOrderConfirmationEmailMessage(
                 <h2 style="margin:0 0 8px;color:#20231f;font-size:16px;font-weight:600;">Order summary</h2>
                 <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;">${itemRows}
                   <tr><td style="padding:12px 0 4px;color:#555a52;font-size:13px;">Subtotal</td><td align="right" style="padding:12px 0 4px;color:#555a52;font-size:13px;">${formatPrice(order.subtotalPaise)}</td></tr>
+                  ${order.discountPaise && order.discountPaise > 0 ? `<tr><td style="padding:4px 0;color:#344b39;font-size:13px;">${escapeHtml(order.couponCode ?? "Coupon")} (${order.couponPercent ?? ""}% off)</td><td align="right" style="padding:4px 0;color:#344b39;font-size:13px;">−${formatPrice(order.discountPaise)}</td></tr>` : ""}
                   <tr><td style="padding:4px 0;color:#555a52;font-size:13px;">Delivery</td><td align="right" style="padding:4px 0;color:#555a52;font-size:13px;">${order.shippingPaise ? formatPrice(order.shippingPaise) : "Free"}</td></tr>
                   <tr><td style="padding:12px 0;border-top:1px solid #dfe2d9;color:#203d34;font-size:15px;font-weight:700;">Total</td><td align="right" style="padding:12px 0;border-top:1px solid #dfe2d9;color:#203d34;font-size:15px;font-weight:700;">${formatPrice(order.totalPaise)}</td></tr>
                 </table>

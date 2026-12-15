@@ -16,6 +16,7 @@ import { BeadRing3D } from "@/components/store/bead-ring-3d";
 import { StoreImage } from "@/components/store/store-image";
 import { useCart } from "@/components/store/cart-provider";
 import type { StoreCategory, StoreProduct } from "@/lib/store-data";
+import { formatCategoryDisplayName } from "@/lib/store-data";
 import {
   formatPrice,
   getProductHref,
@@ -61,14 +62,6 @@ const WALL_POSITIONS = [
 
 const WALL_SIZES = ["small", "medium", "large"] as const;
 const INTRO_INTERACTION_PROGRESS = 0.3;
-const CATEGORY_WALL_COLUMNS = {
-  1: [50],
-  2: [35, 65],
-  3: [27, 50, 73],
-  4: [22, 40.7, 59.3, 78],
-  5: [21, 35.5, 50, 64.5, 79],
-} as const;
-
 type WallItem = {
   product: StoreProduct;
   x: number;
@@ -784,37 +777,47 @@ export function ScatteredProductWall({
 /** The homepage hero uses category discovery cards; product shopping controls stay in the collection sections. */
 export function ScatteredCategoryWall({ categories }: { categories: StoreCategory[] }) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
-  const items = useMemo(() => categories.slice(0, WALL_POSITIONS.length).map((category, index) => {
-    const hash = stableHash(category.slug);
-    const rowIndex = Math.floor(index / 5);
-    const rowStart = rowIndex * 5;
-    const rowCount = Math.min(5, categories.length - rowStart);
-    const rowPosition = CATEGORY_WALL_COLUMNS[rowCount as keyof typeof CATEGORY_WALL_COLUMNS][index - rowStart];
-    return {
-      category,
-      rowIndex,
-      x: rowPosition + (((hash >>> 2) % 301) / 300) * 1.2 - 0.6,
-      y: categories.length > 5 ? (rowIndex === 0 ? 35 : 72) : 48,
-      rotation: (hash % 1001) / 100 - 5,
-      size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
-      delay: ((hash >>> 9) % 12) * 0.05,
-      floatDuration: 7 + ((hash >>> 17) % 40) / 10,
-      floatX: ((hash >>> 19) % 9) - 4,
-      floatY: 6 + ((hash >>> 23) % 7),
-    };
-  }), [categories]);
-  const mobileVisibleCount = Math.min(items.length, 3);
+  const items = useMemo(() => {
+    const desktopPositions = [
+      [17, 43],
+      [39, 62],
+      [64, 39],
+      [84, 59],
+      [20, 75],
+      [52, 45],
+      [79, 76],
+      [39, 39],
+      [64, 64],
+      [84, 42],
+    ] as const;
 
+    return categories.map((category, index) => {
+      const hash = stableHash(category.slug);
+      const [desktopX, desktopY] = desktopPositions[index] ?? [50, 56];
+      const xJitter = ((hash >>> 7) % 5) - 2;
+      const yJitter = ((hash >>> 12) % 7) - 3;
+      return {
+        category,
+        x: (desktopX + xJitter + 10) / 1.2,
+        y: (desktopY + yJitter + 10) / 1.2,
+        rotation: (hash % 1001) / 100 - 5,
+        size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
+        delay: ((hash >>> 9) % 12) * 0.05,
+        floatDuration: 7 + ((hash >>> 17) % 40) / 10,
+        floatX: ((hash >>> 19) % 9) - 4,
+        floatY: 6 + ((hash >>> 23) % 7),
+      };
+    });
+  }, [categories]);
   return (
     <section aria-label="Shop by category" className="morrowWallScrollSection morrowCategoryWallScroll">
       <div className="morrowWallScene morrowCategoryWallScene" data-cards-active="true" data-expanded={Boolean(activeSlug)} data-in-view="true">
         <div aria-hidden="true" className="morrowWallDragSurface" />
-        <div className={`morrowWallWorld morrowCategoryWallWorld morrowCategoryWallWorld--count-${mobileVisibleCount}`} aria-label="Store categories">
-          {items.map(({ category, rowIndex, x, y, rotation, size, delay, floatDuration, floatX, floatY }) => (
+        <div className="morrowWallWorld morrowCategoryWallWorld" aria-label="Store categories">
+          {items.map(({ category, x, y, rotation, size, delay, floatDuration, floatX, floatY }) => (
             <article
               className="morrowWallCard"
               data-size={size}
-              data-row={rowIndex}
               data-expanded={activeSlug === category.slug}
               key={category.slug}
               onMouseEnter={() => setActiveSlug(category.slug)}
@@ -827,12 +830,12 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
               }}
               style={{ "--card-x": `${x}%`, "--card-y": `${y}%`, "--card-rotation": `${rotation.toFixed(2)}deg`, "--card-delay": `${delay.toFixed(3)}s`, "--card-float-duration": `${floatDuration.toFixed(1)}s`, "--card-float-x": `${floatX}px`, "--card-float-y": `${floatY}px`, zIndex: activeSlug === category.slug ? 50 : 1 } as CSSProperties}
             >
-              <Link className="morrowWallCardImage" href={`/category/${encodeURIComponent(category.slug)}`} aria-label={`Explore ${category.name.replace(/\\n|\r?\n/g, " ")}`}>
+              <Link className="morrowWallCardImage" href={`/category/${encodeURIComponent(category.slug)}`} aria-label={`Explore ${formatCategoryDisplayName(category.name)}`}>
                 <StoreImage alt="" fill sizes="(max-width: 767px) 62vw, (max-width: 1199px) 24vw, 340px" src={category.image} />
               </Link>
               <span className="morrowWallCardCaption">
                 <span className="morrowWallCardName">
-                  {category.name.replace(/\\n/g, "\n")}
+                  {formatCategoryDisplayName(category.name)}
                 </span>
                 <span className="morrowWallCardCategory">{category.productCount === 1 ? "1 item" : category.productCount ? `${category.productCount} items` : "Collection"}</span>
               </span>

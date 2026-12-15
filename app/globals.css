@@ -5025,6 +5025,150 @@ body:has(.admin-shell) footer#about {
   font-size: 0.78rem;
 }
 
+.checkout-coupons {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  border-top: 1px dashed rgb(67 62 49 / 42%);
+  border-bottom: 1px dashed rgb(67 62 49 / 42%);
+  padding: 14px 0;
+}
+
+.checkout-coupons__heading,
+.checkout-coupon__topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.checkout-coupons__heading h3 {
+  margin: 3px 0 0;
+  color: #272a23;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.checkout-coupons__heading .section-kicker {
+  margin: 0;
+  font-size: 0.56rem;
+}
+
+.checkout-coupon {
+  display: grid;
+  gap: 6px;
+  border: 1px solid rgb(67 62 49 / 20%);
+  padding: 10px;
+  background: rgb(255 255 255 / 45%);
+}
+
+.checkout-coupon.is-applied {
+  border-color: #53694f;
+  background: #f0f3ec;
+}
+
+.checkout-coupon__topline {
+  color: #272a23;
+  font-size: 0.75rem;
+}
+
+.checkout-coupon > p {
+  margin: 0;
+  color: #65645b;
+  font-size: 0.68rem;
+}
+
+.checkout-coupon__track {
+  height: 5px;
+  overflow: hidden;
+  background: rgb(67 62 49 / 14%);
+}
+
+.checkout-coupon__track > span {
+  display: block;
+  height: 100%;
+  background: #53694f;
+  transition: width 220ms ease;
+}
+
+.checkout-coupon__action {
+  justify-self: start;
+  border: 0;
+  padding: 3px 0;
+  background: transparent;
+  color: #344b39;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.checkout-coupon__action:disabled {
+  color: #667365;
+  cursor: default;
+}
+
+.checkout-coupons__error {
+  margin: 0;
+  color: #9c2c22;
+  font-size: 0.7rem;
+}
+
+.checkout-receipt__line--discount,
+.checkout-confirmation__line--discount {
+  color: #344b39;
+}
+
+.admin-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-coupon-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-coupon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--store-line);
+  padding: 16px 0;
+}
+
+.admin-coupon-row p {
+  margin: 5px 0;
+  color: var(--store-muted);
+  font-size: 0.8rem;
+}
+
+.admin-coupon-row .admin-status {
+  display: block;
+  color: var(--store-muted);
+}
+
+.admin-coupon-row .admin-status.is-live {
+  color: var(--store-accent);
+}
+
+@media (max-width: 480px) {
+  .admin-page:has(.admin-coupon-list) .admin-form-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-coupon-row {
+    align-items: flex-start;
+  }
+}
+
 .checkout-receipt__total {
   margin-top: 18px;
   border-top: 1px dashed rgb(67 62 49 / 42%);

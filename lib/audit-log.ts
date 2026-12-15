@@ -10,7 +10,8 @@ export type AdminAuditEntry = {
     | "product_review"
     | "user"
     | "store_setting"
-    | "homepage_carousel";
+    | "homepage_carousel"
+    | "coupon";
   resourceId: string;
   metadata?: Record<string, string | number | boolean | null>;
 };

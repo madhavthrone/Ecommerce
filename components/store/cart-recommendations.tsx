@@ -7,6 +7,7 @@ import { useCardTilt } from "@/components/store/use-card-tilt";
 import { fetchWithRetry } from "@/lib/fetch-client";
 import {
   formatPrice,
+  formatCategoryDisplayName,
   getProductHref,
   products as sampleProducts,
   type StoreProduct,
@@ -57,7 +58,7 @@ function mapFeaturedProduct(value: unknown): StoreProduct | null {
     stock: value.stock,
     featured: value.featured,
     categorySlug: value.category.slug,
-    categoryName: value.category.name,
+    categoryName: formatCategoryDisplayName(value.category.name),
     image: images[0]?.url ?? "/products/bead-object.svg",
     imageAlt: images[0]?.altText ?? `${value.category.name} product image`,
     images,

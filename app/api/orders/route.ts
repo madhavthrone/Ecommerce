@@ -14,6 +14,7 @@ import {
   ORDER_RESERVATION_MINUTES,
 } from "@/lib/shipping";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { calculateCouponDiscountPaise } from "@/lib/coupons";
 import {
   getRazorpayCheckoutConfig,
   RAZORPAY_MIN_AMOUNT_PAISE,
@@ -279,8 +280,26 @@ export async function POST(request: Request) {
         subtotalPaise += lineTotalPaise;
         return { ...product, quantity, lineTotalPaise };
       });
+      let couponCode: string | null = null;
+      let couponPercent: number | null = null;
+      let discountPaise = 0;
+      if (parsed.data.couponCode) {
+        const coupon = await tx.coupon.findUnique({
+          where: { code: parsed.data.couponCode },
+          select: { code: true, discountPercent: true, minimumSubtotalPaise: true, isActive: true },
+        });
+        if (!coupon || !coupon.isActive) {
+          throw new OrderConflictError("This coupon is no longer available. Refresh your offers and try again.");
+        }
+        if (subtotalPaise < coupon.minimumSubtotalPaise) {
+          throw new OrderConflictError("Your cart no longer meets this coupon's minimum spend.");
+        }
+        couponCode = coupon.code;
+        couponPercent = coupon.discountPercent;
+        discountPaise = calculateCouponDiscountPaise(subtotalPaise, coupon.discountPercent);
+      }
       const shippingPaise = calculateShippingPaise(subtotalPaise, shippingPolicy);
-      const totalPaise = subtotalPaise + shippingPaise;
+      const totalPaise = subtotalPaise - discountPaise + shippingPaise;
       if (
         parsed.data.paymentMethod === "razorpay" &&
         totalPaise < RAZORPAY_MIN_AMOUNT_PAISE
@@ -326,6 +345,9 @@ export async function POST(request: Request) {
             postalCode: address.postalCode,
             country: address.country,
             subtotalPaise,
+            discountPaise,
+            couponCode,
+            couponPercent,
             shippingPaise,
             totalPaise,
             inventoryExpiresAt,
@@ -415,6 +437,9 @@ export async function POST(request: Request) {
         paymentStatus: result.order.paymentStatus,
         status: result.order.status,
         subtotalPaise: result.order.subtotalPaise,
+        discountPaise: result.order.discountPaise,
+        couponCode: result.order.couponCode,
+        couponPercent: result.order.couponPercent,
         shippingPaise: result.order.shippingPaise,
         totalPaise: result.order.totalPaise,
         addressLine1: result.order.addressLine1,

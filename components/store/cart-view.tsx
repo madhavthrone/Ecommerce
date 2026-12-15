@@ -14,6 +14,7 @@ import { CheckoutProgress } from "@/components/store/checkout-progress";
 import { fetchWithRetry } from "@/lib/fetch-client";
 import {
   formatPrice,
+  formatCategoryDisplayName,
   getProductBySlug,
   products as sampleProducts,
   type StoreProduct,
@@ -137,7 +138,7 @@ export function CartView() {
               name: data.product.name,
               slug: data.product.slug,
               categorySlug: data.product.category.slug,
-              categoryName: data.product.category.name,
+              categoryName: formatCategoryDisplayName(data.product.category.name),
               description: data.product.description,
               pricePaise: data.product.pricePaise,
               compareAtPricePaise:

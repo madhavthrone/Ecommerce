@@ -4,11 +4,13 @@ import { requireCustomer } from "@/lib/order-session";
 import { quoteOrderSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
 import { getStoreSettings } from "@/lib/store-settings";
+import { calculateCouponDiscountPaise, getCouponOffers } from "@/lib/coupons";
 import {
   calculateShippingPaise,
   MAX_ORDER_TOTAL_PAISE,
 } from "@/lib/shipping";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { formatPrice } from "@/lib/store-data";
 
 export async function POST(request: Request) {
   const originError = requireSameOrigin(request);
@@ -91,6 +93,20 @@ export async function POST(request: Request) {
     };
   });
   const subtotalPaise = items.reduce((total, item) => total + item.lineTotalPaise, 0);
+  const couponOffers = await getCouponOffers(subtotalPaise, prisma);
+  const selectedCoupon = parsed.data.couponCode
+    ? couponOffers.find((coupon) => coupon.code === parsed.data.couponCode)
+    : undefined;
+  const couponError = parsed.data.couponCode
+    ? !selectedCoupon
+      ? "This coupon is unavailable. Choose another offer."
+      : !selectedCoupon.isEligible
+        ? `Add ${formatPrice(selectedCoupon.remainingPaise)} more to use ${selectedCoupon.code}.`
+        : ""
+    : "";
+  const discountPaise = selectedCoupon?.isEligible
+    ? calculateCouponDiscountPaise(subtotalPaise, selectedCoupon.discountPercent)
+    : 0;
   const storeSettings = await getStoreSettings();
   const shippingPolicy = {
     deliveryChargePaise: storeSettings.deliveryChargePaise,
@@ -108,7 +124,12 @@ export async function POST(request: Request) {
     items,
     subtotalPaise,
     shippingPaise,
-    totalPaise: subtotalPaise + shippingPaise,
+    discountPaise,
+    couponCode: selectedCoupon?.isEligible ? selectedCoupon.code : null,
+    couponPercent: selectedCoupon?.isEligible ? selectedCoupon.discountPercent : null,
+    couponError,
+    coupons: couponOffers,
+    totalPaise: subtotalPaise - discountPaise + shippingPaise,
     allInStock: items.every((item) => item.inStock),
     shippingPolicy: {
       ...shippingPolicy,

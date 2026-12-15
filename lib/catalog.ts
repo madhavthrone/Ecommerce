@@ -6,6 +6,7 @@ import {
   getProductBySku as getSampleProductBySku,
   getProductBySlug as getSampleProductBySlug,
   products as sampleProducts,
+  formatCategoryDisplayName,
   type StoreCategory,
   type StoreProduct,
 } from "@/lib/store-data";
@@ -97,7 +98,7 @@ export function toStoreProduct(product: {
     name: product.name,
     slug: product.slug,
     categorySlug: product.category.slug,
-    categoryName: product.category.name,
+    categoryName: formatCategoryDisplayName(product.category.name),
     description: product.description,
     tags: parseStoredProductTags(product.tags),
     pricePaise: product.pricePaise,
@@ -114,7 +115,10 @@ export function toStoreProduct(product: {
 
 export async function listStoreCategories(): Promise<StoreCategory[]> {
   if (!hasDatabaseEnvironment()) {
-    return sampleCategories;
+    return sampleCategories.map((category) => ({
+      ...category,
+      name: formatCategoryDisplayName(category.name),
+    }));
   }
 
   try {
@@ -138,7 +142,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
 
     return records.map((category) => ({
       id: category.id,
-      name: category.name,
+      name: formatCategoryDisplayName(category.name),
       slug: category.slug,
       description: category.description,
       image: category.imageUrl ?? categoryPlaceholder(category.slug),
@@ -147,7 +151,10 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
       updatedAt: category.updatedAt,
     }));
   } catch {
-    return sampleCategories;
+    return sampleCategories.map((category) => ({
+      ...category,
+      name: formatCategoryDisplayName(category.name),
+    }));
   }
 }
 
@@ -207,7 +214,11 @@ export async function listStoreProducts(
           ]),
       );
     }
-    return limit === undefined ? sorted : sorted.slice(0, limit);
+    const formatted = sorted.map((product) => ({
+      ...product,
+      categoryName: formatCategoryDisplayName(product.categoryName),
+    }));
+    return limit === undefined ? formatted : formatted.slice(0, limit);
   }
 
   try {
@@ -329,16 +340,23 @@ export async function listStoreProducts(
           ]),
       );
     }
-    return limit === undefined
-      ? fallbackProducts
-      : fallbackProducts.slice(0, limit);
+    const formatted = fallbackProducts.map((product) => ({
+      ...product,
+      categoryName: formatCategoryDisplayName(product.categoryName),
+    }));
+    return limit === undefined ? formatted : formatted.slice(0, limit);
   }
 }
 
 export async function getStoreCategoryBySlug(
   slug: string,
 ): Promise<StoreCategory | undefined> {
-  if (!hasDatabaseEnvironment()) return getSampleCategoryBySlug(slug);
+  if (!hasDatabaseEnvironment()) {
+    const category = getSampleCategoryBySlug(slug);
+    return category
+      ? { ...category, name: formatCategoryDisplayName(category.name) }
+      : undefined;
+  }
 
   try {
     const category = await prisma.category.findFirst({
@@ -360,7 +378,7 @@ export async function getStoreCategoryBySlug(
     return category
       ? {
         id: category.id,
-        name: category.name,
+        name: formatCategoryDisplayName(category.name),
         slug: category.slug,
         description: category.description,
         image: category.imageUrl ?? categoryPlaceholder(category.slug),
@@ -369,14 +387,22 @@ export async function getStoreCategoryBySlug(
       }
       : undefined;
   } catch {
-    return getSampleCategoryBySlug(slug);
+    const fallback = getSampleCategoryBySlug(slug);
+    return fallback
+      ? { ...fallback, name: formatCategoryDisplayName(fallback.name) }
+      : undefined;
   }
 }
 
 export async function getStoreProductBySlug(
   slug: string,
 ): Promise<StoreProduct | undefined> {
-  if (!hasDatabaseEnvironment()) return getSampleProductBySlug(slug);
+  if (!hasDatabaseEnvironment()) {
+    const product = getSampleProductBySlug(slug);
+    return product
+      ? { ...product, categoryName: formatCategoryDisplayName(product.categoryName) }
+      : undefined;
+  }
 
   try {
     const settings = await getStoreSettings();
@@ -409,14 +435,22 @@ export async function getStoreProductBySlug(
 
     return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
   } catch {
-    return getSampleProductBySlug(slug);
+    const fallback = getSampleProductBySlug(slug);
+    return fallback
+      ? { ...fallback, categoryName: formatCategoryDisplayName(fallback.categoryName) }
+      : undefined;
   }
 }
 
 export async function getStoreProductBySku(
   sku: string,
 ): Promise<StoreProduct | undefined> {
-  if (!hasDatabaseEnvironment()) return getSampleProductBySku(sku);
+  if (!hasDatabaseEnvironment()) {
+    const product = getSampleProductBySku(sku);
+    return product
+      ? { ...product, categoryName: formatCategoryDisplayName(product.categoryName) }
+      : undefined;
+  }
 
   try {
     const settings = await getStoreSettings();
@@ -449,7 +483,10 @@ export async function getStoreProductBySku(
 
     return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
   } catch {
-    return getSampleProductBySku(sku);
+    const fallback = getSampleProductBySku(sku);
+    return fallback
+      ? { ...fallback, categoryName: formatCategoryDisplayName(fallback.categoryName) }
+      : undefined;
   }
 }
 

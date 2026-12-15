@@ -14,9 +14,21 @@ export function HomeCategoriesBand({
   categories: StoreCategory[];
 }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLElementTagNameMap["nav"]>(null);
   const additionalCategories = categories.filter(
     (category) => !category.showOnHome,
   );
+
+  function moveCategories(direction: -1 | 1) {
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollBy({
+      left: direction * track.clientWidth * 0.85,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -105,13 +117,35 @@ export function HomeCategoriesBand({
               <p className="section-kicker">Browse by category</p>
               <h2 id="home-categories-title">All collections</h2>
             </div>
-            <Link className="home-categories-band__all" href="/categories">
-              View all categories <span aria-hidden="true">↗</span>
-            </Link>
+            <div className="home-categories-band__header-actions">
+              <div
+                className="home-categories-band__controls"
+                aria-label="Category carousel controls"
+              >
+                <button
+                  type="button"
+                  aria-label="Previous categories"
+                  onClick={() => moveCategories(-1)}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next categories"
+                  onClick={() => moveCategories(1)}
+                >
+                  →
+                </button>
+              </div>
+              <Link className="home-categories-band__all" href="/categories">
+                View all categories <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
           </div>
           <nav
             aria-label="All categories"
             className="home-categories-band__track"
+            ref={trackRef}
           >
             {additionalCategories.map((category, index) => (
               <Link

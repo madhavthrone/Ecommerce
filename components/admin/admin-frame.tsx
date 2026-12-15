@@ -14,6 +14,7 @@ const navigation = [
   { label: "Products", href: "/admin/products" },
   { label: "Categories", href: "/admin/categories" },
   { label: "Orders", href: "/admin/orders" },
+  { label: "Coupons", href: "/admin/coupons" },
   { label: "Customers", href: "/admin/users" },
   { label: "Order requests", href: "/admin/order-requests" },
   { label: "Reviews", href: "/admin/reviews" },
