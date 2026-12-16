@@ -403,18 +403,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
           </button>
         </div>
       ) : null}
-      {addedMessage ? (
-        <div aria-live="polite" className="bag-added-overlay" role="status">
-          <span aria-hidden="true" className="bag-added-overlay__icon">
-            <svg viewBox="0 0 48 48" fill="none">
-              <path d="M12 17h24l3 25H9l3-25Z" />
-              <path d="M18 19v-5a6 6 0 0 1 12 0v5" />
-              <path className="bag-added-overlay__check" d="m18 29 4 4 9-10" />
-            </svg>
-          </span>
-          <span>{addedMessage}</span>
-        </div>
-      ) : null}
     </CartContext.Provider>
   );
 }

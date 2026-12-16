@@ -164,6 +164,18 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             </button>
           </div>
         ) : null}
+        {justAdded ? (
+          <div aria-hidden="true" className="product-card__added-overlay">
+            <span className="bag-added-overlay__icon">
+              <svg viewBox="0 0 48 48" fill="none">
+                <path d="M12 17h24l3 25H9l3-25Z" />
+                <path d="M18 19v-5a6 6 0 0 1 12 0v5" />
+                <path className="bag-added-overlay__check" d="m18 29 4 4 9-10" />
+              </svg>
+            </span>
+            <span>Added to your bag</span>
+          </div>
+        ) : null}
       </div>
       <div className="product-card__image-actions">
         <WishlistButton product={product} />

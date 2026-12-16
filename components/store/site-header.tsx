@@ -30,6 +30,7 @@ export function SiteHeader({
   const [showSignInReminder, setShowSignInReminder] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
+  const [announcementText, setAnnouncementText] = useState("Tulsimalas");
   const cartIconRef = useRef<HTMLSpanElement>(null);
   const previousItemCount = useRef(itemCount);
   const hasMounted = useRef(false);
@@ -44,6 +45,36 @@ export function SiteHeader({
     !session?.user.id &&
     !pathname.startsWith("/admin") &&
     !["/profile", "/sign-in", "/sign-up"].includes(pathname);
+  useEffect(() => {
+    const announcementMessages = codEnabled
+      ? ["Tulsimalas", "Cash on delivery available"]
+      : ["Tulsimalas"];
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    let messageIndex = 0;
+    let characterIndex = 0;
+    let deleting = false;
+    let timer = 0;
+    const write = () => {
+      const message = announcementMessages[messageIndex];
+      characterIndex += deleting ? -1 : 1;
+      setAnnouncementText(message.slice(0, characterIndex));
+      if (characterIndex >= message.length) {
+        deleting = true;
+        timer = window.setTimeout(write, 1500);
+      } else if (characterIndex <= 0) {
+        deleting = false;
+        messageIndex = (messageIndex + 1) % announcementMessages.length;
+        timer = window.setTimeout(write, 300);
+      } else {
+        timer = window.setTimeout(write, deleting ? 42 : 78);
+      }
+    };
+    timer = window.setTimeout(write, 180);
+    return () => window.clearTimeout(timer);
+  }, [codEnabled]);
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -154,21 +185,11 @@ export function SiteHeader({
   return (
     <>
       <div className="store-announcement">
-        <nav className="store-announcement__marquee" aria-label="Shop categories">
-          <div className="store-announcement__track">
-            <span className="store-announcement__group">
-              {categories.map((category, index) => (
-                <span className="store-announcement__item" key={category.slug}>
-                  <Link href={`/category/${encodeURIComponent(category.slug)}`}>
-                    {category.name}
-                  </Link>
-                  {index < categories.length - 1 ? <span aria-hidden="true">/</span> : null}
-                </span>
-              ))}
-            </span>
-          </div>
-        </nav>
-        {codEnabled ? <span className="store-announcement__cod">Cash on delivery available</span> : null}
+        <div aria-label="Store information" className="store-announcement__marquee">
+          <span aria-live="polite" className="store-announcement__typewriter">
+            {announcementText}<span aria-hidden="true" className="store-announcement__caret" />
+          </span>
+        </div>
       </div>
       <header
         className={`site-header-glass sticky top-0 z-30${headerHidden ? " site-header-glass--hidden" : ""}${menuOpen ? " site-header-glass--menu-open" : ""}`}

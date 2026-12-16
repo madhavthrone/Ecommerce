@@ -3501,63 +3501,34 @@ a {
   flex: 1 1 auto;
   justify-content: center;
   overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: none;
 }
 
-.store-announcement__track {
-  display: flex;
-  width: max-content;
-  animation: store-announcement-marquee-once 18s ease-out 1 both;
-}
-
-.store-announcement__marquee:hover .store-announcement__track,
-.store-announcement__marquee:focus-within .store-announcement__track {
-  animation-play-state: paused;
-}
-
-.store-announcement__group,
-.store-announcement__item {
+.store-announcement__typewriter {
   display: inline-flex;
-  flex: 0 0 auto;
+  min-height: 30px;
   align-items: center;
-}
-
-.store-announcement__group {
-  gap: clamp(1.25rem, 3vw, 2.75rem);
-  padding-right: clamp(1.25rem, 3vw, 2.75rem);
-}
-
-.store-announcement__item {
-  gap: clamp(1.25rem, 3vw, 2.75rem);
-}
-
-.store-announcement__item > a {
-  color: inherit;
-  text-decoration: none;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   white-space: nowrap;
 }
 
-.store-announcement__item > a:hover,
-.store-announcement__item > a:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.store-announcement__caret {
+  width: 1px;
+  height: 1em;
+  margin-left: 3px;
+  background: currentColor;
+  animation: store-announcement-caret 800ms steps(2, start) infinite;
 }
 
-.store-announcement__cod {
-  flex: 0 0 auto;
-  white-space: nowrap;
-  font-size: 0.6rem;
-  letter-spacing: 0.09em;
-}
-
-@keyframes store-announcement-marquee-once {
-  from { transform: translateX(min(35vw, 420px)); }
-  to { transform: translateX(0); }
+@keyframes store-announcement-caret {
+  to { visibility: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .store-announcement__track { animation: none; }
-  .store-announcement__track { width: 100%; justify-content: center; }
+  .store-announcement__caret { animation: none; visibility: hidden; }
 }
 
 .store-announcement > span:first-child {
@@ -8658,32 +8629,31 @@ body:has(.admin-shell) footer#about {
   font-size: 1.2rem;
 }
 
-.bag-added-overlay {
-  position: fixed;
-  z-index: calc(var(--layer-accessibility) + 2);
-  top: 50%;
-  left: 50%;
+.product-card__added-overlay {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
   display: flex;
-  width: max-content;
-  max-width: min(88vw, 420px);
-  min-height: 76px;
+  width: 100%;
+  min-height: 0;
   align-items: center;
+  justify-content: center;
   gap: 14px;
-  border: 1px solid rgb(255 255 255 / 55%);
-  border-radius: 20px;
-  padding: 14px 22px;
-  background: rgb(255 255 255 / 78%);
-  box-shadow: 0 18px 60px rgb(22 35 27 / 18%);
+  padding: 18px;
+  background: rgb(247 247 243 / 64%);
   color: #203d34;
-  font-size: clamp(0.9rem, 3.2vw, 1.08rem);
+  font-size: clamp(0.78rem, 3.2vw, 1rem);
   font-weight: 650;
-  text-align: left;
-  backdrop-filter: blur(18px) saturate(1.25);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
-  transform: translate(-50%, -50%);
-  animation: bag-added-in 360ms cubic-bezier(0.2, 0.9, 0.25, 1.2) both,
-    bag-added-out 320ms ease-in 2.25s both;
+  text-align: center;
+  backdrop-filter: blur(5px) saturate(1.1);
+  -webkit-backdrop-filter: blur(5px) saturate(1.1);
+  animation: product-image-added-in 200ms ease-out both;
   pointer-events: none;
+}
+
+.product-card__added-overlay .bag-added-overlay__icon {
+  width: 40px;
+  height: 40px;
 }
 
 .bag-added-overlay__icon {
@@ -8713,13 +8683,9 @@ body:has(.admin-shell) footer#about {
   animation: bag-added-check 360ms ease-out 430ms forwards;
 }
 
-@keyframes bag-added-in {
-  from { opacity: 0; transform: translate(-50%, calc(-50% + 18px)) scale(0.94); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-
-@keyframes bag-added-out {
-  to { opacity: 0; transform: translate(-50%, calc(-50% - 10px)) scale(0.98); }
+@keyframes product-image-added-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes bag-added-icon {
@@ -8732,7 +8698,7 @@ body:has(.admin-shell) footer#about {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bag-added-overlay,
+  .product-card__added-overlay,
   .bag-added-overlay__icon,
   .bag-added-overlay__check {
     animation: none;

@@ -804,6 +804,12 @@ body:has(.morrowWallScene)
   }
 }
 
+@media (min-width: 768px) {
+  .morrowCategoryWallScene .morrowWallCard:not([data-expanded="true"]) {
+    width: clamp(180px, 13vw, 248px);
+  }
+}
+
 @media (min-width: 768px) and (max-height: 700px) {
   .morrowCategoryWallScene .morrowWallCard,
   .morrowCategoryWallScene .morrowWallCard[data-size="small"],
@@ -815,12 +821,6 @@ body:has(.morrowWallScene)
     width: clamp(160px, 14vw, 200px);
   }
 
-}
-
-@media (min-width: 768px) {
-  .morrowCategoryWallScene .morrowWallCard:nth-child(n + 11) {
-    display: none;
-  }
 }
 
 @media (max-width: 767px) {

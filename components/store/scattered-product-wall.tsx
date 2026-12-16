@@ -782,43 +782,36 @@ export function ScatteredProductWall({
 export function ScatteredCategoryWall({ categories }: { categories: StoreCategory[] }) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const items = useMemo(() => {
-    const mobileColumns = [21, 50, 79] as const;
-    const desktopColumns = 5;
+    const mobilePositions = [
+      [19, 52],
+      [51, 62],
+      [82, 50],
+      [29, 81],
+      [69, 80],
+    ] as const;
+    const desktopPositions = [
+      [17, 42],
+      [39, 66],
+      [62, 43],
+      [84, 64],
+      [22, 80],
+      [52, 78],
+      [78, 82],
+    ] as const;
 
     return categories.map((category, index) => {
       const hash = stableHash(category.slug);
-      const mobileRow = Math.floor(index / mobileColumns.length);
-      const mobileRowStart = mobileRow * mobileColumns.length;
-      const mobileRowLength = Math.min(mobileColumns.length, categories.length - mobileRowStart);
-      const mobileRowColumns = mobileRowLength === 1
-        ? [50]
-        : mobileRowLength === 2
-          ? [35, 65]
-          : mobileColumns;
-      const desktopRow = Math.floor(index / desktopColumns);
-      const desktopRowStart = desktopRow * desktopColumns;
-      const desktopRowLength = Math.min(
-        desktopColumns,
-        categories.length - desktopRowStart,
-      );
-      const desktopColumn = index - desktopRowStart;
-      const desktopX = desktopRowLength === 1
-        ? 50
-        : 13 + (desktopColumn * 74) / (desktopRowLength - 1);
-      const desktopY = categories.length <= desktopColumns
-        ? 58
-        : desktopRow === 0
-          ? 40
-          : 79;
-      const xJitter = ((hash >>> 7) % 5) - 2;
-      const yJitter = ((hash >>> 12) % 3) - 1;
+      const [desktopX, desktopY] = desktopPositions[index % desktopPositions.length];
+      const [mobileX, mobileY] = mobilePositions[index % mobilePositions.length];
+      const xJitter = ((hash >>> 7) % 7) - 3;
+      const yJitter = ((hash >>> 12) % 7) - 3;
       return {
         category,
-        x: (desktopX + xJitter + 10) / 1.2,
-        y: (desktopY + yJitter + 10) / 1.2,
-        mobileX: mobileRowColumns[index - mobileRowStart] + ((hash >>> 15) % 3) - 1,
-        mobileY: (categories.length <= 3 ? 66 : mobileRow === 0 ? 51 : 80) + ((hash >>> 18) % 3) - 1,
-        rotation: (hash % 1001) / 100 - 5,
+        x: desktopX + xJitter,
+        y: desktopY + yJitter,
+        mobileX: mobileX + ((hash >>> 15) % 5) - 2,
+        mobileY: mobileY + ((hash >>> 18) % 5) - 2,
+        rotation: (hash % 601) / 100 - 3,
         size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
         delay: ((hash >>> 9) % 12) * 0.05,
         floatDuration: 7 + ((hash >>> 17) % 40) / 10,
