@@ -1010,14 +1010,26 @@
     margin-top: -28px;
     margin-inline: -16px;
     padding: 68px 16px 14px;
+    padding-bottom: 20px;
     scroll-padding-inline: 16px;
     scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    scrollbar-color: rgb(255 255 255 / 78%) rgb(255 255 255 / 24%);
+    scrollbar-width: thin;
     touch-action: pan-x pan-y;
   }
 
   .counting-ring__mobile .product-carousel__track::-webkit-scrollbar {
-    display: none;
+    height: 6px;
+  }
+
+  .counting-ring__mobile .product-carousel__track::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: rgb(255 255 255 / 24%);
+  }
+
+  .counting-ring__mobile .product-carousel__track::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgb(255 255 255 / 82%);
   }
 
   .counting-ring__mobile .product-carousel__item {

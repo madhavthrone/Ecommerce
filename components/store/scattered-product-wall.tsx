@@ -867,10 +867,6 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
           </p>
           <a className="morrowWallSkipLink" href="#home-categories">Skip to categories <span aria-hidden="true">↓</span></a>
         </div>
-        <p className="morrowCategoryWallFootnote">
-          Browse the collections at your own pace.
-          <span aria-hidden="true">Scroll to explore ↓</span>
-        </p>
       </div>
     </section>
   );

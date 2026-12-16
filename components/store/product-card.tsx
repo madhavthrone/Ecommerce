@@ -241,7 +241,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                 +
               </button>
             </div>
-          ) : null}
+          ) : (
           <div
             className={`product-card__add-button${justAdded ? " is-added" : ""}`}
           >
@@ -277,6 +277,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
               {justAdded ? "Added to bag" : ""}
             </span>
           </div>
+          )}
         </div>
       </div>
       {quickViewOpen ? (

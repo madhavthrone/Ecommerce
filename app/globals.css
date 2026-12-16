@@ -10785,7 +10785,7 @@ body:has(.admin-shell) footer#about {
 
 @media (max-width: 767px) {
   .store-scroll-progress {
-    top: var(--mobile-header-height, 56px);
+    top: var(--header-h, var(--mobile-header-height, 56px));
   }
 }
 

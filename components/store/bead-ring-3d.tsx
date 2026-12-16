@@ -49,7 +49,8 @@ export function BeadRing3D({
     if (!element || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
-      { rootMargin: "0px" },
+      // Start loading and compiling the WebGL scene before it enters the viewport.
+      { rootMargin: "1000px 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
