@@ -99,11 +99,23 @@
   overscroll-behavior-inline: contain;
   padding: 8px 2px 8px;
   scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+  scrollbar-color: #fff rgb(255 255 255 / 24%);
+  scrollbar-width: thin;
 }
 
 .home-categories-band__track::-webkit-scrollbar {
-  display: none;
+  height: 8px;
+}
+
+.home-categories-band__track::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 24%);
+}
+
+.home-categories-band__track::-webkit-scrollbar-thumb {
+  border: 2px solid #203d34;
+  border-radius: 999px;
+  background: #fff;
 }
 
 .home-categories-band__card {

@@ -932,6 +932,28 @@ a {
   }
 }
 
+@media (max-width: 699px) {
+  .home-mobile-product-rail {
+    display: flex;
+    grid-template-columns: none;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 4px 4px 16px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .home-mobile-product-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .home-mobile-product-rail > .product-carousel__item {
+    flex: 0 0 clamp(140px, 43vw, 220px);
+    scroll-snap-align: start;
+  }
+}
+
 .product-carousel__controls {
   display: flex;
   justify-content: flex-end;
@@ -8634,6 +8656,87 @@ body:has(.admin-shell) footer#about {
   color: var(--store-muted);
   cursor: pointer;
   font-size: 1.2rem;
+}
+
+.bag-added-overlay {
+  position: fixed;
+  z-index: calc(var(--layer-accessibility) + 2);
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: min(88vw, 420px);
+  min-height: 76px;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 20px;
+  padding: 14px 22px;
+  background: rgb(255 255 255 / 78%);
+  box-shadow: 0 18px 60px rgb(22 35 27 / 18%);
+  color: #203d34;
+  font-size: clamp(0.9rem, 3.2vw, 1.08rem);
+  font-weight: 650;
+  text-align: left;
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  transform: translate(-50%, -50%);
+  animation: bag-added-in 360ms cubic-bezier(0.2, 0.9, 0.25, 1.2) both,
+    bag-added-out 320ms ease-in 2.25s both;
+  pointer-events: none;
+}
+
+.bag-added-overlay__icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8eee6;
+  animation: bag-added-icon 520ms cubic-bezier(0.2, 0.9, 0.25, 1.2) 80ms both;
+}
+
+.bag-added-overlay__icon svg {
+  width: 27px;
+  height: 27px;
+  overflow: visible;
+  stroke: #344b39;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.bag-added-overlay__check {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  animation: bag-added-check 360ms ease-out 430ms forwards;
+}
+
+@keyframes bag-added-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 18px)) scale(0.94); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes bag-added-out {
+  to { opacity: 0; transform: translate(-50%, calc(-50% - 10px)) scale(0.98); }
+}
+
+@keyframes bag-added-icon {
+  from { opacity: 0; transform: scale(0.55) rotate(-18deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes bag-added-check {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bag-added-overlay,
+  .bag-added-overlay__icon,
+  .bag-added-overlay__check {
+    animation: none;
+  }
 }
 
 .admin-orders-page {

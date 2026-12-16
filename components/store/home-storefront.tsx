@@ -244,7 +244,7 @@ async function HomeFeaturedCategoryProducts({
             <div><p className="section-kicker">Featured collection</p><h2>{category.name}</h2></div>
             <Link href={`/category/${encodeURIComponent(category.slug)}`}>View all <span aria-hidden="true">↗</span></Link>
           </header>
-          <ProductCarousel label={`${category.name} products`} products={categoryProducts.slice(0, 8)} />
+          <ProductCarousel className="home-mobile-product-rail" label={`${category.name} products`} products={categoryProducts.slice(0, 8)} />
         </div>
       ))}
     </section>

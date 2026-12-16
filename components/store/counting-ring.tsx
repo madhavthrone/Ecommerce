@@ -520,7 +520,7 @@ export function CountingRing({ collections }: { collections: Collection[] }) {
               </div>
             </div>
             <ProductCarousel
-              className={products.length === 2 ? "is-two-up" : ""}
+              className={`home-mobile-product-rail${products.length === 2 ? " is-two-up" : ""}`}
               endHref={
                 products.length >= 7 ? `/category/${category.slug}` : undefined
               }

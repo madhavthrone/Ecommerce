@@ -322,6 +322,7 @@ export function ProductDetail({
                 isDisabled={product.stock < 1}
                 onClick={(event) =>
                   addItem(product, quantity, {
+                    openDrawer: true,
                     sourceElement: event.currentTarget,
                   })
                 }
@@ -409,6 +410,7 @@ export function ProductDetail({
             variant="primary"
             onClick={(event) =>
               addItem(product, quantity, {
+                openDrawer: true,
                 sourceElement: event.currentTarget,
               })
             }
