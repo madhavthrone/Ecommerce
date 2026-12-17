@@ -82,8 +82,7 @@ export async function POST(
       const isUnpaidOnlineOrder =
         parsed.data.kind === "cancellation" &&
         order.status === "pending_payment" &&
-        order.paymentStatus === "pending" &&
-        order.paymentProvider === "razorpay";
+        order.paymentStatus === "pending";
       const canRequestCancellation =
         parsed.data.kind === "cancellation" &&
         (isUnpaidOnlineOrder ||

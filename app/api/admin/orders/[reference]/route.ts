@@ -100,6 +100,10 @@ export async function PATCH(
         where: { publicReference: reference },
       });
       if (!order) throw new InvalidTransitionError("Order not found.");
+      if (order.codAdvancePaise > 0 && status !== "cancelled" &&
+          (!order.razorpayPaymentId || order.paymentStatus !== "cod_due")) {
+        throw new InvalidTransitionError("A verified advance is required before fulfilment.");
+      }
       const now = new Date();
 
       if (

@@ -242,6 +242,7 @@ model Order {
   user               User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
   status             String                @default("pending_payment")
   paymentStatus      String                @default("pending")
+  codAdvancePaise    Int                   @default(0)
   paymentProvider    String                @default("razorpay")
   razorpayOrderId    String?               @unique
   razorpayPaymentId  String?               @unique

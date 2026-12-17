@@ -12,7 +12,7 @@ export async function expirePendingPaymentOrder(
 
     if (
       order.status !== "pending_payment" ||
-      order.paymentProvider !== "razorpay" ||
+      order.paymentStatus !== "pending" ||
       order.inventoryExpiresAt.getTime() > Date.now()
     ) {
       return order;
@@ -23,7 +23,7 @@ export async function expirePendingPaymentOrder(
       where: {
         id: order.id,
         status: "pending_payment",
-        paymentProvider: "razorpay",
+        paymentStatus: "pending",
         inventoryExpiresAt: { lte: now },
       },
       data: {

@@ -29,7 +29,7 @@ test("W1 routes and helpers use Prisma-compatible database operations", async ()
   const files = (
     await Promise.all(roots.map((root) => listTsFiles(root)))
   ).flat();
-  files.push(path.join(repoRoot, "lib", "order-lifecycle.ts"));
+  files.push(path.join(repoRoot, "lib", "order-lifecycle.ts"), path.join(repoRoot, "lib", "payment-capture.ts"));
 
   const forbidden = [
     /\$queryRaw/,
@@ -55,6 +55,7 @@ test("W1 uses guarded stock and payment state updates", async () => {
     path.join(repoRoot, "app", "api", "orders", "[reference]", "verify", "route.ts"),
     path.join(repoRoot, "app", "api", "webhooks", "razorpay", "route.ts"),
     path.join(repoRoot, "lib", "order-lifecycle.ts"),
+    path.join(repoRoot, "lib", "payment-capture.ts"),
   ];
   const source = (
     await Promise.all(files.map((file) => readFile(file, "utf8")))

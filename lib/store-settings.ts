@@ -5,15 +5,16 @@ export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
 type StoreSettingRow = { key: string; value: unknown };
 
-export async function getStoreSettings() {
+export async function getStoreSettings(database?: Pick<typeof prisma, "storeSetting">) {
   let rows: StoreSettingRow[] = [];
 
   try {
-    rows = await prisma.storeSetting.findMany({
+    rows = await (database ?? prisma).storeSetting.findMany({
       where: {
         key: {
           in: [
             "codEnabled",
+            "codAdvanceEnabled",
             "lowStockThreshold",
             "showOutOfStockProducts",
             "deliveryChargePaise",
@@ -23,7 +24,8 @@ export async function getStoreSettings() {
       },
       select: { key: true, value: true },
     });
-  } catch {
+  } catch (error) {
+    if (database) throw error;
     // Public pages and sample catalogue fallback to the existing demo defaults
     // while database connectivity is unavailable.
   }
@@ -33,6 +35,7 @@ export async function getStoreSettings() {
   const freeShippingThresholdPaise = settings.get("freeShippingThresholdPaise");
 
   return {
+    codAdvanceEnabled: settings.get("codAdvanceEnabled") !== false,
     codEnabled: settings.get("codEnabled") === true,
     lowStockThreshold:
       typeof lowStockThreshold === "number" && Number.isInteger(lowStockThreshold) && lowStockThreshold >= 1 && lowStockThreshold <= 100

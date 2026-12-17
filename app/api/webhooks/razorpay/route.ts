@@ -1,8 +1,9 @@
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { scheduleOrderConfirmationEmail } from "@/lib/order-confirmation-email";
+import { recordCapture } from "@/lib/payment-capture";
 import { prisma } from "@/lib/prisma";
-import { getRazorpayConfig } from "@/lib/razorpay";
+import { getRazorpayConfig, validRazorpaySignature } from "@/lib/razorpay";
 import { z } from "zod";
 
 const webhookSchema = z.object({
@@ -20,15 +21,6 @@ const webhookSchema = z.object({
   }),
 });
 
-function signaturesMatch(expected: string, received: string) {
-  const expectedBuffer = Buffer.from(expected, "hex");
-  const receivedBuffer = Buffer.from(received, "hex");
-  return (
-    expectedBuffer.length === receivedBuffer.length &&
-    timingSafeEqual(expectedBuffer, receivedBuffer)
-  );
-}
-
 export async function POST(request: Request) {
   const config = getRazorpayConfig();
   if (!config) {
@@ -37,21 +29,18 @@ export async function POST(request: Request) {
 
   const signature = request.headers.get("x-razorpay-signature");
   const eventId = request.headers.get("x-razorpay-event-id");
-  if (!signature || !eventId || eventId.length > 200) {
+  if (!signature || !eventId || eventId.length > 191) {
     return NextResponse.json({ message: "Invalid webhook headers." }, { status: 400 });
   }
 
-  const rawBody = await request.text();
-  const expectedSignature = createHmac("sha256", config.webhookSecret)
-    .update(rawBody)
-    .digest("hex");
-  if (!signaturesMatch(expectedSignature, signature)) {
+  const rawBody = Buffer.from(await request.arrayBuffer());
+  if (!validRazorpaySignature(rawBody, config.webhookSecret, signature)) {
     return NextResponse.json({ message: "Invalid webhook signature." }, { status: 400 });
   }
 
   let body: unknown;
   try {
-    body = JSON.parse(rawBody);
+    body = JSON.parse(rawBody.toString("utf8"));
   } catch {
     return NextResponse.json({ message: "Invalid webhook body." }, { status: 400 });
   }
@@ -106,90 +95,22 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    const order = await tx.order.findFirst({
-      where: { razorpayOrderId: payment.order_id },
-    });
-    if (!order) {
-      return {
-        duplicate: false,
-        matched: false,
-        confirmationOrder: null,
-      };
+    const capture = await recordCapture(tx, payment);
+    if (capture) {
+      await tx.paymentWebhookEvent.update({
+        where: { providerEventId: eventId },
+        data: { orderReference: capture.publicReference },
+      });
     }
-    if (payment.currency !== "INR" || payment.amount !== order.totalPaise) {
-      return {
-        duplicate: false,
-        matched: false,
-        confirmationOrder: null,
-      };
-    }
-
-    await tx.paymentWebhookEvent.update({
-      where: { providerEventId: eventId },
-      data: { orderReference: order.publicReference },
-    });
-    const now = new Date();
-    const nextStatus =
-      ["cancelled", "expired", "payment_review"].includes(order.status) ||
-      order.inventoryExpiresAt <= now
-        ? "payment_review"
-        : "paid";
-    const updated = await tx.order.updateMany({
-      where: {
-        id: order.id,
-        paymentStatus: { in: ["pending", "cancelled", "expired"] },
-      },
-      data: {
-        paymentStatus: "paid",
-        status: nextStatus,
-        razorpayPaymentId: payment.id,
-        updatedAt: now,
-      },
-    });
-    if (updated.count !== 1) {
-      return {
-        duplicate: false,
-        matched: true,
-        confirmationOrder: null,
-      };
-    }
-    const confirmationOrder = await tx.order.findUnique({
-      where: { id: order.id },
-      select: {
-        publicReference: true,
-        customerName: true,
-        customerEmail: true,
-        paymentProvider: true,
-        status: true,
-        paymentStatus: true,
-        subtotalPaise: true,
-        shippingPaise: true,
-        totalPaise: true,
-        addressLine1: true,
-        addressLine2: true,
-        city: true,
-        region: true,
-        postalCode: true,
-        country: true,
-        items: {
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          select: {
-            productName: true,
-            quantity: true,
-            lineTotalPaise: true,
-          },
-        },
-      },
-    });
-    if (!confirmationOrder) {
-      throw new Error("Could not retrieve the updated payment order.");
-    }
-    return { duplicate: false, matched: true, confirmationOrder };
-  });
+    return {
+      duplicate: false,
+      matched: Boolean(capture),
+      confirmationOrder: capture?.confirmationOrder ?? null,
+    };
+  }, { isolationLevel: "ReadCommitted" });
 
   if (result.confirmationOrder) {
-    const { customerEmail, items, ...order } = result.confirmationOrder;
-    scheduleOrderConfirmationEmail(customerEmail, { ...order, items });
+    scheduleOrderConfirmationEmail(result.confirmationOrder.customerEmail, result.confirmationOrder);
   }
 
   return NextResponse.json({

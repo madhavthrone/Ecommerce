@@ -50,6 +50,8 @@ type Quote = {
   couponCode: string | null;
   couponPercent: number | null;
   couponError: string;
+  codAdvancePaise: number;
+  codEnabled: boolean;
   coupons: {
     id: string;
     code: string;
@@ -122,7 +124,7 @@ export function CheckoutView({
   );
   const [paymentSetupError, setPaymentSetupError] = useState("");
   const [paymentSetupAttempt, setPaymentSetupAttempt] = useState(0);
-  const [codEnabled, setCodEnabled] = useState(false);
+  const [codConfigured, setCodConfigured] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay");
   const [error, setError] = useState("");
   const [shakeForm, setShakeForm] = useState(false);
@@ -169,11 +171,12 @@ export function CheckoutView({
     items.map(({ productId, quantity }) => [productId, quantity]),
   );
   const quoteRequestKey = `${itemsKey}:${selectedCouponCode}`;
-  const idempotencyStorageKey = `morrow-order-idempotency:${quoteRequestKey}`;
+  const idempotencyStorageKey = `morrow-order-idempotency:${paymentMethod}:${quoteRequestKey}`;
   const idempotencyStorageKeyRef = useRef(idempotencyStorageKey);
 
   useEffect(() => {
     idempotencyStorageKeyRef.current = idempotencyStorageKey;
+    idempotencyKey.current = "";
   }, [idempotencyStorageKey]);
 
   useEffect(() => {
@@ -286,7 +289,7 @@ export function CheckoutView({
       .then(({ configured, codEnabled: isCodEnabled }) => {
         if (!active) return;
         setPaymentConfigured(configured);
-        setCodEnabled(isCodEnabled);
+        setCodConfigured(isCodEnabled);
         setPaymentSetupError("");
         if (!configured && isCodEnabled) {
           setPaymentMethod("cash_on_delivery");
@@ -393,6 +396,15 @@ export function CheckoutView({
 
   const quoteIsCurrent = quoteState.key === quoteRequestKey;
   const quote = items.length ? quoteState.quote : null;
+  const advance = quote?.codAdvancePaise ?? 0;
+  const codEnabled = Boolean(codConfigured && quote?.codEnabled &&
+    (!advance || (paymentConfigured && quote.totalPaise > advance)));
+  const payingAdvance = paymentMethod === "cash_on_delivery" && advance > 0;
+  const paymentLabel = payingAdvance
+    ? "Pay " + formatPrice(advance) + " advance"
+    : paymentMethod === "cash_on_delivery"
+      ? "Place COD order"
+      : pendingReference ? "Retry online payment" : "Pay " + (quote ? formatPrice(quote.totalPaise) : "");
   const quoteError = items.length && quoteIsCurrent ? quoteState.error : "";
 
   function startOrderConfirmation() {
@@ -539,6 +551,7 @@ export function CheckoutView({
         body: JSON.stringify({
           idempotencyKey: idempotencyKey.current,
           paymentMethod,
+          expectedCodAdvancePaise: paymentMethod === "cash_on_delivery" ? advance : undefined,
           couponCode: selectedCouponCode || undefined,
           items: items.map(({ productId, quantity }) => ({
             productId,
@@ -564,6 +577,8 @@ export function CheckoutView({
           publicReference: string;
           status: string;
           paymentProvider: string;
+          paymentStatus: string;
+          codAdvancePaise: number;
           subtotalPaise: number;
           discountPaise: number;
           couponCode: string | null;
@@ -581,7 +596,22 @@ export function CheckoutView({
           : "razorpay";
       setPaymentMethod(orderPaymentMethod);
 
-      if (orderPaymentMethod === "cash_on_delivery") {
+      if (["cancelled", "expired", "payment_review"].includes(order.status)) {
+        if (order.status !== "payment_review") {
+          idempotencyKey.current = "";
+          removeStorageItem(getSafeSessionStorage(), idempotencyStorageKey);
+          setPendingReference("");
+        }
+        throw new Error(order.status === "payment_review"
+          ? "Payment received for review. Please do not pay again."
+          : "This reservation has ended. Review your bag and try again.");
+      }
+      if (orderPaymentMethod !== paymentMethod || order.totalPaise !== quote.totalPaise ||
+          order.codAdvancePaise !== (payingAdvance ? advance : 0)) {
+        throw new Error("Your saved order has different payment terms. Open the order to review them.");
+      }
+      if ((order.status === "confirmed" && order.paymentStatus === "cod_due") ||
+          (order.status === "paid" && order.paymentStatus === "paid")) {
         await finishOrder(
           order.publicReference,
           orderPaymentMethod,
@@ -591,6 +621,9 @@ export function CheckoutView({
         return;
       }
 
+      if (order.status !== "pending_payment" || order.paymentStatus !== "pending") {
+        throw new Error("Check this order’s current status before continuing.");
+      }
       const paymentResponse = await fetchWithTimeout(
         `/api/orders/${encodeURIComponent(order.publicReference)}/payment`,
         { method: "POST" },
@@ -599,13 +632,7 @@ export function CheckoutView({
         .json()
         .catch(() => null);
       if (!paymentResponse.ok) {
-        if (paymentResponse.status === 409) {
-          idempotencyKey.current = "";
-          removeStorageItem(getSafeSessionStorage(), idempotencyStorageKey);
-        }
-        throw new Error(
-          `${extractErrorMessage(paymentBody, "Could not start payment.")} Order ${order.publicReference} remains unpaid.`,
-        );
+        throw new Error(extractErrorMessage(paymentBody, "Check your order status before retrying payment."));
       }
 
       const payment = paymentBody as {
@@ -620,7 +647,7 @@ export function CheckoutView({
         amount: payment.amountPaise,
         currency: payment.currency,
         name: "Tulsimalas",
-        description: `Order ${order.publicReference}`,
+        description: `${payingAdvance ? "COD advance" : "Order"} ${order.publicReference}`,
         order_id: payment.providerOrderId,
         prefill: {
           name: parsedAddress.data.name,
@@ -654,7 +681,12 @@ export function CheckoutView({
               status?: string;
               emailNotification?: "scheduled";
             };
-            if (status.paymentStatus !== "paid") {
+            if (status.status === "payment_review") {
+              throw new Error("Payment received for review. Please do not pay again.");
+            }
+            if (payingAdvance
+              ? status.status !== "confirmed" || status.paymentStatus !== "cod_due"
+              : status.status !== "paid" || status.paymentStatus !== "paid") {
               confirmationStartedAt.current = null;
               setOrderStage("idle");
               setNotice(
@@ -664,7 +696,7 @@ export function CheckoutView({
             }
             await finishOrder(
               order.publicReference,
-              "razorpay",
+              orderPaymentMethod,
               order,
               status.emailNotification ?? "not_sent",
             );
@@ -989,7 +1021,9 @@ export function CheckoutView({
           </h1>
           <p>
             {isCashOnDelivery
-              ? "Your order is confirmed. Payment is due when it arrives."
+              ? completedQuote?.codAdvancePaise
+                ? `Advance received ${formatPrice(completedQuote.codAdvancePaise)}. Please pay ${formatPrice(completedQuote.totalPaise - completedQuote.codAdvancePaise)} on delivery.`
+                : "Your order is confirmed. Payment is due when it arrives."
               : "Your payment is confirmed and your order has been placed."}
           </p>
           {completedOrder.emailNotification === "scheduled" ? (
@@ -1557,7 +1591,7 @@ export function CheckoutView({
               className="admin-text-link"
               href={`/orders/${encodeURIComponent(pendingReference)}`}
             >
-              View unpaid order status
+              View order status
             </Link>
           ) : null}
           {paymentConfigured === false && !codEnabled ? (
@@ -1582,6 +1616,11 @@ export function CheckoutView({
                 </button>
               ) : null}
             </div>
+          ) : null}
+          {checkoutStep === "payment" && quote?.codEnabled && advance > 0 && !codEnabled ? (
+            <p className="admin-help">{quote.totalPaise <= advance
+              ? "For bills of ₹70 or less, please pay online in full."
+              : "COD requires an online advance. Online payment is currently unavailable."}</p>
           ) : null}
           {checkoutStep === "payment" && (paymentConfigured || codEnabled) ? (
             <fieldset className="checkout-payment-options">
@@ -1615,7 +1654,7 @@ export function CheckoutView({
                     type="radio"
                     value="cash_on_delivery"
                   />
-                  Cash on delivery
+                  {advance ? "Cash on delivery · Pay " + formatPrice(advance) + " online now" : "Cash on delivery"}
                 </label>
               ) : null}
             </fieldset>
@@ -1626,7 +1665,7 @@ export function CheckoutView({
                 <p className="section-kicker">Payment</p>
                 <h2>
                   {paymentMethod === "cash_on_delivery"
-                    ? "Cash on delivery"
+                    ? payingAdvance ? "Cash on delivery with online advance" : "Cash on delivery"
                     : "Razorpay secure payment"}
                 </h2>
               </div>
@@ -1697,17 +1736,7 @@ export function CheckoutView({
                 <span aria-hidden="true" className="checkout-action__spinner" />
               ) : null}
               <span>
-                {isBusy
-                  ? paymentMethod === "cash_on_delivery"
-                    ? "Placing your order…"
-                    : "Preparing secure payment…"
-                  : pendingReference
-                    ? paymentMethod === "cash_on_delivery"
-                      ? "Place cash on delivery order"
-                      : "Retry payment with Razorpay"
-                    : paymentMethod === "cash_on_delivery"
-                      ? "Place cash on delivery order"
-                      : `Pay ${quote ? formatPrice(quote.totalPaise) : ""}`}
+                {isBusy ? "Preparing your order…" : paymentLabel}
               </span>
             </button>
           ) : null}
@@ -1825,6 +1854,12 @@ export function CheckoutView({
                     <span>Total</span>
                     <strong>{formatPrice(quote.totalPaise)}</strong>
                   </div>
+                  {payingAdvance && codEnabled ? (
+                    <>
+                      <div className="checkout-receipt__line"><span>Pay online now</span><strong>{formatPrice(advance)}</strong></div>
+                      <div className="checkout-receipt__line"><span>Due on delivery</span><strong>{formatPrice(quote.totalPaise - advance)}</strong></div>
+                    </>
+                  ) : null}
                 </>
               ) : (
                 <p className="admin-help mt-4" role="status">
@@ -1874,9 +1909,7 @@ export function CheckoutView({
                 ? "Continue to payment"
                 : checkoutStep === "payment"
                   ? "Review your order"
-                  : paymentMethod === "cash_on_delivery"
-                    ? "Place order"
-                    : `Pay ${quote ? formatPrice(quote.totalPaise) : ""}`}
+                  : paymentLabel}
         </button>
       </div>
     </main>

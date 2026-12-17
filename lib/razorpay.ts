@@ -1,4 +1,11 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+
+export function validRazorpaySignature(payload: string | Buffer, secret: string, signature: string) {
+  if (!/^[a-f0-9]{64}$/i.test(signature)) return false;
+  const expected = createHmac("sha256", secret).update(payload).digest();
+  return timingSafeEqual(expected, Buffer.from(signature, "hex"));
+}
 
 export const RAZORPAY_MIN_AMOUNT_PAISE = 100;
 

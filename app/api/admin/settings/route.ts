@@ -8,6 +8,7 @@ import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const settingsSchema = z
   .object({
+    codAdvanceEnabled: z.boolean().optional(),
     codEnabled: z.boolean().optional(),
     lowStockThreshold: z.number().int().min(1).max(100).optional(),
     showOutOfStockProducts: z.boolean().optional(),
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
   const admin = await requireAdmin(request.headers);
   if (admin instanceof Response) return admin;
 
-  const settings = await getStoreSettings();
+  const settings = await getStoreSettings(prisma);
   return NextResponse.json(
     { settings },
     { headers: { "Cache-Control": "no-store" } },
@@ -49,13 +50,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ message: "Choose a valid store setting." }, { status: 400 });
   }
 
-  for (const [key, value] of Object.entries(parsed.data)) {
-    await prisma.storeSetting.upsert({
-      where: { key },
-      create: { key, value },
-      update: { value },
-    });
-  }
+  await prisma.$transaction(Object.entries(parsed.data).map(([key, value]) =>
+    prisma.storeSetting.upsert({ where: { key }, create: { key, value }, update: { value } }),
+  ));
   recordAdminAudit({
     adminUserId: admin.userId,
     action: "update_store_setting",
@@ -64,5 +61,5 @@ export async function PATCH(request: Request) {
     metadata: parsed.data,
   });
 
-  return NextResponse.json({ settings: await getStoreSettings() });
+  return NextResponse.json({ settings: await getStoreSettings(prisma) });
 }

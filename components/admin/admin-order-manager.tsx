@@ -14,6 +14,8 @@ type AdminOrder = {
   status: string;
   paymentStatus: string;
   paymentProvider: string;
+  codAdvancePaise: number;
+  razorpayPaymentId: string | null;
   trackingUrl: string | null;
   customerName: string;
   customerEmail: string;
@@ -60,7 +62,7 @@ function getNextAction(order: AdminOrder) {
     order.paymentProvider === "cash_on_delivery" &&
     order.paymentStatus === "cod_due"
   ) {
-    return { status: "cash_collected", label: "Confirm cash collected" };
+    return { status: "cash_collected", label: `Confirm ${formatPrice(order.totalPaise - order.codAdvancePaise)} collected` };
   }
   return null;
 }
@@ -170,7 +172,7 @@ export function AdminOrderManager() {
   const attentionCount = orders.filter((order) => matchesFilter(order, "attention")).length;
   const processingCount = orders.filter((order) => matchesFilter(order, "processing")).length;
   const capturedTotal = orders.reduce(
-    (total, order) => total + (order.paymentStatus === "paid" ? order.totalPaise : 0),
+    (total, order) => total + (order.paymentStatus === "paid" ? order.totalPaise : order.paymentStatus === "cod_due" ? order.codAdvancePaise : 0),
     0,
   );
 
@@ -398,6 +400,11 @@ export function AdminOrderManager() {
                               Method · {order.paymentProvider === "cash_on_delivery" ? "Cash on delivery" : "Razorpay"}
                             </span>
                             <strong>{formatPrice(order.totalPaise)}</strong>
+                            {order.codAdvancePaise > 0 && order.razorpayPaymentId ? (
+                              <span>Paid online {formatPrice(order.codAdvancePaise)}
+                                {order.paymentStatus === "cod_due" ? " · Collect " + formatPrice(order.totalPaise - order.codAdvancePaise) : ""}
+                              </span>
+                            ) : null}
                           </div>
                         </div>
 

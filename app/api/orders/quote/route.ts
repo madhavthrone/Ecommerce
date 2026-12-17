@@ -3,6 +3,7 @@ import { requireSameOrigin } from "@/lib/admin-api";
 import { requireCustomer } from "@/lib/order-session";
 import { quoteOrderSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
+import { COD_ADVANCE_PAISE } from "@/lib/payment-terms";
 import { getStoreSettings } from "@/lib/store-settings";
 import { calculateCouponDiscountPaise, getCouponOffers } from "@/lib/coupons";
 import {
@@ -112,7 +113,7 @@ export async function POST(request: Request) {
     ? { id: `gift-${selectedCoupon.id}`, name: selectedCoupon.freeGiftName, slug: "", image: "", imageAlt: selectedCoupon.freeGiftName, unitPricePaise: 0, quantity: 1, lineTotalPaise: 0, inStock: true, isFreeGift: true }
     : null;
   if (giftItem) items.push(giftItem);
-  const storeSettings = await getStoreSettings();
+  const storeSettings = await getStoreSettings(prisma);
   const shippingPolicy = {
     deliveryChargePaise: storeSettings.deliveryChargePaise,
     freeShippingThresholdPaise: storeSettings.freeShippingThresholdPaise,
@@ -137,6 +138,8 @@ export async function POST(request: Request) {
       ...coupon,
       giftAvailable: true,
     })),
+    codAdvancePaise: storeSettings.codAdvanceEnabled ? COD_ADVANCE_PAISE : 0,
+    codEnabled: storeSettings.codEnabled,
     totalPaise: subtotalPaise - discountPaise + shippingPaise,
     allInStock: items.every((item) => item.inStock),
     shippingPolicy: {

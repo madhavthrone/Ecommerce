@@ -46,6 +46,16 @@ test("order confirmation email is themed and escapes customer-provided content",
   assert.match(message.text, /Delivery: Free/);
 });
 
+test("COD confirmation credits the advance towards the total in both email formats", () => {
+  const message = createOrderConfirmationEmailMessage(
+    { ...order, codAdvancePaise: 7000 },
+    "https://tulsimalas.in",
+  );
+  for (const body of [message.text, message.html]) {
+    assert.match(body, /Paid online ₹70 · Due on delivery ₹1,229/);
+  }
+});
+
 test("online order email distinguishes verified payments from payment review", () => {
   const message = createOrderConfirmationEmailMessage(
     {

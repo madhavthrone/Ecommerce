@@ -4,6 +4,9 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 ## Current status
 
+- [x] Add an admin switch for the ₹70 COD advance, verify the capture before confirmation and show the remaining balance. Local payment and email tests cover the split and repeat callbacks.
+- [ ] Apply `20261218_cod_advance` and verify Razorpay test-mode checkout, expiry, refunds and final COD collection against staging MySQL.
+
 - **Current milestone:** Phase 5 — storefront, catalogue/admin, review moderation, and payment foundations are implemented; authenticated COD/admin flows, Razorpay sandbox verification, and accessibility checks remain.
 - **Customer accounts:** Admin list, verification OTP resend, disable/restore with session revocation, guarded deletion, and self-service deletion are implemented. Accounts with orders are anonymized while order records remain; signed-in browser verification is still pending.
 - **Public customer contact:** The user-approved WhatsApp URL flows through the shared validator to Contact, the footer, the floating button, and product/order support. The user has approved exposing its validated phone number as a `tel:` link and Organization telephone. Public support email has not been supplied, and the registered postal address is pending.

@@ -5,6 +5,7 @@ import { extractErrorMessage, fetchWithRetry } from "@/lib/fetch-client";
 
 type Settings = {
   codEnabled: boolean;
+  codAdvanceEnabled: boolean;
   lowStockThreshold: number;
   showOutOfStockProducts: boolean;
   deliveryChargePaise: number;
@@ -22,6 +23,7 @@ type OperationsStatus = {
 export function StoreSettings() {
   const [settings, setSettings] = useState<Settings>({
     codEnabled: false,
+    codAdvanceEnabled: true,
     lowStockThreshold: 5,
     showOutOfStockProducts: true,
     deliveryChargePaise: 9900,
@@ -56,6 +58,8 @@ export function StoreSettings() {
           !("settings" in body) ||
           typeof body.settings !== "object" ||
           body.settings === null ||
+          !("codAdvanceEnabled" in body.settings) ||
+          typeof body.settings.codAdvanceEnabled !== "boolean" ||
           !("codEnabled" in body.settings) ||
           typeof body.settings.codEnabled !== "boolean" ||
           !("lowStockThreshold" in body.settings) ||
@@ -156,8 +160,7 @@ export function StoreSettings() {
           <p className="section-kicker">Checkout</p>
           <h2 id="cod-setting-heading">Cash on delivery</h2>
           <p>
-            When enabled, COD orders enter the fulfilment queue as confirmed.
-            They remain unpaid until an administrator records cash collection.
+            Offer cash on delivery at checkout. Record the cash collected after delivery.
           </p>
         </div>
         <label className="store-setting-switch">
@@ -169,6 +172,25 @@ export function StoreSettings() {
             onChange={(event) =>
               void updateSetting({ codEnabled: event.currentTarget.checked })
             }
+            role="switch"
+            type="checkbox"
+          />
+        </label>
+      </section>
+      <section aria-labelledby="cod-advance-heading" className="admin-panel store-setting-card">
+        <div>
+          <p className="section-kicker">Cash on delivery</p>
+          <h2 id="cod-advance-heading">Require a ₹70 advance</h2>
+          <p>Customers pay ₹70 online to confirm a new COD order and pay the balance on delivery.
+            Bills of ₹70 or less require full online payment. Turning this off restores full payment on delivery.</p>
+        </div>
+        <label className="store-setting-switch">
+          <span>{settings.codAdvanceEnabled ? "Enabled" : "Disabled"}</span>
+          <input
+            aria-label="Require ₹70 online to confirm COD orders"
+            checked={settings.codAdvanceEnabled}
+            disabled={loading || saving}
+            onChange={(event) => void updateSetting({ codAdvanceEnabled: event.currentTarget.checked })}
             role="switch"
             type="checkbox"
           />

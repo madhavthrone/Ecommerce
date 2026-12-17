@@ -1,12 +1,13 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireSameOrigin } from "@/lib/admin-api";
 import { requireCustomer } from "@/lib/order-session";
 import { scheduleOrderConfirmationEmail } from "@/lib/order-confirmation-email";
 import { orderReferenceSchema } from "@/lib/order-validation";
+import { recordCapture } from "@/lib/payment-capture";
+import { onlineAmount } from "@/lib/payment-terms";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import { getRazorpayCheckoutConfig } from "@/lib/razorpay";
+import { getRazorpayCheckoutConfig, validRazorpaySignature } from "@/lib/razorpay";
 import { z } from "zod";
 
 const verificationSchema = z.object({
@@ -22,15 +23,6 @@ const paymentSchema = z.object({
   currency: z.literal("INR"),
   status: z.string(),
 });
-
-function signaturesMatch(expected: string, received: string) {
-  const expectedBuffer = Buffer.from(expected, "hex");
-  const receivedBuffer = Buffer.from(received, "hex");
-  return (
-    expectedBuffer.length === receivedBuffer.length &&
-    timingSafeEqual(expectedBuffer, receivedBuffer)
-  );
-}
 
 export async function POST(
   request: Request,
@@ -79,19 +71,14 @@ export async function POST(
     return NextResponse.json({ message: "Payment does not match this order." }, { status: 409 });
   }
 
-  const expectedSignature = createHmac("sha256", config.keySecret)
-    .update(`${parsed.data.razorpay_order_id}|${parsed.data.razorpay_payment_id}`)
-    .digest("hex");
-  if (!signaturesMatch(expectedSignature, parsed.data.razorpay_signature)) {
+  const signed = `${order.razorpayOrderId}|${parsed.data.razorpay_payment_id}`;
+  if (!validRazorpaySignature(signed, config.keySecret, parsed.data.razorpay_signature)) {
     return NextResponse.json({ message: "Payment signature is invalid." }, { status: 400 });
   }
 
-  if (
-    order.paymentStatus === "paid" &&
-    order.razorpayPaymentId === parsed.data.razorpay_payment_id
-  ) {
+  if (order.razorpayPaymentId === parsed.data.razorpay_payment_id) {
     return NextResponse.json(
-      { paymentStatus: "paid", status: order.status },
+      { paymentStatus: order.paymentStatus, status: order.status },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -142,7 +129,7 @@ export async function POST(
     !payment.success ||
     payment.data.id !== parsed.data.razorpay_payment_id ||
     payment.data.order_id !== order.razorpayOrderId ||
-    payment.data.amount !== order.totalPaise
+    payment.data.amount !== onlineAmount(order)
   ) {
     return NextResponse.json({ message: "Payment details do not match this order." }, { status: 409 });
   }
@@ -153,90 +140,21 @@ export async function POST(
     );
   }
 
-  const now = new Date();
-  const nextStatus =
-    ["cancelled", "expired", "payment_review"].includes(order.status) ||
-    order.inventoryExpiresAt <= now
-      ? "payment_review"
-      : "paid";
-  const updated = await prisma.order.updateMany({
-    where: {
-      id: order.id,
-      paymentStatus: { in: ["pending", "cancelled", "expired"] },
-      razorpayOrderId: payment.data.order_id,
-    },
-    data: {
-      paymentStatus: "paid",
-      status: nextStatus,
-      razorpayPaymentId: payment.data.id,
-      updatedAt: now,
-    },
-  });
-  if (updated.count !== 1) {
-    return NextResponse.json(
-      { message: "Order payment state changed. Refresh the order status." },
-      { status: 409 },
-    );
+  const result = await prisma.$transaction(
+    (tx) => recordCapture(tx, payment.data),
+    { isolationLevel: "ReadCommitted" },
+  );
+  if (!result) {
+    return NextResponse.json({ message: "Payment does not match this order." }, { status: 409 });
   }
-  const current = await prisma.order.findUnique({
-    where: { id: order.id },
-    select: {
-      publicReference: true,
-      customerName: true,
-      customerEmail: true,
-      paymentProvider: true,
-      status: true,
-      paymentStatus: true,
-      subtotalPaise: true,
-      shippingPaise: true,
-      totalPaise: true,
-      addressLine1: true,
-      addressLine2: true,
-      city: true,
-      region: true,
-      postalCode: true,
-      country: true,
-      items: {
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: {
-          productName: true,
-          quantity: true,
-          unitPricePaise: true,
-          lineTotalPaise: true,
-        },
-      },
-    },
-  });
-  if (!current) {
-    return NextResponse.json(
-      { message: "Order payment state changed. Refresh the order status." },
-      { status: 409 },
-    );
+  if (result.confirmationOrder) {
+    scheduleOrderConfirmationEmail(result.confirmationOrder.customerEmail, result.confirmationOrder);
   }
-
-  scheduleOrderConfirmationEmail(current.customerEmail, {
-    publicReference: current.publicReference,
-    customerName: current.customerName,
-    paymentProvider: current.paymentProvider,
-    paymentStatus: current.paymentStatus,
-    status: current.status,
-    subtotalPaise: current.subtotalPaise,
-    shippingPaise: current.shippingPaise,
-    totalPaise: current.totalPaise,
-    addressLine1: current.addressLine1,
-    addressLine2: current.addressLine2,
-    city: current.city,
-    region: current.region,
-    postalCode: current.postalCode,
-    country: current.country,
-    items: current.items,
-  });
-
   return NextResponse.json(
     {
-      status: current.status,
-      paymentStatus: current.paymentStatus,
-      emailNotification: "scheduled",
+      status: result.status,
+      paymentStatus: result.paymentStatus,
+      emailNotification: result.confirmationOrder ? "scheduled" : "not_sent",
     },
     { headers: { "Cache-Control": "no-store" } },
   );

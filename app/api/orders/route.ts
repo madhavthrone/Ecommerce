@@ -7,6 +7,7 @@ import { scheduleOrderConfirmationEmail } from "@/lib/order-confirmation-email";
 import { expirePendingPaymentOrder } from "@/lib/order-lifecycle";
 import { createOrderSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
+import { paymentPlan } from "@/lib/payment-terms";
 import { getStoreSettings } from "@/lib/store-settings";
 import {
   calculateShippingPaise,
@@ -158,11 +159,6 @@ export async function POST(request: Request) {
   const productIds = [...quantities.keys()];
 
   try {
-    const storeSettings = await getStoreSettings();
-    const shippingPolicy = {
-      deliveryChargePaise: storeSettings.deliveryChargePaise,
-      freeShippingThresholdPaise: storeSettings.freeShippingThresholdPaise,
-    };
     const result = await prisma.$transaction(async (tx) => {
       const existing = await tx.order.findUnique({
         where: {
@@ -174,20 +170,20 @@ export async function POST(request: Request) {
       });
       if (existing) return { order: existing, reused: true, emailItems: [] };
 
-      if (parsed.data.paymentMethod === "cash_on_delivery") {
-        const codSettings = await tx.storeSetting.findUnique({
-          where: { key: "codEnabled" },
-        });
-        if (codSettings?.value !== true) {
-          throw new OrderConflictError("Cash on delivery is currently unavailable.");
-        }
+      const settings = await getStoreSettings(tx);
+      const plan = paymentPlan(parsed.data.paymentMethod, settings, parsed.data.expectedCodAdvancePaise);
+      if (!plan) {
+        throw new OrderConflictError("COD availability or payment terms changed. Review your payment options.");
+      }
+      if (plan.codAdvancePaise && !getRazorpayCheckoutConfig()) {
+        throw new OrderConflictError("Online payment for the COD advance is unavailable.");
       }
 
       const now = new Date();
       const expiredOrders = await tx.order.findMany({
         where: {
           status: "pending_payment",
-          paymentProvider: "razorpay",
+          paymentStatus: "pending",
           inventoryExpiresAt: { lte: now },
         },
         orderBy: { inventoryExpiresAt: "asc" },
@@ -199,7 +195,7 @@ export async function POST(request: Request) {
           where: {
             id: expired.id,
             status: "pending_payment",
-            paymentProvider: "razorpay",
+            paymentStatus: "pending",
             inventoryExpiresAt: { lte: now },
           },
           data: {
@@ -321,7 +317,7 @@ export async function POST(request: Request) {
         }
       }
       const allOrderItems = giftOrderItem ? [...orderItems, giftOrderItem] : orderItems;
-      const shippingPaise = calculateShippingPaise(subtotalPaise, shippingPolicy);
+      const shippingPaise = calculateShippingPaise(subtotalPaise, settings);
       const totalPaise = subtotalPaise - discountPaise + shippingPaise;
       if (
         parsed.data.paymentMethod === "razorpay" &&
@@ -330,6 +326,9 @@ export async function POST(request: Request) {
         throw new OrderConflictError(
           "Razorpay requires a minimum order total of ₹1.00.",
         );
+      }
+      if (plan.codAdvancePaise && totalPaise <= plan.codAdvancePaise) {
+        throw new OrderConflictError("Please pay online in full for bills of ₹70 or less.");
       }
       if (totalPaise > MAX_ORDER_TOTAL_PAISE) {
         throw new OrderConflictError("This cart exceeds the maximum order value.");
@@ -340,13 +339,6 @@ export async function POST(request: Request) {
         Date.now() + ORDER_RESERVATION_MINUTES * 60 * 1000,
       );
       const address = parsed.data.address;
-      const initialStatus =
-        parsed.data.paymentMethod === "cash_on_delivery"
-          ? "confirmed"
-          : "pending_payment";
-      const initialPaymentStatus =
-        parsed.data.paymentMethod === "cash_on_delivery" ? "cod_due" : "pending";
-
       let inserted;
       try {
         inserted = await tx.order.create({
@@ -355,8 +347,7 @@ export async function POST(request: Request) {
             publicReference,
             idempotencyKey: parsed.data.idempotencyKey,
             userId: customer.userId,
-            status: initialStatus,
-            paymentStatus: initialPaymentStatus,
+            ...plan,
             paymentProvider: parsed.data.paymentMethod,
             customerName: address.name,
             customerEmail: customer.email,
@@ -483,7 +474,6 @@ export async function POST(request: Request) {
         order: result.order,
         reused: result.reused,
         emailNotification,
-        shippingPolicy,
         inventoryReservationMinutes: ORDER_RESERVATION_MINUTES,
       },
       { status: result.reused ? 200 : 201 },

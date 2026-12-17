@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireCustomer } from "@/lib/order-session";
+import { canStartPayment } from "@/lib/payment-terms";
 import { expirePendingPaymentOrder } from "@/lib/order-lifecycle";
 import { orderReferenceSchema } from "@/lib/order-validation";
 import { prisma } from "@/lib/prisma";
@@ -58,11 +59,7 @@ export async function GET(
       updatedAt: true,
     },
   });
-  const canRetryPayment =
-    row.status === "pending_payment" &&
-    row.paymentStatus === "pending" &&
-    row.paymentProvider === "razorpay" &&
-    row.inventoryExpiresAt.getTime() > Date.now();
+  const canRetryPayment = canStartPayment(row);
   const canRequestReturn =
     row.status === "fulfilled" &&
     isWithinDamageReturnWindow(row.fulfilledAt);
@@ -83,6 +80,8 @@ export async function GET(
         couponPercent: row.couponPercent,
         shippingPaise: row.shippingPaise,
         totalPaise: row.totalPaise,
+        codAdvancePaise: row.codAdvancePaise,
+        advancePaid: row.codAdvancePaise > 0 && Boolean(row.razorpayPaymentId),
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
         fulfilledAt: row.fulfilledAt,

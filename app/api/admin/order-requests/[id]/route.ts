@@ -41,7 +41,7 @@ export async function PATCH(
         where: { id },
         include: {
           order: {
-            select: { status: true, paymentStatus: true },
+            select: { status: true, paymentStatus: true, codAdvancePaise: true },
           },
         },
       });
@@ -77,7 +77,7 @@ export async function PATCH(
           data: {
             status: "cancelled",
             paymentStatus:
-              item.order.paymentStatus === "paid"
+              item.order.paymentStatus === "paid" || item.order.codAdvancePaise > 0
                 ? "refund_pending"
                 : "cod_cancelled",
             updatedAt: now,

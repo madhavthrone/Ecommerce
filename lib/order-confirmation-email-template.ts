@@ -9,6 +9,7 @@ export type OrderConfirmationEmailData = {
   publicReference: string;
   customerName: string;
   paymentProvider: string;
+  codAdvancePaise?: number;
   paymentStatus: string;
   status: string;
   subtotalPaise: number;
@@ -60,7 +61,9 @@ export function createOrderConfirmationEmailMessage(
     siteOrigin,
   ).toString();
   const paymentNote =
-    order.paymentStatus === "paid"
+    order.codAdvancePaise && order.paymentStatus === "cod_due"
+      ? `Paid online ${formatPrice(order.codAdvancePaise)} · Due on delivery ${formatPrice(order.totalPaise - order.codAdvancePaise)}`
+      : order.paymentStatus === "paid"
       ? "Payment confirmed"
       : order.paymentProvider === "cash_on_delivery"
         ? "Cash on delivery — payment is due when your order arrives."
@@ -69,7 +72,7 @@ export function createOrderConfirmationEmailMessage(
     order.status === "payment_review"
       ? "We received your payment and are reviewing the order status."
       : order.paymentProvider === "cash_on_delivery"
-        ? "Your order is confirmed. Payment is due at delivery."
+        ? "Your order is confirmed. Please pay the balance on delivery."
         : "Your payment is confirmed and your order has been placed.";
   const addressLines = [
     order.addressLine1,

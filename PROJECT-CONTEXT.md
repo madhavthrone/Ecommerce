@@ -1,5 +1,7 @@
 # Project context
 
+- **COD advance** — Store settings now require ₹70 online by default when COD is enabled. The switch applies to new orders only. Apply `20261218_cod_advance` before rollout and verify capture, webhook replay, cancellation and cash collection in staging. The migration leaves existing orders unchanged.
+
 - **CI build fix:** `pnpm build` now runs `prisma generate` before `next build`, ensuring deployment type checks use Reel and category fields from the checked-in schema instead of stale generated client artifacts.
 - **Mobile deployment layout:** The category hero shows all active categories in a two-column grid below its intro; the section extends vertically for longer lists and category labels use larger type. Mobile Reel cards avoid 3D iframe transforms, and mobile navigation has explicit full-screen layout/background styles independent of `@supports` detection. Deployed-device verification remains pending.
 - **Mobile reading progress:** The policy contents control remains in document flow on narrow screens instead of sticking over article text. The sitewide reading-progress line is offset below the mobile header on every route, including the profile page.

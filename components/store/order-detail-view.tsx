@@ -28,6 +28,8 @@ type OrderDetail = {
   status: string;
   paymentStatus: string;
   paymentProvider: string;
+  codAdvancePaise: number;
+  advancePaid: boolean;
   trackingUrl: string | null;
   customerName: string;
   customerEmail: string;
@@ -181,8 +183,13 @@ export function OrderDetailView({ reference }: { reference: string }) {
                 ),
               );
             }
-            const resultBody = verificationBody as { paymentStatus?: string };
-            if (resultBody.paymentStatus !== "paid") {
+            const resultBody = verificationBody as { paymentStatus?: string; status?: string };
+            if (resultBody.status === "payment_review") {
+              setPaymentMessage("Payment received for review. Please do not pay again.");
+              setAttempt((current) => current + 1);
+              return;
+            }
+            if (resultBody.paymentStatus !== "paid" && resultBody.paymentStatus !== "cod_due") {
               throw new Error(
                 "Payment is not confirmed yet. Refresh your order status shortly.",
               );
@@ -408,6 +415,10 @@ export function OrderDetailView({ reference }: { reference: string }) {
               <span>Total</span>
               <strong>{formatPrice(order.totalPaise)}</strong>
             </p>
+            {order.advancePaid ? <p><span>Paid online</span><strong>{formatPrice(order.codAdvancePaise)}</strong></p> : null}
+            {order.codAdvancePaise > 0 && (order.canRetryPayment || order.paymentStatus === "cod_due") ? (
+              <p><span>Due on delivery</span><strong>{formatPrice(order.totalPaise - order.codAdvancePaise)}</strong></p>
+            ) : null}
           </div>
           {paymentMessage ? (
             <p className="admin-help" role="status">
@@ -421,7 +432,6 @@ export function OrderDetailView({ reference }: { reference: string }) {
           ) : null}
           {order.status === "pending_payment" &&
           order.paymentStatus === "pending" &&
-          order.paymentProvider === "razorpay" &&
           order.canRetryPayment ? (
             <div className="order-detail-card__actions">
               <button
@@ -430,7 +440,7 @@ export function OrderDetailView({ reference }: { reference: string }) {
                 onClick={() => void payNow()}
                 type="button"
               >
-                {paymentBusy ? "Opening secure checkout…" : "Pay now"}
+                {paymentBusy ? "Opening secure checkout…" : order.codAdvancePaise ? "Pay " + formatPrice(order.codAdvancePaise) + " advance" : "Pay now"}
               </button>
               <p className="admin-help">
                 Complete payment before{" "}

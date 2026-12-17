@@ -91,6 +91,7 @@ export const quoteOrderSchema = z.object({
 
 export const createOrderSchema = z.object({
   idempotencyKey: z.uuid(),
+  expectedCodAdvancePaise: z.number().int().nonnegative().optional(),
   paymentMethod: z.enum(["razorpay", "cash_on_delivery"]).default("razorpay"),
   items: orderItemsSchema,
   couponCode: couponCodeSchema.optional(),

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireSameOrigin } from "@/lib/admin-api";
 import { requireCustomer } from "@/lib/order-session";
 import { orderReferenceSchema } from "@/lib/order-validation";
+import { canStartPayment, onlineAmount } from "@/lib/payment-terms";
 import { expirePendingPaymentOrder } from "@/lib/order-lifecycle";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
@@ -45,18 +46,14 @@ export async function POST(
   if (!order) {
     return NextResponse.json({ message: "Order not found." }, { status: 404 });
   }
-  if (
-    order.paymentProvider !== "razorpay" ||
-    order.status !== "pending_payment" ||
-    order.paymentStatus !== "pending" ||
-    order.inventoryExpiresAt.getTime() <= Date.now()
-  ) {
+  const amountPaise = onlineAmount(order);
+  if (!canStartPayment(order)) {
     return NextResponse.json(
       { message: "This order is no longer available for payment." },
       { status: 409 },
     );
   }
-  if (order.totalPaise < RAZORPAY_MIN_AMOUNT_PAISE) {
+  if (amountPaise < RAZORPAY_MIN_AMOUNT_PAISE) {
     return NextResponse.json(
       { message: "Razorpay requires a minimum order total of ₹1.00." },
       { status: 400 },
@@ -76,7 +73,7 @@ export async function POST(
       {
         keyId: config.keyId,
         providerOrderId: order.razorpayOrderId,
-        amountPaise: order.totalPaise,
+        amountPaise,
         currency: "INR",
       },
       { headers: { "Cache-Control": "no-store" } },
@@ -94,7 +91,7 @@ export async function POST(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        amount: order.totalPaise,
+        amount: amountPaise,
         currency: "INR",
         receipt: order.publicReference,
         notes: { orderReference: order.publicReference },
@@ -146,7 +143,7 @@ export async function POST(
   const providerOrder = providerOrderSchema.safeParse(providerBody);
   if (
     !providerOrder.success ||
-    providerOrder.data.amount !== order.totalPaise
+    providerOrder.data.amount !== amountPaise
   ) {
     return NextResponse.json(
       { message: "Razorpay returned an invalid payment order." },
@@ -159,6 +156,8 @@ export async function POST(
     where: {
       id: order.id,
       razorpayOrderId: null,
+      paymentStatus: "pending",
+      razorpayPaymentId: null,
       status: "pending_payment",
       inventoryExpiresAt: { gt: now },
     },
@@ -172,7 +171,7 @@ export async function POST(
       ? providerOrder.data.id
       : (
           await prisma.order.findUnique({
-            where: { id: order.id },
+            where: { id: order.id, status: "pending_payment", paymentStatus: "pending", inventoryExpiresAt: { gt: new Date() } },
             select: { razorpayOrderId: true },
           })
         )?.razorpayOrderId;
@@ -187,7 +186,7 @@ export async function POST(
     {
       keyId: config.keyId,
       providerOrderId,
-      amountPaise: order.totalPaise,
+      amountPaise,
       currency: "INR",
     },
     { headers: { "Cache-Control": "no-store" } },

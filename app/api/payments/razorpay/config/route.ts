@@ -14,7 +14,7 @@ export async function GET() {
         : keyId?.startsWith("rzp_test_")
           ? "test"
           : null,
-      codEnabled: settings.codEnabled,
+      codEnabled: settings.codEnabled && (!settings.codAdvanceEnabled || Boolean(config)),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
