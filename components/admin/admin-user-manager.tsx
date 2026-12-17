@@ -369,7 +369,21 @@ export function AdminUserManager() {
                       </td>
                       <td>{user.orderCount}</td>
                       <td>
-                        <details className="admin-user-actions-menu">
+                        <details
+                          className="admin-user-actions-menu"
+                          onToggle={(event) => {
+                            const menu = event.currentTarget;
+                            if (!menu.open) return;
+                            const trigger = menu.querySelector("summary");
+                            const panel = menu.querySelector<HTMLElement>(".admin-user-actions-menu__items");
+                            if (!trigger || !panel) return;
+                            const triggerBounds = trigger.getBoundingClientRect();
+                            const panelHeight = panel.getBoundingClientRect().height;
+                            const spaceBelow = window.innerHeight - triggerBounds.bottom;
+                            const spaceAbove = triggerBounds.top;
+                            menu.dataset.placement = spaceBelow < panelHeight && spaceAbove > spaceBelow ? "top" : "bottom";
+                          }}
+                        >
                           <summary
                             aria-label={`Manage ${user.name}`}
                             className="admin-user-actions-menu__trigger"

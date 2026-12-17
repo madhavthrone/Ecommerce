@@ -3267,8 +3267,7 @@ a {
   box-shadow: 0 10px 28px rgb(32 35 31 / 14%);
 }
 
-.admin-user-table tbody tr:nth-last-child(-n + 3)
-  .admin-user-actions-menu__items {
+.admin-user-actions-menu[data-placement="top"] .admin-user-actions-menu__items {
   top: auto;
   bottom: calc(100% + 6px);
 }

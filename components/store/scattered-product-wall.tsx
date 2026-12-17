@@ -783,20 +783,20 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const items = useMemo(() => {
     const mobilePositions = [
-      [19, 52],
-      [51, 62],
-      [82, 50],
-      [29, 81],
-      [69, 80],
+      [19, 48],
+      [51, 52],
+      [82, 48],
+      [29, 72],
+      [69, 70],
     ] as const;
     const desktopPositions = [
-      [17, 42],
-      [39, 66],
-      [62, 43],
-      [84, 64],
-      [22, 80],
-      [52, 78],
-      [78, 82],
+      [17, 36],
+      [39, 52],
+      [62, 36],
+      [84, 51],
+      [22, 61],
+      [52, 59],
+      [78, 54],
     ] as const;
 
     return categories.map((category, index) => {
@@ -810,7 +810,7 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
         x: desktopX + xJitter,
         y: desktopY + yJitter,
         mobileX: mobileX + ((hash >>> 15) % 5) - 2,
-        mobileY: mobileY + ((hash >>> 18) % 5) - 2,
+        mobileY: Math.min(74, mobileY + ((hash >>> 18) % 5) - 2),
         rotation: (hash % 601) / 100 - 3,
         size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
         delay: ((hash >>> 9) % 12) * 0.05,
