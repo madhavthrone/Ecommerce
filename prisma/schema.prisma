@@ -149,8 +149,7 @@ model StoreSetting {
 model Coupon {
   id                   String   @id @default(cuid())
   code                 String   @unique @db.VarChar(40)
-  benefitType          String   @default("discount") @db.VarChar(20)
-  discountPercent      Int      @default(0)
+  discountPercent      Int      @default(5)
   minimumSubtotalPaise Int
   giftProductId        String?
   giftProduct          Product? @relation(fields: [giftProductId], references: [id], onDelete: Restrict)

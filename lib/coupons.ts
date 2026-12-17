@@ -5,7 +5,6 @@ type CouponReader = Pick<PrismaClient, "coupon"> | Pick<Prisma.TransactionClient
 export type CouponOffer = {
   id: string;
   code: string;
-  benefitType: "discount" | "free_gift";
   discountPercent: number;
   minimumSubtotalPaise: number;
   giftProduct: null | { id: string; name: string; image: string; pricePaise: number; stock: number };
@@ -23,7 +22,6 @@ export async function getCouponOffers(
     select: {
       id: true,
       code: true,
-      benefitType: true,
       discountPercent: true,
       minimumSubtotalPaise: true,
       giftProduct: {
@@ -43,7 +41,6 @@ export async function getCouponOffers(
   return coupons.map((coupon) => ({
     id: coupon.id,
     code: coupon.code,
-    benefitType: coupon.benefitType as CouponOffer["benefitType"],
     discountPercent: coupon.discountPercent,
     minimumSubtotalPaise: coupon.minimumSubtotalPaise,
     giftProduct: coupon.giftProduct && coupon.giftProduct.isActive && coupon.giftProduct.category.isActive ? {

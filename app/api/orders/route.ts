@@ -289,7 +289,6 @@ export async function POST(request: Request) {
           where: { code: parsed.data.couponCode },
           select: {
             code: true,
-            benefitType: true,
             discountPercent: true,
             minimumSubtotalPaise: true,
             isActive: true,
@@ -305,12 +304,11 @@ export async function POST(request: Request) {
           throw new OrderConflictError("Your cart no longer meets this coupon's minimum spend.");
         }
         couponCode = coupon.code;
-        if (coupon.benefitType === "free_gift") {
-          const gift = coupon.giftProduct;
-          const alreadyInCart = gift ? quantities.get(gift.id) ?? 0 : 0;
-          if (!gift || !gift.isActive || !gift.category.isActive || gift.stock <= alreadyInCart) {
-            throw new OrderConflictError("The free gift is no longer available. Choose another offer.");
-          }
+        couponPercent = coupon.discountPercent;
+        discountPaise = calculateCouponDiscountPaise(subtotalPaise, coupon.discountPercent);
+        const gift = coupon.giftProduct;
+        const alreadyInCart = gift ? quantities.get(gift.id) ?? 0 : 0;
+        if (gift && gift.isActive && gift.category.isActive && gift.stock > alreadyInCart) {
           giftOrderItem = {
             id: gift.id,
             name: gift.name,
@@ -322,9 +320,6 @@ export async function POST(request: Request) {
             quantity: 1,
             lineTotalPaise: 0,
           };
-        } else {
-          couponPercent = coupon.discountPercent;
-          discountPaise = calculateCouponDiscountPaise(subtotalPaise, coupon.discountPercent);
         }
       }
       const allOrderItems = giftOrderItem ? [...orderItems, giftOrderItem] : orderItems;

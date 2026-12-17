@@ -53,7 +53,6 @@ type Quote = {
   coupons: {
     id: string;
     code: string;
-    benefitType: "discount" | "free_gift";
     discountPercent: number;
     minimumSubtotalPaise: number;
     isEligible: boolean;
@@ -1780,17 +1779,17 @@ export function CheckoutView({
                         <div><p className="section-kicker">Offers</p><h3>Unlocked for this order</h3></div>
                         <button className="checkout-coupons__browse" onClick={() => setCouponsDialogOpen(true)} type="button">All offers ({quote.coupons.length})</button>
                       </div>
-                      {quote.coupons.filter((coupon) => coupon.isEligible && (coupon.benefitType !== "free_gift" || coupon.giftAvailable)).map((coupon) => {
+                      {quote.coupons.filter((coupon) => coupon.isEligible).map((coupon) => {
                         const applied = quote.couponCode === coupon.code;
                         return (
                           <article className={`checkout-coupon checkout-coupon--unlocked${applied ? " is-applied" : ""}`} key={coupon.id}>
-                            <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.benefitType === "free_gift" ? "Free gift" : `${coupon.discountPercent}% off`}</span></div>
-                            {coupon.benefitType === "free_gift" && coupon.giftProduct ? <p>Add <strong>{coupon.giftProduct.name}</strong> to your order at no charge.</p> : <p>Unlocked for your order</p>}
+                            <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.discountPercent}% off</span></div>
+                            {coupon.giftProduct && coupon.giftAvailable ? <p>Free gift: <strong>{coupon.giftProduct.name}</strong></p> : <p>Unlocked for your order</p>}
                             <button className="checkout-coupon__action" disabled={applied || !quoteIsCurrent} onClick={() => { setSelectedCouponCode(coupon.code); idempotencyKey.current = ""; }} type="button">{applied ? "Applied" : "Apply offer"}</button>
                           </article>
                         );
                       })}
-                      {quote.coupons.every((coupon) => !coupon.isEligible || (coupon.benefitType === "free_gift" && !coupon.giftAvailable)) ? <p className="admin-help">No offers unlocked yet. Browse all offers to see what you can unlock.</p> : null}
+                      {quote.coupons.every((coupon) => !coupon.isEligible) ? <p className="admin-help">No offers unlocked yet. Browse all offers to see what you can unlock.</p> : null}
                       {quote.couponError ? <p className="checkout-coupons__error" role="alert">{quote.couponError}</p> : null}
                       <dialog aria-labelledby="checkout-offers-title" className="checkout-offers-dialog" onClose={() => setCouponsDialogOpen(false)} ref={couponsDialogRef}>
                         <div className="checkout-offers-dialog__heading"><div><p className="section-kicker">Offers</p><h2 id="checkout-offers-title">All coupons and gifts</h2></div><button aria-label="Close offers" className="checkout-offers-dialog__close" onClick={() => setCouponsDialogOpen(false)} type="button">×</button></div>
@@ -1798,12 +1797,12 @@ export function CheckoutView({
                           {quote.coupons.map((coupon) => {
                             const applied = quote.couponCode === coupon.code;
                             const progress = Math.min(100, (quote.subtotalPaise / coupon.minimumSubtotalPaise) * 100);
-                            const available = coupon.isEligible && (coupon.benefitType !== "free_gift" || coupon.giftAvailable);
+                            const available = coupon.isEligible;
                             return <article className={`checkout-coupon${available ? " is-eligible" : ""}${applied ? " is-applied" : ""}`} key={coupon.id}>
-                              <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.benefitType === "free_gift" ? "Free gift" : `${coupon.discountPercent}% off`}</span></div>
-                              {coupon.benefitType === "free_gift" && coupon.giftProduct ? <p>Gift: {coupon.giftProduct.name} · {formatPrice(coupon.giftProduct.pricePaise)} value</p> : <p>{coupon.isEligible ? "Spend threshold reached" : `Add ${formatPrice(coupon.remainingPaise)} to unlock`}</p>}
+                              <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.discountPercent}% off</span></div>
+                              {coupon.giftProduct ? <p>Free gift: {coupon.giftProduct.name}</p> : <p>{coupon.isEligible ? "Spend threshold reached" : `Add ${formatPrice(coupon.remainingPaise)} to unlock`}</p>}
                               <div aria-label={`${Math.round(progress)}% of the minimum spend reached`} className="checkout-coupon__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: `${progress}%` }} /></div>
-                              {coupon.benefitType === "free_gift" && !coupon.giftAvailable ? <p className="checkout-coupons__error">Gift currently unavailable.</p> : null}
+                              {coupon.giftProduct && !coupon.giftAvailable ? <p className="checkout-coupons__error">Gift currently unavailable. The discount still applies.</p> : null}
                               {available ? <button className="checkout-coupon__action" disabled={applied || !quoteIsCurrent} onClick={() => { setSelectedCouponCode(coupon.code); idempotencyKey.current = ""; setCouponsDialogOpen(false); }} type="button">{applied ? "Applied" : "Apply offer"}</button> : null}
                             </article>;
                           })}
@@ -1816,7 +1815,6 @@ export function CheckoutView({
                     <span>{formatPrice(quote.subtotalPaise)}</span>
                   </div>
                   {quote.discountPaise > 0 ? <div className="checkout-receipt__line checkout-receipt__line--discount"><span>{quote.couponCode} ({quote.couponPercent}% off)</span><span>−{formatPrice(quote.discountPaise)}</span></div> : null}
-                  {quote.couponCode && quote.discountPaise === 0 ? <div className="checkout-receipt__line checkout-receipt__line--discount"><span>{quote.couponCode} free gift</span><span>Applied</span></div> : null}
                   <div className="checkout-receipt__line">
                     <span>Delivery</span>
                     <span>
