@@ -11,7 +11,7 @@ export const couponInputSchema = z
       .transform((value) => value.toUpperCase()),
     discountPercent: z.number().int().min(1).max(100),
     minimumSubtotalPaise: z.number().int().min(100).max(100_000_000),
-    giftProductId: z.string().min(1).nullable(),
+    freeGiftName: z.string().trim().max(255).nullable(),
     isActive: z.boolean().default(true),
   })
   .strict();

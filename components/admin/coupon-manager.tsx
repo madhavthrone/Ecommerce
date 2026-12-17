@@ -9,19 +9,16 @@ type Coupon = {
   code: string;
   discountPercent: number;
   minimumSubtotalPaise: number;
-  giftProductId: string | null;
-  giftProduct: { id: string; name: string; pricePaise: number } | null;
+  freeGiftName: string | null;
   isActive: boolean;
 };
 
-type ProductOption = { id: string; name: string; pricePaise: number; isActive: boolean };
-type CouponDraft = { code: string; discountPercent: string; minimumRupees: string; giftProductId: string; isActive: boolean };
+type CouponDraft = { code: string; discountPercent: string; minimumRupees: string; freeGiftName: string; isActive: boolean };
 
-const emptyDraft: CouponDraft = { code: "", discountPercent: "5", minimumRupees: "799", giftProductId: "", isActive: true };
+const emptyDraft: CouponDraft = { code: "", discountPercent: "5", minimumRupees: "799", freeGiftName: "", isActive: true };
 
 export function CouponManager() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [products, setProducts] = useState<ProductOption[]>([]);
   const [draft, setDraft] = useState(emptyDraft);
   const [editingId, setEditingId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -45,23 +42,9 @@ export function CouponManager() {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchWithRetry("/api/admin/products", { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        const body: unknown = await response.json().catch(() => null);
-        if (!response.ok || typeof body !== "object" || body === null || !("products" in body) || !Array.isArray(body.products)) {
-          throw new Error(extractErrorMessage(body, "Could not load products for free gifts."));
-        }
-        setProducts((body.products as ProductOption[]).filter((product) => product.isActive));
-      })
-      .catch(() => { if (!controller.signal.aborted) setProducts([]); });
-    return () => controller.abort();
-  }, []);
-
   function editCoupon(coupon: Coupon) {
     setEditingId(coupon.id);
-    setDraft({ code: coupon.code, discountPercent: String(coupon.discountPercent || 5), minimumRupees: (coupon.minimumSubtotalPaise / 100).toFixed(2), giftProductId: coupon.giftProductId ?? "", isActive: coupon.isActive });
+    setDraft({ code: coupon.code, discountPercent: String(coupon.discountPercent || 5), minimumRupees: (coupon.minimumSubtotalPaise / 100).toFixed(2), freeGiftName: coupon.freeGiftName ?? "", isActive: coupon.isActive });
     setError("");
     setNotice("");
   }
@@ -87,7 +70,7 @@ export function CouponManager() {
       const response = await fetchWithRetry(editingId ? `/api/admin/coupons/${encodeURIComponent(editingId)}` : "/api/admin/coupons", {
         method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: draft.code, discountPercent, minimumSubtotalPaise, giftProductId: draft.giftProductId || null, isActive: draft.isActive }),
+        body: JSON.stringify({ code: draft.code, discountPercent, minimumSubtotalPaise, freeGiftName: draft.freeGiftName.trim() || null, isActive: draft.isActive }),
       }, { retries: 0 });
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok || typeof body !== "object" || body === null || !("coupon" in body)) {
@@ -123,7 +106,7 @@ export function CouponManager() {
             <label className="account-field"><span>Coupon code</span><input autoComplete="off" className="account-input" maxLength={40} onChange={(event) => { const code = event.currentTarget.value.toUpperCase(); setDraft((current) => ({ ...current, code })); }} pattern="[A-Za-z0-9_-]+" required value={draft.code} /></label>
             <label className="account-field"><span>Discount (%)</span><input className="account-input" max="100" min="1" onChange={(event) => { const discountPercent = event.currentTarget.value; setDraft((current) => ({ ...current, discountPercent })); }} required type="number" value={draft.discountPercent} /></label>
           </div>
-          <label className="account-field"><span>Free gift (optional)</span><select className="account-input" onChange={(event) => { const giftProductId = event.currentTarget.value; setDraft((current) => ({ ...current, giftProductId })); }} value={draft.giftProductId}><option value="">No free gift</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {formatPrice(product.pricePaise)}</option>)}</select>{products.length === 0 ? <small>No active products available to use as a gift.</small> : <small>Selected gift is added at no charge when available.</small>}</label>
+          <label className="account-field"><span>Free gift (optional)</span><input className="account-input" maxLength={255} onChange={(event) => { const freeGiftName = event.currentTarget.value; setDraft((current) => ({ ...current, freeGiftName })); }} placeholder="e.g. Tulsi bead bracelet" value={draft.freeGiftName} /><small>Enter any gift description. It will be included at no charge with the offer.</small></label>
           <label className="account-field"><span>Minimum cart subtotal (₹)</span><input className="account-input" min="1" onChange={(event) => { const minimumRupees = event.currentTarget.value; setDraft((current) => ({ ...current, minimumRupees })); }} required step="0.01" type="number" value={draft.minimumRupees} /></label>
           <label className="store-setting-switch"><span>{draft.isActive ? "Available to shoppers" : "Paused"}</span><input checked={draft.isActive} onChange={(event) => { const isActive = event.currentTarget.checked; setDraft((current) => ({ ...current, isActive })); }} role="switch" type="checkbox" /></label>
           <div className="admin-form-actions">
@@ -139,7 +122,7 @@ export function CouponManager() {
           <ul className="admin-coupon-list">
             {coupons.map((coupon) => (
               <li className="admin-coupon-row" key={coupon.id}>
-                <div><strong>{coupon.code}</strong><p>{coupon.discountPercent}% off orders from {formatPrice(coupon.minimumSubtotalPaise)}{coupon.giftProduct ? ` · Free gift: ${coupon.giftProduct.name}` : ""}</p><span className={coupon.isActive ? "admin-status is-live" : "admin-status"}>{coupon.isActive ? "Active" : "Paused"}</span></div>
+                <div><strong>{coupon.code}</strong><p>{coupon.discountPercent}% off orders from {formatPrice(coupon.minimumSubtotalPaise)}{coupon.freeGiftName ? ` · Free gift: ${coupon.freeGiftName}` : ""}</p><span className={coupon.isActive ? "admin-status is-live" : "admin-status"}>{coupon.isActive ? "Active" : "Paused"}</span></div>
                 <button className="admin-secondary-action" onClick={() => editCoupon(coupon)} type="button">Edit</button>
               </li>
             ))}

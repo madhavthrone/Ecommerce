@@ -57,8 +57,7 @@ type Quote = {
     minimumSubtotalPaise: number;
     isEligible: boolean;
     remainingPaise: number;
-    giftAvailable: boolean;
-    giftProduct: null | { id: string; name: string; image: string; pricePaise: number; stock: number };
+    freeGiftName: string | null;
   }[];
   shippingPaise: number;
   totalPaise: number;
@@ -1784,7 +1783,7 @@ export function CheckoutView({
                         return (
                           <article className={`checkout-coupon checkout-coupon--unlocked${applied ? " is-applied" : ""}`} key={coupon.id}>
                             <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.discountPercent}% off</span></div>
-                            {coupon.giftProduct && coupon.giftAvailable ? <p>Free gift: <strong>{coupon.giftProduct.name}</strong></p> : <p>Unlocked for your order</p>}
+                            {coupon.freeGiftName ? <p>Free gift: <strong>{coupon.freeGiftName}</strong></p> : <p>Unlocked for your order</p>}
                             <button className="checkout-coupon__action" disabled={applied || !quoteIsCurrent} onClick={() => { setSelectedCouponCode(coupon.code); idempotencyKey.current = ""; }} type="button">{applied ? "Applied" : "Apply offer"}</button>
                           </article>
                         );
@@ -1800,9 +1799,8 @@ export function CheckoutView({
                             const available = coupon.isEligible;
                             return <article className={`checkout-coupon${available ? " is-eligible" : ""}${applied ? " is-applied" : ""}`} key={coupon.id}>
                               <div className="checkout-coupon__topline"><strong>{coupon.code}</strong><span>{coupon.discountPercent}% off</span></div>
-                              {coupon.giftProduct ? <p>Free gift: {coupon.giftProduct.name}</p> : <p>{coupon.isEligible ? "Spend threshold reached" : `Add ${formatPrice(coupon.remainingPaise)} to unlock`}</p>}
+                              {coupon.freeGiftName ? <p>Free gift: {coupon.freeGiftName}</p> : <p>{coupon.isEligible ? "Spend threshold reached" : `Add ${formatPrice(coupon.remainingPaise)} to unlock`}</p>}
                               <div aria-label={`${Math.round(progress)}% of the minimum spend reached`} className="checkout-coupon__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: `${progress}%` }} /></div>
-                              {coupon.giftProduct && !coupon.giftAvailable ? <p className="checkout-coupons__error">Gift currently unavailable. The discount still applies.</p> : null}
                               {available ? <button className="checkout-coupon__action" disabled={applied || !quoteIsCurrent} onClick={() => { setSelectedCouponCode(coupon.code); idempotencyKey.current = ""; setCouponsDialogOpen(false); }} type="button">{applied ? "Applied" : "Apply offer"}</button> : null}
                             </article>;
                           })}

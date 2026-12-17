@@ -40,6 +40,8 @@ type ProductSnapshot = {
   imageUrl: string;
 };
 
+type OrderLineSnapshot = Omit<ProductSnapshot, "id"> & { id: string | null; quantity: number; lineTotalPaise: number };
+
 class OrderConflictError extends Error {}
 
 export async function GET(request: Request) {
@@ -283,7 +285,7 @@ export async function POST(request: Request) {
       let couponCode: string | null = null;
       let couponPercent: number | null = null;
       let discountPaise = 0;
-      let giftOrderItem: (ProductSnapshot & { quantity: number; lineTotalPaise: number }) | null = null;
+      let giftOrderItem: OrderLineSnapshot | null = null;
       if (parsed.data.couponCode) {
         const coupon = await tx.coupon.findUnique({
           where: { code: parsed.data.couponCode },
@@ -292,9 +294,7 @@ export async function POST(request: Request) {
             discountPercent: true,
             minimumSubtotalPaise: true,
             isActive: true,
-            giftProduct: {
-              select: { id: true, name: true, slug: true, sku: true, pricePaise: true, stock: true, isActive: true, category: { select: { isActive: true } }, images: { orderBy: { position: "asc" }, take: 1, select: { url: true } } },
-            },
+            freeGiftName: true,
           },
         });
         if (!coupon || !coupon.isActive) {
@@ -306,17 +306,15 @@ export async function POST(request: Request) {
         couponCode = coupon.code;
         couponPercent = coupon.discountPercent;
         discountPaise = calculateCouponDiscountPaise(subtotalPaise, coupon.discountPercent);
-        const gift = coupon.giftProduct;
-        const alreadyInCart = gift ? quantities.get(gift.id) ?? 0 : 0;
-        if (gift && gift.isActive && gift.category.isActive && gift.stock > alreadyInCart) {
+        if (coupon.freeGiftName) {
           giftOrderItem = {
-            id: gift.id,
-            name: gift.name,
-            slug: gift.slug,
-            sku: gift.sku,
+            id: null,
+            name: coupon.freeGiftName,
+            slug: "",
+            sku: "",
             pricePaise: 0,
-            stock: gift.stock,
-            imageUrl: gift.images[0]?.url ?? "",
+            stock: 0,
+            imageUrl: "",
             quantity: 1,
             lineTotalPaise: 0,
           };
@@ -402,21 +400,23 @@ export async function POST(request: Request) {
       }
 
       for (const item of allOrderItems) {
-        const reserved = await tx.product.updateMany({
-          where: {
-            id: item.id,
-            isActive: true,
-            stock: { gte: item.quantity },
-          },
-          data: {
-            stock: { decrement: item.quantity },
-            updatedAt: now,
-          },
-        });
-        if (reserved.count !== 1) {
-          throw new OrderConflictError(
-            `${item.name} just became unavailable. Review your cart and try again.`,
-          );
+        if (item.id) {
+          const reserved = await tx.product.updateMany({
+            where: {
+              id: item.id,
+              isActive: true,
+              stock: { gte: item.quantity },
+            },
+            data: {
+              stock: { decrement: item.quantity },
+              updatedAt: now,
+            },
+          });
+          if (reserved.count !== 1) {
+            throw new OrderConflictError(
+              `${item.name} just became unavailable. Review your cart and try again.`,
+            );
+          }
         }
 
         await tx.orderItem.create({

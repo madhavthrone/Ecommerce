@@ -7,7 +7,7 @@ export type CouponOffer = {
   code: string;
   discountPercent: number;
   minimumSubtotalPaise: number;
-  giftProduct: null | { id: string; name: string; image: string; pricePaise: number; stock: number };
+  freeGiftName: string | null;
   isEligible: boolean;
   remainingPaise: number;
 };
@@ -24,17 +24,7 @@ export async function getCouponOffers(
       code: true,
       discountPercent: true,
       minimumSubtotalPaise: true,
-      giftProduct: {
-        select: {
-          id: true,
-          name: true,
-          pricePaise: true,
-          stock: true,
-          isActive: true,
-          category: { select: { isActive: true } },
-          images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
-        },
-      },
+      freeGiftName: true,
     },
   });
 
@@ -43,13 +33,7 @@ export async function getCouponOffers(
     code: coupon.code,
     discountPercent: coupon.discountPercent,
     minimumSubtotalPaise: coupon.minimumSubtotalPaise,
-    giftProduct: coupon.giftProduct && coupon.giftProduct.isActive && coupon.giftProduct.category.isActive ? {
-      id: coupon.giftProduct.id,
-      name: coupon.giftProduct.name,
-      image: coupon.giftProduct.images[0]?.url ?? "",
-      pricePaise: coupon.giftProduct.pricePaise,
-      stock: coupon.giftProduct.stock,
-    } : null,
+    freeGiftName: coupon.freeGiftName,
     isEligible: subtotalPaise >= coupon.minimumSubtotalPaise,
     remainingPaise: Math.max(0, coupon.minimumSubtotalPaise - subtotalPaise),
   }));

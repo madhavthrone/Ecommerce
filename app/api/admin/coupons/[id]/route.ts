@@ -23,11 +23,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const parsed = couponInputSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ message: "Enter a valid code, discount, and minimum spend." }, { status: 400 });
   try {
-    if (parsed.data.giftProductId) {
-      const gift = await prisma.product.findFirst({ where: { id: parsed.data.giftProductId, isActive: true, category: { isActive: true } }, select: { id: true } });
-      if (!gift) return NextResponse.json({ message: "Choose an active product for the free gift." }, { status: 400 });
-    }
-    const coupon = await prisma.coupon.update({ where: { id }, data: parsed.data, include: { giftProduct: { select: { id: true, name: true, pricePaise: true } } } });
+    const coupon = await prisma.coupon.update({ where: { id }, data: parsed.data });
     recordAdminAudit({ adminUserId: admin.userId, action: "update_coupon", resourceType: "coupon", resourceId: coupon.id, metadata: { code: coupon.code, discountPercent: coupon.discountPercent, minimumSubtotalPaise: coupon.minimumSubtotalPaise, isActive: coupon.isActive } });
     return NextResponse.json({ coupon });
   } catch (error) {

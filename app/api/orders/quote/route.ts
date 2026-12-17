@@ -97,13 +97,6 @@ export async function POST(request: Request) {
   const selectedCoupon = parsed.data.couponCode
     ? couponOffers.find((coupon) => coupon.code === parsed.data.couponCode)
     : undefined;
-  const selectedGiftQuantity = selectedCoupon?.giftProduct
-    ? quantities.get(selectedCoupon.giftProduct.id) ?? 0
-    : 0;
-  const selectedGiftAvailable = Boolean(
-    selectedCoupon?.giftProduct &&
-    selectedCoupon.giftProduct.stock > selectedGiftQuantity,
-  );
   const couponError = parsed.data.couponCode
     ? !selectedCoupon
       ? "This coupon is unavailable. Choose another offer."
@@ -115,8 +108,8 @@ export async function POST(request: Request) {
   const discountPaise = couponApplied && selectedCoupon
     ? calculateCouponDiscountPaise(subtotalPaise, selectedCoupon.discountPercent)
     : 0;
-  const giftItem = couponApplied && selectedGiftAvailable && selectedCoupon?.giftProduct
-    ? { id: selectedCoupon.giftProduct.id, name: selectedCoupon.giftProduct.name, slug: "", image: selectedCoupon.giftProduct.image, imageAlt: selectedCoupon.giftProduct.name, unitPricePaise: 0, quantity: 1, lineTotalPaise: 0, inStock: true, isFreeGift: true }
+  const giftItem = couponApplied && selectedCoupon?.freeGiftName
+    ? { id: `gift-${selectedCoupon.id}`, name: selectedCoupon.freeGiftName, slug: "", image: "", imageAlt: selectedCoupon.freeGiftName, unitPricePaise: 0, quantity: 1, lineTotalPaise: 0, inStock: true, isFreeGift: true }
     : null;
   if (giftItem) items.push(giftItem);
   const storeSettings = await getStoreSettings();
@@ -142,7 +135,7 @@ export async function POST(request: Request) {
     couponError,
     coupons: couponOffers.map((coupon) => ({
       ...coupon,
-      giftAvailable: !coupon.giftProduct || coupon.giftProduct.stock > (quantities.get(coupon.giftProduct.id) ?? 0),
+      giftAvailable: true,
     })),
     totalPaise: subtotalPaise - discountPaise + shippingPaise,
     allInStock: items.every((item) => item.inStock),
