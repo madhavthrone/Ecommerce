@@ -14,23 +14,23 @@ export async function GET(
     return NextResponse.json({ message: "Image not found." }, { status: 404 });
   }
 
-  const imageUrl = `/api/uploads/${key}`;
+  const imageUrls = [`/api/uploads/${key}`, `/api/upload/${key}`];
   const [publishedProductImage, activeCategoryImage, activeSlide, orderImage] =
     await Promise.all([
       prisma.productImage.findFirst({
-        where: { url: imageUrl, product: { isActive: true } },
+        where: { url: { in: imageUrls }, product: { isActive: true } },
         select: { id: true },
       }),
       prisma.category.findFirst({
-        where: { imageUrl, isActive: true },
+        where: { imageUrl: { in: imageUrls }, isActive: true },
         select: { id: true },
       }),
       prisma.homeCarouselSlide.findFirst({
-        where: { imageUrl, isActive: true },
+        where: { imageUrl: { in: imageUrls }, isActive: true },
         select: { id: true },
       }),
       prisma.orderItem.findFirst({
-        where: { imageUrl },
+        where: { imageUrl: { in: imageUrls } },
         select: { id: true },
       }),
     ]);

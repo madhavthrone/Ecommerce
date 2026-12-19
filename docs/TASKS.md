@@ -10,6 +10,8 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [x] Add a persisted English/Hindi full-site language switch in the desktop header, mobile menu, search UI, checkout footer, and main footer.
 - [x] Add admin order Trash support with 30-day soft-delete retention, restore actions, and server-managed refund-pending/refunded status marking.
 - [x] Prevent the admin order list from remaining in a refreshing state when its already-selected filter is clicked again.
+- [x] Serve legacy singular `/api/upload/...` image URLs through the current protected upload handler, preserving public-reference checks for both URL forms.
+- [ ] Redeploy and verify legacy image URLs against production catalogue records and persistent storage.
 - [ ] Apply `20261220_multiple_product_categories` to MySQL and verify a product appears in every selected category.
 - [ ] Apply `20261220_product_details_seo_gst` to MySQL and verify legacy rows, new product fields, and persisted post-order GST breakdowns.
 - [x] Add short/long product descriptions, shipping/origin/HSN fields, GST rate selection, SEO title/snippet editing, and editable product permalinks separate from unique SKUs. GST-inclusive amounts are snapshotted after order creation and shown in admin and the post-order bill, not checkout; the 20261220 schema migration still needs application and database verification.

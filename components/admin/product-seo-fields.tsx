@@ -23,14 +23,11 @@ export function ProductSeoFields({
   const [description, setDescription] = useState(initialMetaDescription ?? "");
   const slug = slugOverride ?? (initialSlug || createProductSlug(productName));
   const title = titleOverride ?? (initialMetaTitle || productName.slice(0, 60));
+  const snippetDescription = description || fallbackDescription;
 
   return (
     <fieldset className="account-field">
       <legend>Search appearance</legend>
-      <p className="admin-help">
-        Set the permalink, search title, and snippet. The SKU stays a separate
-        unique identifier.
-      </p>
       <label className="account-field">
         <span>Permalink</span>
         <input name="permalinkCustomized" type="hidden" value={String(slugOverride !== undefined)} />
@@ -81,7 +78,11 @@ export function ProductSeoFields({
       <div aria-label="Search snippet preview" className="rounded border border-store-line bg-white p-4">
         <p className="text-sm font-medium text-blue-800">{title || productName}</p>
         <p className="mt-1 text-xs text-store-muted">/product/{slug}</p>
-        <p className="mt-2 text-sm text-store-muted">{(description || fallbackDescription || "Add a snippet description to preview how this product may appear in search results.").slice(0, 160)}</p>
+        {snippetDescription ? (
+          <p className="mt-2 text-sm text-store-muted">
+            {snippetDescription.slice(0, 160)}
+          </p>
+        ) : null}
       </div>
     </fieldset>
   );

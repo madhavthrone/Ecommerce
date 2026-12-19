@@ -1039,6 +1039,16 @@ body:has(.morrowWallScene)
   min-height: 620px;
 }
 
+.morrowCategoryWallScene {
+  --category-wall-three-column-step: clamp(145px, calc(15vw + 30px), 270px);
+  --category-wall-two-column-step: clamp(76px, calc(7.5vw + 15px), 135px);
+  --category-wall-mobile-column-step: clamp(
+    76px,
+    calc(4.25vw + 62px),
+    95px
+  );
+}
+
 .morrowWallScene.morrowCategoryWallScene {
   height: 100%;
   min-height: 620px;
@@ -1062,8 +1072,7 @@ body:has(.morrowWallScene)
 .morrowCategoryWallScene .morrowWallCard[data-size="large"],
 .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
   top: var(--card-y);
-  left: var(--card-x);
-  width: clamp(150px, 16vw, 220px);
+  width: clamp(104px, 14vw, 220px);
   max-width: none;
   transform: translate3d(-50%, -50%, 0) rotate(var(--card-rotation, 0deg));
   rotate: 0deg;
@@ -1077,12 +1086,47 @@ body:has(.morrowWallScene)
 
 .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
   z-index: 50;
-  width: clamp(150px, 16vw, 220px);
+  width: clamp(104px, 14vw, 220px);
   transform: translate3d(-50%, -50%, 0) rotate(0deg);
 }
 
 .morrowCategoryWallScene .morrowWallCard:not([data-expanded="true"]) {
-  width: clamp(150px, 16vw, 220px);
+  width: clamp(104px, 14vw, 220px);
+}
+
+.morrowCategoryWallScene
+  .morrowWallCard[data-wall-desktop-columns="3"][data-wall-desktop-column="0"] {
+  left: calc(
+    50% - var(--category-wall-three-column-step) + var(--card-x-shift, 0px)
+  );
+}
+
+.morrowCategoryWallScene
+  .morrowWallCard[data-wall-desktop-columns="3"][data-wall-desktop-column="1"],
+.morrowCategoryWallScene
+  .morrowWallCard[data-wall-desktop-column="1"][data-wall-desktop-columns="1"] {
+  left: calc(50% + var(--card-x-shift, 0px));
+}
+
+.morrowCategoryWallScene
+  .morrowWallCard[data-wall-desktop-columns="3"][data-wall-desktop-column="2"] {
+  left: calc(
+    50% + var(--category-wall-three-column-step) + var(--card-x-shift, 0px)
+  );
+}
+
+.morrowCategoryWallScene
+  .morrowWallCard[data-wall-desktop-columns="2"][data-wall-desktop-column="0"] {
+  left: calc(
+    50% - var(--category-wall-two-column-step) + var(--card-x-shift, 0px)
+  );
+}
+
+.morrowCategoryWallScene
+  .morrowWallCard[data-wall-desktop-columns="2"][data-wall-desktop-column="2"] {
+  left: calc(
+    50% + var(--category-wall-two-column-step) + var(--card-x-shift, 0px)
+  );
 }
 
 @media (max-width: 767px) {
@@ -1116,8 +1160,7 @@ body:has(.morrowWallScene)
   .morrowCategoryWallScene .morrowWallCard:nth-child(n + 7) {
     display: grid;
     top: var(--card-mobile-y);
-    left: var(--card-mobile-x);
-    width: clamp(110px, 40vw, 162px);
+    width: clamp(110px, 32vw, 150px);
     max-width: none;
     min-width: 0;
     grid-template-rows: auto auto auto;
@@ -1129,8 +1172,24 @@ body:has(.morrowWallScene)
   }
 
   .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
-    width: clamp(110px, 40vw, 162px);
+    width: clamp(110px, 32vw, 150px);
     transform: translate3d(-50%, -50%, 0) rotate(0deg);
+  }
+
+  .morrowCategoryWallScene .morrowWallCard[data-wall-mobile-column="0"] {
+    left: calc(
+      50% - var(--category-wall-mobile-column-step) + var(--card-x-shift, 0px)
+    );
+  }
+
+  .morrowCategoryWallScene .morrowWallCard[data-wall-mobile-column="1"] {
+    left: calc(50% + var(--card-x-shift, 0px));
+  }
+
+  .morrowCategoryWallScene .morrowWallCard[data-wall-mobile-column="2"] {
+    left: calc(
+      50% + var(--category-wall-mobile-column-step) + var(--card-x-shift, 0px)
+    );
   }
 
   .morrowCategoryWallScene .morrowWallCard:focus-within {
@@ -1149,7 +1208,7 @@ body:has(.morrowWallScene)
   .morrowCategoryWallScene .morrowWallCard[data-size="small"],
   .morrowCategoryWallScene .morrowWallCard[data-size="large"],
   .morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
-    width: clamp(120px, 13vw, 160px);
+    width: clamp(104px, 14vw, 180px);
   }
 }
 

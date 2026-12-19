@@ -53,6 +53,10 @@ test("W5 Hostinger storage preserves authorization and rejects invalid keys", as
     path.join(repoRoot, "app", "api", "uploads", "[key]", "route.ts"),
     "utf8",
   );
+  const legacyReadRoute = await readFile(
+    path.join(repoRoot, "app", "api", "upload", "[key]", "route.ts"),
+    "utf8",
+  );
   const storage = await readFile(
     path.join(repoRoot, "lib", "hostinger-storage.ts"),
     "utf8",
@@ -61,6 +65,8 @@ test("W5 Hostinger storage preserves authorization and rejects invalid keys", as
   assert.match(uploadRoute, /requireAdmin/);
   assert.match(readRoute, /requireAdmin/);
   assert.match(readRoute, /publiclyReferenced/);
+  assert.match(readRoute, /\/api\/upload\/\$\{key\}/);
+  assert.match(legacyReadRoute, /uploads\/\[key\]\/route/);
   assert.match(storage, /HOSTINGER_UPLOAD_DIR/);
   assert.match(storage, /imageKeyPattern/);
 });

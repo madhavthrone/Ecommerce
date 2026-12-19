@@ -783,8 +783,8 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const desktopRows = Math.ceil(categories.length / 3);
   const mobileRows = Math.ceil(categories.length / 2);
-  const desktopHeight = 560 + Math.max(0, desktopRows - 1) * 420;
-  const mobileHeight = 350 + mobileRows * 290;
+  const desktopHeight = 560 + Math.max(0, desktopRows - 1) * 360;
+  const mobileHeight = 350 + mobileRows * 230;
 
   return (
     <section
@@ -805,46 +805,35 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
             const row = Math.floor(index / 3);
             const column = index % 3;
             const rowLength = Math.min(3, categories.length - row * 3);
-            const desktopBaseX =
-              rowLength === 1
-                ? 50
-                : rowLength === 2
-                  ? column === 0
-                    ? 31
-                    : 69
-                  : column === 0
-                    ? 18
-                    : column === 1
-                      ? 50
-                      : 82;
-            const desktopX =
-              desktopBaseX + (((hash >>> 7) % 25) / 10 - 1.2);
-            const desktopY = 350 + row * 420 + ((hash >>> 12) % 13) - 6;
+            const desktopColumn =
+              rowLength === 1 ? 1 : rowLength === 2 ? column * 2 : column;
+            const desktopY = 350 + row * 360 + ((hash >>> 12) % 7) - 3;
             const mobileRow = Math.floor(index / 2);
-            const mobileX =
-              (index === categories.length - 1 && categories.length % 2 === 1
-                ? 50
-                : index % 2 === 0
-                  ? 28
-                  : 72) +
-              (((hash >>> 15) % 11) / 10 - 0.5);
-            const mobileY = 290 + mobileRow * 290 + ((hash >>> 18) % 13) - 6;
-            const rotation = (hash % 401) / 100 - 2;
+            const mobileRowLength = Math.min(
+              2,
+              categories.length - mobileRow * 2,
+            );
+            const mobileColumn =
+              mobileRowLength === 1 ? 1 : index % 2 === 0 ? 0 : 2;
+            const mobileY = 290 + mobileRow * 230 + ((hash >>> 18) % 5) - 2;
+            const rotation = (hash % 301) / 100 - 1.5;
 
             return (
               <article
                 className="morrowWallCard"
                 data-expanded={activeSlug === category.slug}
+                data-wall-desktop-column={desktopColumn}
+                data-wall-desktop-columns={rowLength}
+                data-wall-mobile-column={mobileColumn}
                 key={category.slug}
                 style={
                   {
-                    "--card-x": `${desktopX}%`,
+                    "--card-x-shift": `${((hash >>> 7) % 9) - 4}px`,
                     "--card-y": `${desktopY}px`,
-                    "--card-mobile-x": `${mobileX}%`,
                     "--card-mobile-y": `${mobileY}px`,
                     "--card-rotation": `${rotation.toFixed(2)}deg`,
                     "--card-float-duration": `${7 + ((hash >>> 17) % 40) / 10}s`,
-                    "--card-float-x": `${((hash >>> 19) % 9) - 4}px`,
+                    "--card-float-x": `${((hash >>> 19) % 3) - 1}px`,
                     "--card-float-y": `${5 + ((hash >>> 23) % 6)}px`,
                     "--card-delay": `${(((hash >>> 9) % 12) * 0.05).toFixed(2)}s`,
                   } as CSSProperties
