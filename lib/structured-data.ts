@@ -27,7 +27,7 @@ export function createProductStructuredData(
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: product.description,
+    description: product.shortDescription || product.description,
     sku: product.sku,
     category: product.categoryName,
     image,
@@ -35,7 +35,7 @@ export function createProductStructuredData(
     offers: {
       "@type": "Offer",
       url: new URL(
-        `/product/${encodeURIComponent(product.sku)}`,
+        `/product/${encodeURIComponent(product.slug)}`,
         siteOrigin,
       ).toString(),
       priceCurrency: "INR",

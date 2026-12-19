@@ -25,6 +25,7 @@ type Product = {
   isActive: boolean;
   featured: boolean;
   categoryId: string;
+  categoryIds: string[];
   category: { name: string };
   images: { id: string; url: string; altText: string }[];
 };
@@ -63,7 +64,11 @@ export function ProductList({
     return products.filter((product) => {
       if (filter === "active" && !product.isActive) return false;
       if (filter === "draft" && product.isActive) return false;
-      if (categoryId !== "all" && product.categoryId !== categoryId) return false;
+      if (
+        categoryId !== "all" &&
+        !product.categoryIds.includes(categoryId) &&
+        product.categoryId !== categoryId
+      ) return false;
       if (!query) return true;
       return [
         product.name,

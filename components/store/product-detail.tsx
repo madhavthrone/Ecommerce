@@ -231,6 +231,11 @@ export function ProductDetail({
           <h1 className="product-detail__title">
             {product.name}
           </h1>
+          {product.shortDescription ? (
+            <p className="mb-4 text-sm leading-6 text-store-muted">
+              {product.shortDescription}
+            </p>
+          ) : null}
           {ratingSummary && ratingSummary.total > 0 && ratingSummary.averageRating !== null ? (
             <a
               aria-label={`Average rating ${ratingSummary.averageRating.toFixed(1)} out of 5 from ${ratingSummary.total} ${ratingSummary.total === 1 ? "review" : "reviews"}`}
@@ -346,6 +351,16 @@ export function ProductDetail({
             </div>
           </div>
           <div className="product-detail__accordions">
+            {product.weight || product.dimensions || product.countryOfOrigin ? (
+              <details className="product-detail__accordion">
+                <summary>Product details</summary>
+                <dl className="grid gap-2 text-sm">
+                  {product.weight ? <div className="flex justify-between gap-4"><dt>Weight</dt><dd>{product.weight}</dd></div> : null}
+                  {product.dimensions ? <div className="flex justify-between gap-4"><dt>Dimensions</dt><dd>{product.dimensions}</dd></div> : null}
+                  {product.countryOfOrigin ? <div className="flex justify-between gap-4"><dt>Country of origin</dt><dd>{product.countryOfOrigin}</dd></div> : null}
+                </dl>
+              </details>
+            ) : null}
             <details className="product-detail__accordion" open>
               <summary>Product description</summary>
               <ProductDescription text={product.description} />

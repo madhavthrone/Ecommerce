@@ -226,7 +226,7 @@ body:has(.morrowWallScene)
 
 .morrowWallActions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+
   gap: 7px;
   max-height: 0;
   overflow: hidden;
@@ -645,6 +645,18 @@ body:has(.morrowWallScene)
   }
 }
 
+@media (min-width: 768px) and (max-height: 700px) {
+  .morrowCategoryWallScene > .morrowCategoryWallWorld {
+    gap: 14px 12px;
+    padding: 140px 20px 28px;
+  }
+
+  .morrowCategoryWallScene .morrowWallCard:nth-child(n) {
+    flex-basis: clamp(120px, 13vw, 160px);
+    max-width: 160px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .morrowWallScrollSection {
     height: 100svh;
@@ -1018,5 +1030,141 @@ body:has(.morrowWallScene)
     animation: none;
     opacity: 1;
     transform: none;
+  }
+}
+
+.morrowCategoryWallScene > .morrowCategoryWallWorld {
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  align-items: center;
+  gap: 20px 14px;
+  width: 100%;
+  height: 100%;
+  padding: clamp(190px, 24vh, 240px) clamp(20px, 5vw, 80px) 48px;
+  box-sizing: border-box;
+  transform: none;
+  opacity: 1;
+  filter: none;
+}
+
+.morrowCategoryWallScene .morrowWallCard,
+.morrowCategoryWallScene .morrowWallCard[data-size="small"],
+.morrowCategoryWallScene .morrowWallCard[data-size="large"],
+.morrowCategoryWallScene .morrowWallCard[data-expanded="true"] {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: auto;
+  flex: 0 1 clamp(150px, 17vw, 220px);
+  max-width: 240px;
+  transform: none;
+  rotate: 0deg;
+  animation: none;
+}
+
+.morrowCategoryWallScene .morrowWallCard:nth-child(4n + 1) {
+  transform: translateY(-7px) rotate(-1deg);
+}
+
+.morrowCategoryWallScene .morrowWallCard:nth-child(4n + 2) {
+  transform: translateY(6px) rotate(0.8deg);
+}
+
+.morrowCategoryWallScene .morrowWallCard:nth-child(4n + 3) {
+  transform: translateY(-3px) rotate(0.5deg);
+}
+
+.morrowCategoryWallScene .morrowWallCard:nth-child(5n + 1) {
+  flex-basis: clamp(150px, 15vw, 200px);
+  margin-top: 8px;
+}
+
+.morrowCategoryWallScene .morrowWallCard:nth-child(5n + 2) {
+  flex-basis: clamp(160px, 17vw, 230px);
+  margin-top: -5px;
+}
+
+.morrowCategoryWallScene .morrowWallCard:nth-child(5n + 3) {
+  flex-basis: clamp(150px, 16vw, 215px);
+  margin-top: 5px;
+}
+
+@media (max-width: 767px) {
+  .morrowWallScrollSection.morrowCategoryWallScroll {
+    height: auto;
+    min-height: calc(100dvh - var(--mobile-header-height));
+  }
+
+  .morrowWallScene.morrowCategoryWallScene {
+    display: flex;
+    height: auto;
+    min-height: calc(100dvh - var(--mobile-header-height));
+    flex-direction: column;
+    overflow: visible;
+    padding: 16px 16px 32px;
+    box-sizing: border-box;
+  }
+
+  .morrowCategoryWallScene > .morrowCategoryWallWorld {
+    position: relative;
+    top: auto;
+    left: auto;
+    order: 1;
+    width: 100%;
+    height: auto;
+    align-content: flex-start;
+    align-items: flex-start;
+    gap: 16px 12px;
+    margin: 0 auto;
+    padding: 0;
+    transform: none;
+  }
+
+  .morrowCategoryWallScene .morrowWallCard,
+  .morrowCategoryWallScene .morrowWallCard[data-size="small"],
+  .morrowCategoryWallScene .morrowWallCard[data-size="large"],
+  .morrowCategoryWallScene .morrowWallCard[data-expanded="true"],
+  .morrowCategoryWallScene .morrowWallCard:nth-child(n + 7) {
+    display: grid;
+    width: calc(50% - 6px);
+    flex-basis: calc(50% - 6px);
+    max-width: 240px;
+    min-width: 0;
+    rotate: 0deg;
+    animation: none;
+  }
+
+  .morrowCategoryWallScene .morrowWallCard:nth-child(4n + 1) {
+    transform: translate(-2px, 4px) rotate(-0.8deg);
+  }
+
+  .morrowCategoryWallScene .morrowWallCard:nth-child(4n + 2) {
+    transform: translate(2px, -4px) rotate(0.7deg);
+  }
+
+  .morrowCategoryWallScene .morrowWallCard:nth-child(4n + 3) {
+    transform: translate(-1px, -2px) rotate(0.5deg);
+  }
+
+  .morrowCategoryWallScene .morrowWallCard:nth-child(4n + 4) {
+    transform: translate(1px, 3px) rotate(-0.6deg);
+  }
+
+  .morrowCategoryWallScene .morrowWallCard:nth-child(n) {
+    flex-basis: calc(50% - 6px);
+    margin-top: 0;
+  }
+
+  .morrowCategoryWallScene .morrowWallHeadline {
+    position: relative;
+    top: auto;
+    left: auto;
+    order: 0;
+    width: 100%;
+    margin-bottom: 16px;
   }
 }

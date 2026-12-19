@@ -26,7 +26,7 @@ test("product structured data uses the published product price and canonical URL
   assert.equal(data.image, "https://store.example/products/tulsi-mala.svg");
   assert.deepEqual(data.offers, {
     "@type": "Offer",
-    url: "https://store.example/product/SAMPLE-001",
+    url: "https://store.example/product/tulsi-mala",
     priceCurrency: "INR",
     price: "1299.00",
     availability: "https://schema.org/InStock",

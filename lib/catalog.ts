@@ -74,7 +74,13 @@ export function toStoreProduct(product: {
   name: string;
   slug: string;
   sku: string;
+  shortDescription?: string;
   description: string;
+  weight?: string;
+  dimensions?: string;
+  countryOfOrigin?: string;
+  metaTitle?: string;
+  metaDescription?: string;
   tags?: unknown;
   pricePaise: number;
   compareAtPricePaise: number | null;
@@ -100,7 +106,15 @@ export function toStoreProduct(product: {
     slug: product.slug,
     categorySlug: product.category.slug,
     categoryName: formatCategoryDisplayName(product.category.name),
+    shortDescription: product.shortDescription ?? "",
     description: product.description,
+    weight: product.weight ?? "",
+    dimensions: product.dimensions ?? "",
+    countryOfOrigin: product.countryOfOrigin ?? "",
+    metaTitle: product.metaTitle || product.name.slice(0, 60),
+    metaDescription: (
+      product.metaDescription || product.shortDescription || product.description
+    ).slice(0, 160),
     tags: parseStoredProductTags(product.tags),
     pricePaise: product.pricePaise,
     compareAtPricePaise: product.compareAtPricePaise ?? undefined,
@@ -138,7 +152,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
       imageUrl: true,
       showOnHome: true,
       updatedAt: true,
-      _count: { select: { products: { where: { isActive: true, ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }) } } } },
+      _count: { select: { productCategories: { where: { product: { isActive: true, ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }) } } } } },
     },
   });
 
@@ -149,7 +163,7 @@ export async function listStoreCategories(): Promise<StoreCategory[]> {
       slug: category.slug,
       description: category.description,
       image: category.imageUrl ?? categoryPlaceholder(category.slug),
-      productCount: category._count.products,
+      productCount: category._count.productCategories,
       showOnHome: category.showOnHome,
       updatedAt: category.updatedAt,
     }));
@@ -244,10 +258,17 @@ export async function listStoreProducts(
     where: {
       isActive: true,
       ...(settings.showOutOfStockProducts || includeOutOfStock ? {} : { stock: { gt: 0 } }),
-      category: {
-        isActive: true,
-        ...(categorySlug ? { slug: categorySlug } : {}),
-      },
+      ...(categorySlug
+        ? {
+            productCategories: {
+              some: {
+                category: { isActive: true, slug: categorySlug },
+              },
+            },
+          }
+        : {
+            productCategories: { some: { category: { isActive: true } } },
+          }),
       ...(featured === undefined ? {} : { featured }),
       ...(intent.minPricePaise === undefined && intent.maxPricePaise === undefined
         ? {}
@@ -269,6 +290,7 @@ export async function listStoreProducts(
       name: true,
       slug: true,
       sku: true,
+      shortDescription: true,
       description: true,
       tags: true,
       pricePaise: true,
@@ -277,6 +299,7 @@ export async function listStoreProducts(
       featured: true,
       updatedAt: true,
       category: { select: { name: true, slug: true } },
+      productCategories: { select: { category: { select: { name: true, slug: true } } } },
       images: {
         orderBy: { position: "asc" },
         take: imageLimit,
@@ -376,7 +399,7 @@ export async function getStoreCategoryBySlug(
       description: true,
       imageUrl: true,
       showOnHome: true,
-      _count: { select: { products: { where: { isActive: true } } } },
+      _count: { select: { productCategories: { where: { product: { isActive: true } } } } },
     },
   });
 
@@ -387,7 +410,7 @@ export async function getStoreCategoryBySlug(
         slug: category.slug,
         description: category.description,
         image: category.imageUrl ?? categoryPlaceholder(category.slug),
-        productCount: category._count.products,
+        productCount: category._count.productCategories,
         showOnHome: category.showOnHome,
       }
       : undefined;
@@ -415,16 +438,20 @@ export async function getStoreProductBySlug(
       where: {
         slug,
         isActive: true,
-        category: {
-          isActive: true,
-        },
+        productCategories: { some: { category: { isActive: true } } },
       },
       select: {
         id: true,
         name: true,
         slug: true,
         sku: true,
+        shortDescription: true,
         description: true,
+        weight: true,
+        dimensions: true,
+        countryOfOrigin: true,
+        metaTitle: true,
+        metaDescription: true,
         tags: true,
         pricePaise: true,
         compareAtPricePaise: true,
@@ -463,16 +490,20 @@ export async function getStoreProductBySku(
       where: {
         sku,
         isActive: true,
-        category: {
-          isActive: true,
-        },
+        productCategories: { some: { category: { isActive: true } } },
       },
       select: {
         id: true,
         name: true,
         slug: true,
         sku: true,
+        shortDescription: true,
         description: true,
+        weight: true,
+        dimensions: true,
+        countryOfOrigin: true,
+        metaTitle: true,
+        metaDescription: true,
         tags: true,
         pricePaise: true,
         compareAtPricePaise: true,
@@ -503,7 +534,7 @@ export async function storeProductSlugExists(slug: string): Promise<boolean> {
       where: {
         slug,
         isActive: true,
-        category: { isActive: true },
+        productCategories: { some: { category: { isActive: true } } },
       },
       select: { id: true },
     });
@@ -522,7 +553,7 @@ export async function storeProductSkuExists(sku: string): Promise<boolean> {
       where: {
         sku,
         isActive: true,
-        category: { isActive: true },
+        productCategories: { some: { category: { isActive: true } } },
       },
       select: { id: true },
     });

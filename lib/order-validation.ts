@@ -30,10 +30,7 @@ export const addressSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(
-      /^\+?[0-9()\s-]{7,20}$/,
-      "Enter a valid phone number (7–20 digits).",
-    ),
+    .regex(/^\d{10}$/, "Enter a valid 10-digit Indian phone number."),
   addressLine1: z
     .string()
     .trim()
@@ -57,10 +54,7 @@ export const addressSchema = z.object({
   postalCode: z
     .string()
     .trim()
-    .regex(
-      /^[A-Za-z0-9 -]{3,12}$/,
-      "Enter a valid postal code (3–12 characters).",
-    ),
+    .regex(/^\d{6}$/, "Enter a valid 6-digit Indian PIN code."),
   country: z
     .string()
     .trim()

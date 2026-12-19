@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     where: {
       id: { in: [...quantities.keys()] },
       isActive: true,
-      category: { isActive: true },
+      productCategories: { some: { category: { isActive: true } } },
     },
     select: {
       id: true,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseProductTags } from "./product-tags.ts";
+export { createSlug } from "./slug.ts";
 
 const slugSchema = z
   .string()
@@ -9,6 +10,12 @@ const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 const productSkuPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\(\d+\))?$/;
+const gstRateSchema = z.union([
+  z.literal(0),
+  z.literal(3),
+  z.literal(5),
+  z.literal(18),
+]);
 const localUploadedImagePattern = /^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
 const apiUploadedImagePattern = /^\/api\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/;
 
@@ -105,11 +112,20 @@ export const productInputSchema = z
         productSkuPattern,
         "SKU must start with a letter or number and may end with a numeric copy suffix in parentheses.",
       ),
+    slug: slugSchema.optional(),
     description: z
       .string()
       .trim()
       .max(10000, "Description must be 10,000 characters or fewer.")
       .default(""),
+    shortDescription: z.string().trim().max(500).default(""),
+    weight: z.string().trim().max(50).default(""),
+    dimensions: z.string().trim().max(100).default(""),
+    countryOfOrigin: z.string().trim().max(100).default(""),
+    hsnCode: z.string().trim().max(20).default(""),
+    gstRatePercent: gstRateSchema.default(0),
+    metaTitle: z.string().trim().max(60).default(""),
+    metaDescription: z.string().trim().max(160).default(""),
     tags: productTagsWithDefaultSchema,
     copySourceProductId: z.string().trim().min(1).max(100).optional(),
     pricePaise: z
@@ -130,6 +146,10 @@ export const productInputSchema = z
       .min(0, "Stock cannot be negative.")
       .max(1_000_000, "Stock cannot exceed 1,000,000."),
     categoryId: z.string().trim().min(1, "Choose a category."),
+    categoryIds: z
+      .array(z.string().trim().min(1, "Choose a valid category."))
+      .min(1, "Choose at least one category.")
+      .optional(),
     images: z
       .array(productImageSchema)
       .min(1, "Add at least one product image.")
@@ -166,11 +186,20 @@ export const productUpdateSchema = z
         "SKU must start with a letter or number and may end with a numeric copy suffix in parentheses.",
       )
       .optional(),
+    slug: slugSchema.optional(),
     description: z
       .string()
       .trim()
       .max(10000, "Description must be 10,000 characters or fewer.")
       .optional(),
+    shortDescription: z.string().trim().max(500).optional(),
+    weight: z.string().trim().max(50).optional(),
+    dimensions: z.string().trim().max(100).optional(),
+    countryOfOrigin: z.string().trim().max(100).optional(),
+    hsnCode: z.string().trim().max(20).optional(),
+    gstRatePercent: gstRateSchema.optional(),
+    metaTitle: z.string().trim().max(60).optional(),
+    metaDescription: z.string().trim().max(160).optional(),
     tags: productTagsSchema.optional(),
     pricePaise: z
       .number({ error: "Enter a valid price." })
@@ -192,6 +221,10 @@ export const productUpdateSchema = z
       .max(1_000_000, "Stock cannot exceed 1,000,000.")
       .optional(),
     categoryId: z.string().trim().min(1, "Choose a category.").optional(),
+    categoryIds: z
+      .array(z.string().trim().min(1, "Choose a valid category."))
+      .min(1, "Choose at least one category.")
+      .optional(),
     images: z
       .array(productImageSchema)
       .min(1, "Keep at least one product image.")
@@ -237,15 +270,6 @@ export function formatZodFieldErrors(error: z.ZodError): Record<string, string> 
     }
   }
   return fieldErrors;
-}
-
-export function createSlug(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 export function createCopySku(sourceSku: string, existingSkus: Iterable<string>) {

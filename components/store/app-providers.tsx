@@ -13,6 +13,7 @@ import { WishlistProvider } from "@/components/store/wishlist-provider";
 import { RecentlyViewedProvider } from "@/components/store/recently-viewed-provider";
 import { subscribeSessionEvents } from "@/lib/session-sync";
 import { clearCheckoutSessionKeys } from "@/lib/browser-storage";
+import { LanguageProvider } from "@/components/store/language-provider";
 
 function SessionTabSync() {
   const router = useRouter();
@@ -33,16 +34,18 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <Theme theme={neutralTheme} mode="light">
       <LinkProvider component={Link}>
-        <CartProvider>
-          <WishlistProvider>
-            <RecentlyViewedProvider>
-              <SessionTabSync />
-              <NetworkStatusBanner />
-              {children}
-              <CartDrawer />
-            </RecentlyViewedProvider>
-          </WishlistProvider>
-        </CartProvider>
+        <LanguageProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <RecentlyViewedProvider>
+                <SessionTabSync />
+                <NetworkStatusBanner />
+                {children}
+                <CartDrawer />
+              </RecentlyViewedProvider>
+            </WishlistProvider>
+          </CartProvider>
+        </LanguageProvider>
       </LinkProvider>
     </Theme>
   );

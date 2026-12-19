@@ -21,6 +21,7 @@ import {
 } from "@/lib/browser-storage";
 import { extractErrorMessage, fetchWithTimeout } from "@/lib/fetch-client";
 import type { SearchSuggestion } from "@/lib/site-search-types";
+import { useStoreLanguage } from "@/components/store/language-provider";
 import {
   formatPrice,
   getProductHref,
@@ -77,6 +78,7 @@ function saveRecentSearch(term: string): string[] {
 }
 
 export function SearchBox({ mobile = false }: { mobile?: boolean }) {
+  const { t } = useStoreLanguage();
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<StoreProduct[]>([]);
   const [destinations, setDestinations] = useState<
@@ -355,7 +357,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
           }
         }}
         onKeyDown={handleKeyDown}
-        placeholder="Search the site"
+        placeholder={t("searchSite")}
         ref={inputRef}
         role="combobox"
         tabIndex={mobile || desktopOpen ? 0 : -1}
@@ -364,9 +366,9 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
       />
       {mobile ? (
         <button
-          aria-label="Submit search"
+          aria-label={t("submitSearch")}
           className="icon-button !min-h-8 !min-w-8"
-          data-tooltip="Submit search"
+          data-tooltip={t("submitSearch")}
           type="submit"
         >
           <StoreIcon name="search" size={17} />
@@ -374,7 +376,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
       ) : null}
       {mobile ? (
         <button
-          aria-label="Close search"
+          aria-label={t("closeSearch")}
           className="icon-button !min-h-11 !min-w-11"
           onClick={closeSearch}
           type="button"
@@ -387,7 +389,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
           {showingRecent ? (
             <>
               <div className="search-suggestions__header">
-                <span>Recent searches</span>
+                <span>{t("recentSearches")}</span>
                 <button
                   className="search-suggestions__clear"
                   onClick={() => {
@@ -400,7 +402,7 @@ export function SearchBox({ mobile = false }: { mobile?: boolean }) {
                   }}
                   type="button"
                 >
-                  Clear
+                  {t("clear")}
                 </button>
               </div>
               <ul id={listboxId} role="listbox">

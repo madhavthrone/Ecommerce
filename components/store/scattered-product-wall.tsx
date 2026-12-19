@@ -781,54 +781,14 @@ export function ScatteredProductWall({
 /** The homepage hero uses category discovery cards; product shopping controls stay in the collection sections. */
 export function ScatteredCategoryWall({ categories }: { categories: StoreCategory[] }) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
-  const items = useMemo(() => {
-    const mobilePositions = [
-      [19, 48],
-      [51, 52],
-      [82, 48],
-      [29, 72],
-      [69, 70],
-    ] as const;
-    const desktopPositions = [
-      [17, 36],
-      [39, 52],
-      [62, 36],
-      [84, 51],
-      [22, 61],
-      [52, 59],
-      [78, 54],
-    ] as const;
-
-    return categories.map((category, index) => {
-      const hash = stableHash(category.slug);
-      const [desktopX, desktopY] = desktopPositions[index % desktopPositions.length];
-      const [mobileX, mobileY] = mobilePositions[index % mobilePositions.length];
-      const xJitter = ((hash >>> 7) % 7) - 3;
-      const yJitter = ((hash >>> 12) % 7) - 3;
-      return {
-        category,
-        x: desktopX + xJitter,
-        y: desktopY + yJitter,
-        mobileX: mobileX + ((hash >>> 15) % 5) - 2,
-        mobileY: Math.min(74, mobileY + ((hash >>> 18) % 5) - 2),
-        rotation: (hash % 601) / 100 - 3,
-        size: WALL_SIZES[(hash >>> 13) % WALL_SIZES.length],
-        delay: ((hash >>> 9) % 12) * 0.05,
-        floatDuration: 7 + ((hash >>> 17) % 40) / 10,
-        floatX: ((hash >>> 19) % 9) - 4,
-        floatY: 6 + ((hash >>> 23) % 7),
-      };
-    });
-  }, [categories]);
   return (
     <section aria-label="Shop by category" className="morrowWallScrollSection morrowCategoryWallScroll">
       <div className="morrowWallScene morrowCategoryWallScene" data-cards-active="true" data-expanded={Boolean(activeSlug)} data-in-view="true">
         <div aria-hidden="true" className="morrowWallDragSurface" />
         <div className="morrowWallWorld morrowCategoryWallWorld" aria-label="Store categories">
-          {items.map(({ category, x, y, mobileX, mobileY, rotation, size, delay, floatDuration, floatX, floatY }) => (
+          {categories.map((category) => (
             <article
               className="morrowWallCard"
-              data-size={size}
               data-expanded={activeSlug === category.slug}
               key={category.slug}
               onMouseEnter={() => setActiveSlug(category.slug)}
@@ -839,7 +799,6 @@ export function ScatteredCategoryWall({ categories }: { categories: StoreCategor
               onBlurCapture={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !event.currentTarget.matches(":hover")) setActiveSlug(null);
               }}
-              style={{ "--card-x": `${x}%`, "--card-y": `${y}%`, "--card-mobile-x": `${mobileX}%`, "--card-mobile-y": `${mobileY}%`, "--card-rotation": `${rotation.toFixed(2)}deg`, "--card-delay": `${delay.toFixed(3)}s`, "--card-float-duration": `${floatDuration.toFixed(1)}s`, "--card-float-x": `${floatX}px`, "--card-float-y": `${floatY}px`, zIndex: activeSlug === category.slug ? 50 : 1 } as CSSProperties}
             >
               <Link className="morrowWallCardImage" href={`/category/${encodeURIComponent(category.slug)}`} aria-label={`Explore ${formatCategoryDisplayName(category.name)}`}>
                 <StoreImage alt="" fill sizes="(max-width: 767px) 62vw, (max-width: 1199px) 24vw, 340px" src={category.image} />

@@ -111,7 +111,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               data-store-scroll-progress
             />
             <SkipLink />
-            <SiteHeader categories={categories} codEnabled={storeSettings.codEnabled} />
+            <SiteHeader
+              categories={categories}
+              codEnabled={storeSettings.codEnabled}
+              freeShippingThresholdPaise={storeSettings.freeShippingThresholdPaise}
+            />
             <RouteTransition>{children}</RouteTransition>
             <SiteFooter categories={categories} />
             <FloatingSocialLinks />

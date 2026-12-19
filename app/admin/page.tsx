@@ -52,6 +52,7 @@ export default async function AdminPage() {
         id: true,
         name: true,
         sku: true,
+        slug: true,
         isActive: true,
         createdAt: true,
       },

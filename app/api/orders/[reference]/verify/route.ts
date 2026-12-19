@@ -62,7 +62,7 @@ export async function POST(
   }
 
   const order = await prisma.order.findFirst({
-    where: { publicReference: reference, userId: customer.userId },
+    where: { publicReference: reference, userId: customer.userId, isDeleted: false },
   });
   if (!order) {
     return NextResponse.json({ message: "Order not found." }, { status: 404 });

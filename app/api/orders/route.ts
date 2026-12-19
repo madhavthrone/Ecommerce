@@ -17,6 +17,10 @@ import {
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { calculateCouponDiscountPaise } from "@/lib/coupons";
 import {
+  allocateDiscountPaise,
+  calculateInclusiveGst,
+} from "@/lib/product-tax";
+import {
   getRazorpayCheckoutConfig,
   RAZORPAY_MIN_AMOUNT_PAISE,
 } from "@/lib/razorpay";
@@ -36,6 +40,8 @@ type ProductSnapshot = {
   name: string;
   slug: string;
   sku: string;
+  gstRatePercent: number;
+  hsnCode: string;
   pricePaise: number;
   stock: number;
   imageUrl: string;
@@ -50,7 +56,7 @@ export async function GET(request: Request) {
   if (customer instanceof Response) return customer;
 
   const orders = await prisma.order.findMany({
-    where: { userId: customer.userId },
+    where: { userId: customer.userId, isDeleted: false },
     orderBy: { createdAt: "desc" },
   });
   const pendingOrders = orders.filter(
@@ -224,7 +230,7 @@ export async function POST(request: Request) {
         where: {
           id: { in: productIds },
           isActive: true,
-          category: { isActive: true },
+          productCategories: { some: { category: { isActive: true } } },
         },
         orderBy: { id: "asc" },
         select: {
@@ -233,6 +239,8 @@ export async function POST(request: Request) {
           slug: true,
           sku: true,
           pricePaise: true,
+          gstRatePercent: true,
+          hsnCode: true,
           stock: true,
           images: {
             orderBy: { position: "asc" },
@@ -247,6 +255,8 @@ export async function POST(request: Request) {
         slug: product.slug,
         sku: product.sku,
         pricePaise: product.pricePaise,
+        gstRatePercent: product.gstRatePercent,
+        hsnCode: product.hsnCode,
         stock: product.stock,
         imageUrl: product.images[0]?.url ?? "",
       }));
@@ -313,10 +323,41 @@ export async function POST(request: Request) {
             imageUrl: "",
             quantity: 1,
             lineTotalPaise: 0,
+            gstRatePercent: 0,
+            hsnCode: "",
           };
         }
       }
-      const allOrderItems = giftOrderItem ? [...orderItems, giftOrderItem] : orderItems;
+      const lineDiscounts = allocateDiscountPaise(
+        orderItems.map((item) => item.lineTotalPaise),
+        discountPaise,
+      );
+      const taxedOrderItems = orderItems.map((item, index) => {
+        const lineDiscountPaise = lineDiscounts[index];
+        const netLinePaise = item.lineTotalPaise - lineDiscountPaise;
+        const { taxableValuePaise, gstPaise } = calculateInclusiveGst(
+          netLinePaise,
+          item.gstRatePercent,
+        );
+        return {
+          ...item,
+          lineDiscountPaise,
+          taxableValuePaise,
+          gstPaise,
+        };
+      });
+      const allOrderItems = giftOrderItem
+        ? [
+            ...taxedOrderItems,
+            {
+              ...giftOrderItem,
+              gstRatePercent: 0,
+              lineDiscountPaise: 0,
+              taxableValuePaise: 0,
+              gstPaise: 0,
+            },
+          ]
+        : taxedOrderItems;
       const shippingPaise = calculateShippingPaise(subtotalPaise, settings);
       const totalPaise = subtotalPaise - discountPaise + shippingPaise;
       if (
@@ -422,6 +463,11 @@ export async function POST(request: Request) {
             unitPricePaise: item.pricePaise,
             quantity: item.quantity,
             lineTotalPaise: item.lineTotalPaise,
+            lineDiscountPaise: item.lineDiscountPaise,
+            taxRatePercent: item.gstRatePercent,
+            taxableValuePaise: item.taxableValuePaise,
+            gstPaise: item.gstPaise,
+            hsnCode: item.hsnCode,
             createdAt: now,
           },
         });

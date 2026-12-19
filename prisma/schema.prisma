@@ -30,45 +30,66 @@ model User {
 }
 
 model Category {
-  id          String    @id @default(cuid())
-  name        String
-  slug        String    @unique
-  description String    @default("")
-  imageUrl    String?
-  isActive    Boolean   @default(true)
-  showOnHome  Boolean   @default(false)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  products    Product[]
+  id                String            @id @default(cuid())
+  name              String
+  slug              String            @unique
+  description       String            @default("")
+  imageUrl          String?
+  isActive          Boolean           @default(true)
+  showOnHome        Boolean           @default(false)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  products          Product[]
+  productCategories ProductCategory[]
 
   @@index([isActive, name])
   @@map("category")
 }
 
 model Product {
-  id                  String          @id @default(cuid())
+  id                  String            @id @default(cuid())
   name                String
-  slug                String          @unique
-  sku                 String          @unique
-  description         String          @default("")
-  tags                Json            @default("[]")
+  slug                String            @unique
+  sku                 String            @unique
+  description         String            @default("")
+  shortDescription    String            @default("") @db.VarChar(500)
+  weight              String            @default("") @db.VarChar(50)
+  dimensions          String            @default("") @db.VarChar(100)
+  countryOfOrigin     String            @default("") @db.VarChar(100)
+  hsnCode             String            @default("") @db.VarChar(20)
+  gstRatePercent      Int               @default(0)
+  metaTitle           String            @default("") @db.VarChar(60)
+  metaDescription     String            @default("") @db.VarChar(160)
+  tags                Json              @default("[]")
   pricePaise          Int
   compareAtPricePaise Int?
-  stock               Int             @default(0)
-  isActive            Boolean         @default(false)
-  featured            Boolean         @default(false)
+  stock               Int               @default(0)
+  isActive            Boolean           @default(false)
+  featured            Boolean           @default(false)
   categoryId          String
-  category            Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category            Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  productCategories   ProductCategory[]
   images              ProductImage[]
   orderItems          OrderItem[]
   wishlistItems       WishlistItem[]
   reviews             ProductReview[]
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   @@index([categoryId, isActive])
   @@index([isActive, createdAt])
   @@map("product")
+}
+
+model ProductCategory {
+  productId  String
+  categoryId String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+  @@index([categoryId])
+  @@map("productcategory")
 }
 
 model ProductReview {
@@ -173,15 +194,15 @@ model HomeCarouselSlide {
 }
 
 model Reel {
-  id         String   @id @default(cuid())
-  shortcode  String   @unique
-  url        String
-  title      String?  @db.VarChar(80)
-  caption    String?  @db.VarChar(160)
-  sortOrder  Int      @default(0)
-  isActive   Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default(cuid())
+  shortcode String   @unique
+  url       String
+  title     String?  @db.VarChar(80)
+  caption   String?  @db.VarChar(160)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([isActive, sortOrder])
   @@map("reel")
@@ -236,6 +257,8 @@ model Verification {
 
 model Order {
   id                 String                @id @default(cuid())
+  isDeleted          Boolean               @default(false)
+  deletedAt          DateTime?
   publicReference    String                @unique
   idempotencyKey     String
   userId             String
@@ -277,19 +300,24 @@ model Order {
 }
 
 model OrderItem {
-  id             String   @id @default(cuid())
-  orderId        String
-  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId      String?
-  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-  productName    String
-  productSku     String
-  productSlug    String
-  imageUrl       String
-  unitPricePaise Int
-  quantity       Int
-  lineTotalPaise Int
-  createdAt      DateTime @default(now())
+  id                String   @id @default(cuid())
+  orderId           String
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId         String?
+  product           Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName       String
+  productSku        String
+  productSlug       String
+  imageUrl          String
+  unitPricePaise    Int
+  quantity          Int
+  lineTotalPaise    Int
+  lineDiscountPaise Int      @default(0)
+  taxRatePercent    Int      @default(0)
+  taxableValuePaise Int      @default(0)
+  gstPaise          Int      @default(0)
+  hsnCode           String   @default("") @db.VarChar(20)
+  createdAt         DateTime @default(now())
 
   @@index([orderId])
   @@map("orderitem")

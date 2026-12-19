@@ -37,12 +37,12 @@ const fields: {
   minLength?: number;
 }[] = [
   { name: "name", label: "Full name", autoComplete: "name", maxLength: 100, minLength: 2 },
-  { name: "phone", label: "Phone", autoComplete: "tel", maxLength: 20 },
+  { name: "phone", label: "Phone", autoComplete: "tel", maxLength: 10 },
   { name: "addressLine1", label: "Address", autoComplete: "address-line1", maxLength: 180, minLength: 4 },
   { name: "addressLine2", label: "Apartment, suite, etc. (optional)", autoComplete: "address-line2", maxLength: 180 },
   { name: "city", label: "City", autoComplete: "address-level2", maxLength: 100, minLength: 2 },
   { name: "region", label: "State / region", autoComplete: "address-level1", maxLength: 100, minLength: 2 },
-  { name: "postalCode", label: "Postal code", autoComplete: "postal-code", maxLength: 12 },
+  { name: "postalCode", label: "Postal code", autoComplete: "postal-code", maxLength: 6 },
   { name: "country", label: "Country", autoComplete: "country-name", maxLength: 80 },
 ];
 
@@ -91,10 +91,23 @@ function AddressFields({
               autoComplete={field.autoComplete}
               disabled={disabled}
               id={inputId}
+              inputMode={
+                field.name === "phone" || field.name === "postalCode"
+                  ? "numeric"
+                  : undefined
+              }
               maxLength={field.maxLength}
               minLength={field.minLength}
               name={field.name}
-              onChange={(event) => onChange(field.name, event.currentTarget.value)}
+              onChange={(event) => {
+                const value =
+                  field.name === "phone" || field.name === "postalCode"
+                    ? event.currentTarget.value
+                        .replace(/\D/g, "")
+                        .slice(0, field.maxLength)
+                    : event.currentTarget.value;
+                onChange(field.name, value);
+              }}
               placeholder=" "
               value={values[field.name]}
             />

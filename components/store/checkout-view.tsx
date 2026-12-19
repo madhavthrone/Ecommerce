@@ -1310,10 +1310,15 @@ export function CheckoutView({
                   }
                   autoComplete="tel"
                   className="account-input"
-                  inputMode="tel"
-                  maxLength={20}
+                  inputMode="numeric"
+                  maxLength={10}
                   name="phone"
-                  onChange={() => clearFieldError("phone")}
+                  onChange={(event) => {
+                    event.currentTarget.value = event.currentTarget.value
+                      .replace(/\D/g, "")
+                      .slice(0, 10);
+                    clearFieldError("phone");
+                  }}
                   onBlur={() => validateField("phone")}
                   placeholder=" "
                   required
@@ -1460,9 +1465,14 @@ export function CheckoutView({
                     autoComplete="postal-code"
                     className="account-input"
                     inputMode="numeric"
-                    maxLength={12}
+                    maxLength={6}
                     name="postalCode"
-                    onChange={() => clearFieldError("postalCode")}
+                    onChange={(event) => {
+                      event.currentTarget.value = event.currentTarget.value
+                        .replace(/\D/g, "")
+                        .slice(0, 6);
+                      clearFieldError("postalCode");
+                    }}
                     onBlur={() => validateField("postalCode")}
                     placeholder=" "
                     required

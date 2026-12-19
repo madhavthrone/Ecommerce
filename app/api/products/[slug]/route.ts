@@ -23,7 +23,7 @@ export async function GET(
       where: {
         slug,
         isActive: true,
-        category: { isActive: true },
+        productCategories: { some: { category: { isActive: true } } },
       },
       select: {
         id: true,

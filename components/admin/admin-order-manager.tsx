@@ -11,6 +11,8 @@ import { formatPrice } from "@/lib/store-data";
 
 type AdminOrder = {
   publicReference: string;
+  isDeleted: boolean;
+  deletedAt: string | null;
   status: string;
   paymentStatus: string;
   paymentProvider: string;
@@ -39,10 +41,15 @@ type AdminOrder = {
     imageUrl: string;
     quantity: number;
     unitPricePaise: number;
+    lineDiscountPaise: number;
+    taxRatePercent: number;
+    taxableValuePaise: number;
+    gstPaise: number;
+    hsnCode: string;
   }[];
 };
 
-type OrderFilter = "all" | "attention" | "processing" | "completed" | "cancelled";
+type OrderFilter = "all" | "attention" | "processing" | "completed" | "cancelled" | "trash";
 
 const filters: { id: OrderFilter; label: string }[] = [
   { id: "all", label: "All orders" },
@@ -50,6 +57,7 @@ const filters: { id: OrderFilter; label: string }[] = [
   { id: "processing", label: "Processing" },
   { id: "completed", label: "Completed" },
   { id: "cancelled", label: "Cancelled" },
+  { id: "trash", label: "Trash" },
 ];
 
 function getNextAction(order: AdminOrder) {
@@ -81,6 +89,8 @@ function formatDate(value: string) {
 }
 
 function matchesFilter(order: AdminOrder, filter: OrderFilter) {
+  if (filter === "trash") return order.isDeleted;
+  if (order.isDeleted) return false;
   if (filter === "attention") {
     return ["paid", "confirmed", "processing", "payment_review"].includes(
       order.status,
@@ -126,10 +136,13 @@ export function AdminOrderManager() {
 
     async function fetchOrders() {
       try {
-        const response = await fetchWithRetry("/api/admin/orders", {
+        const response = await fetchWithRetry(
+          `/api/admin/orders${filter === "trash" ? "?trash=true" : ""}`,
+          {
           cache: "no-store",
           signal: controller.signal,
-        });
+          },
+        );
         const body: unknown = await response.json().catch(() => null);
         if (!response.ok) {
           throw new Error(extractErrorMessage(body, "Could not load orders."));
@@ -154,7 +167,7 @@ export function AdminOrderManager() {
 
     void fetchOrders();
     return () => controller.abort();
-  }, [refreshToken]);
+  }, [filter, refreshToken]);
 
   const filteredOrders = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -253,6 +266,87 @@ export function AdminOrderManager() {
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : "Could not update tracking link.",
+      );
+    } finally {
+      updatingRef.current = false;
+      setBusyReference("");
+    }
+  }
+
+  async function updateTrashState(order: AdminOrder, deleted: boolean) {
+    if (updatingRef.current) return;
+    if (
+      deleted &&
+      !window.confirm(
+        "Move this order to Trash? It will be permanently removed after 30 days.",
+      )
+    ) {
+      return;
+    }
+    updatingRef.current = true;
+    setBusyReference(order.publicReference);
+    setError("");
+    try {
+      const response = await fetchWithRetry(
+        `/api/admin/orders/${encodeURIComponent(order.publicReference)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deleted }),
+        },
+        { retries: 0 },
+      );
+      if (!response.ok) {
+        const body: unknown = await response.json().catch(() => null);
+        throw new Error(extractErrorMessage(body, "Could not update trash state."));
+      }
+      setRefreshToken((token) => token + 1);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not update trash state.");
+    } finally {
+      updatingRef.current = false;
+      setBusyReference("");
+    }
+  }
+
+  async function updateRefundStatus(
+    order: AdminOrder,
+    refundStatus: "refund_pending" | "refunded",
+  ) {
+    if (updatingRef.current) return;
+    const confirmed =
+      refundStatus === "refunded"
+        ? window.confirm(
+            "Mark this order refund as completed? Do not confirm until the funds were actually returned.",
+          )
+        : window.confirm("Mark this order refund as pending?");
+    if (!confirmed) return;
+
+    updatingRef.current = true;
+    setBusyReference(order.publicReference);
+    setError("");
+    try {
+      const response = await fetchWithRetry(
+        `/api/admin/orders/${encodeURIComponent(order.publicReference)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refundStatus }),
+        },
+        { retries: 0 },
+      );
+      if (!response.ok) {
+        const body: unknown = await response.json().catch(() => null);
+        throw new Error(
+          extractErrorMessage(body, "Could not update refund status."),
+        );
+      }
+      setRefreshToken((token) => token + 1);
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not update refund status.",
       );
     } finally {
       updatingRef.current = false;
@@ -380,6 +474,7 @@ export function AdminOrderManager() {
                 {pagedOrders.map((order) => {
                   const action = getNextAction(order);
                   const itemCount = order.items.reduce((count, item) => count + item.quantity, 0);
+                  const totalGstPaise = order.items.reduce((total, item) => total + item.gstPaise, 0);
                   return (
                     <li className="admin-order-card" key={order.publicReference}>
                       <article>
@@ -407,7 +502,57 @@ export function AdminOrderManager() {
                             ) : null}
                           </div>
                         </div>
-
+                        {order.isDeleted ? (
+                          <div className="admin-order-card__trash-actions">
+                            <span>
+                              Deleted {order.deletedAt ? formatDate(order.deletedAt) : ""}
+                              {" · permanently removes after 30 days"}
+                            </span>
+                            <button
+                              className="admin-row-action"
+                              disabled={busyReference === order.publicReference}
+                              onClick={() => void updateTrashState(order, false)}
+                              type="button"
+                            >
+                              Restore order
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="admin-order-card__refund-actions">
+                            {["paid", "confirmed", "processing", "fulfilled", "cancelled", "expired"].includes(order.status) &&
+                            !["refunded", "refund_pending"].includes(order.paymentStatus) ? (
+                              <button
+                                className="admin-row-action"
+                                disabled={busyReference === order.publicReference}
+                                onClick={() => void updateRefundStatus(order, "refund_pending")}
+                                type="button"
+                              >
+                                Mark refund pending
+                              </button>
+                            ) : null}
+                            {order.paymentStatus === "refund_pending" ? (
+                              <button
+                                className="admin-row-action"
+                                disabled={busyReference === order.publicReference}
+                                onClick={() => void updateRefundStatus(order, "refunded")}
+                                type="button"
+                              >
+                                Mark refunded
+                              </button>
+                            ) : null}
+                            {order.paymentStatus === "refunded" ? (
+                              <span className="admin-order-refund-status">Refund completed</span>
+                            ) : null}
+                            <button
+                              className="admin-order-trash-action"
+                              disabled={busyReference === order.publicReference}
+                              onClick={() => void updateTrashState(order, true)}
+                              type="button"
+                            >
+                              Move to trash
+                            </button>
+                          </div>
+                        )}
                         <div className="admin-order-card__footer">
                           <span>{itemCount} {itemCount === 1 ? "item" : "items"}</span>
                           <details className="admin-order-details">
@@ -487,6 +632,10 @@ export function AdminOrderManager() {
                                     <span className="admin-order-item__description">
                                       {item.productName}
                                       <small>{item.productSku} · Qty {item.quantity}</small>
+                                      <small>
+                                        {item.hsnCode ? `HSN ${item.hsnCode} · ` : ""}
+                                        GST {item.taxRatePercent}% · Taxable {formatPrice(item.taxableValuePaise)} · {formatPrice(item.gstPaise)}
+                                      </small>
                                     </span>
                                     <span className="admin-order-item__total">
                                       {item.unitPricePaise === 0 && order.couponCode ? "Free gift" : formatPrice(item.unitPricePaise * item.quantity)}
@@ -498,6 +647,7 @@ export function AdminOrderManager() {
                                 <span>Items subtotal <strong>{formatPrice(order.subtotalPaise)}</strong></span>
                                 {order.discountPaise > 0 ? <span>{order.couponCode} ({order.couponPercent}% off) <strong>−{formatPrice(order.discountPaise)}</strong></span> : order.couponCode ? <span>{order.couponCode} · Free gift</span> : null}
                                 <span>Shipping <strong>{formatPrice(order.shippingPaise)}</strong></span>
+                                <span>Included GST <strong>{formatPrice(totalGstPaise)}</strong></span>
                                 <span>Total <strong>{formatPrice(order.totalPaise)}</strong></span>
                               </div>
                             </div>

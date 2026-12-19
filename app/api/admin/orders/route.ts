@@ -9,14 +9,31 @@ type AdminOrderItemRow = {
   imageUrl: string;
   quantity: number;
   unitPricePaise: number;
+  lineDiscountPaise: number;
+  taxRatePercent: number;
+  taxableValuePaise: number;
+  gstPaise: number;
+  hsnCode: string;
 };
 
 export async function GET(request: Request) {
   const admin = await requireAdmin(request.headers);
   if (admin instanceof Response) return admin;
+  const url = new URL(request.url);
+  const trash = url.searchParams.get("trash") === "true";
+  const purgeBefore = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  await prisma.order.deleteMany({
+    where: {
+      isDeleted: true,
+      deletedAt: { lt: purgeBefore },
+    },
+  });
 
   const orders = await prisma.order.findMany({
-    where: { status: { not: "pending_payment" } },
+    where: {
+      isDeleted: trash,
+      ...(trash ? {} : { status: { not: "pending_payment" } }),
+    },
     orderBy: { createdAt: "desc" },
     take: 100,
     include: {
@@ -29,6 +46,11 @@ export async function GET(request: Request) {
           imageUrl: true,
           quantity: true,
           unitPricePaise: true,
+          lineDiscountPaise: true,
+          taxRatePercent: true,
+          taxableValuePaise: true,
+          gstPaise: true,
+          hsnCode: true,
         },
       },
     },

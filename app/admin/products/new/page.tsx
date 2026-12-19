@@ -26,11 +26,20 @@ export default async function NewProductPage({
             sku: true,
             slug: true,
             description: true,
+            shortDescription: true,
+            weight: true,
+            dimensions: true,
+            countryOfOrigin: true,
+            hsnCode: true,
+            gstRatePercent: true,
+            metaTitle: true,
+            metaDescription: true,
             tags: true,
             pricePaise: true,
             compareAtPricePaise: true,
             stock: true,
             categoryId: true,
+            productCategories: { select: { categoryId: true } },
             featured: true,
             images: {
               orderBy: { position: "asc" },
@@ -53,6 +62,10 @@ export default async function NewProductPage({
   const initialProduct = sourceProduct
     ? {
         ...sourceProduct,
+        slug: "",
+        metaTitle: "",
+        metaDescription: "",
+        categoryIds: sourceProduct.productCategories.map((item) => item.categoryId),
         tags: parseStoredProductTags(sourceProduct.tags),
         copySourceProductId: sourceProduct.id,
         sku: createCopySku(

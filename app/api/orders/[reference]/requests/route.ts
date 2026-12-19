@@ -63,7 +63,7 @@ export async function POST(
   try {
     const result = await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
-        where: { publicReference: reference, userId: customer.userId },
+        where: { publicReference: reference, userId: customer.userId, isDeleted: false },
       });
       if (!order) throw new OrderRequestError("Order not found.");
 

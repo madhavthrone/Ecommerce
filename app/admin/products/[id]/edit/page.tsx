@@ -25,12 +25,22 @@ export default async function EditProductPage({
         id: true,
         name: true,
         sku: true,
+        slug: true,
         description: true,
+        shortDescription: true,
+        weight: true,
+        dimensions: true,
+        countryOfOrigin: true,
+        hsnCode: true,
+        gstRatePercent: true,
+        metaTitle: true,
+        metaDescription: true,
         tags: true,
         pricePaise: true,
         compareAtPricePaise: true,
         stock: true,
         categoryId: true,
+        productCategories: { select: { categoryId: true } },
         isActive: true,
         featured: true,
         images: {
@@ -49,7 +59,11 @@ export default async function EditProductPage({
   return (
     <ProductEditForm
       categories={categories}
-      product={{ ...product, tags: parseStoredProductTags(product.tags) }}
+    product={{
+      ...product,
+      categoryIds: product.productCategories.map((item) => item.categoryId),
+      tags: parseStoredProductTags(product.tags),
+    }}
     />
   );
 }

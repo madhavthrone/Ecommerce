@@ -30,7 +30,7 @@ function toPublicProduct(product: StoreProduct, siteOrigin: string) {
     pricePaise: product.pricePaise,
     currency: "INR",
     available: product.stock > 0,
-    url: new URL(`/product/${encodeURIComponent(product.sku)}`, siteOrigin).toString(),
+    url: new URL(`/product/${encodeURIComponent(product.slug)}`, siteOrigin).toString(),
     image: new URL(product.image, siteOrigin).toString(),
   };
 }

@@ -9,6 +9,8 @@ import {
   validateImageFiles,
 } from "@/components/admin/admin-client";
 import { ProductDescriptionEditor } from "@/components/admin/product-description-editor";
+import { ProductSeoFields } from "@/components/admin/product-seo-fields";
+import { ProductSpecificationFields } from "@/components/admin/product-specification-fields";
 import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { fetchWithTimeout } from "@/lib/fetch-client";
 import { formatCategoryDisplayName } from "@/lib/store-data";
@@ -19,12 +21,22 @@ type Product = {
   id: string;
   name: string;
   sku: string;
+  slug: string;
   description: string;
+  shortDescription: string;
+  weight: string;
+  dimensions: string;
+  countryOfOrigin: string;
+  hsnCode: string;
+  gstRatePercent: number;
+  metaTitle: string;
+  metaDescription: string;
   tags: string[];
   pricePaise: number;
   compareAtPricePaise: number | null;
   stock: number;
   categoryId: string;
+  categoryIds: string[];
   isActive: boolean;
   featured: boolean;
   images: { id: string; url: string; altText: string }[];
@@ -50,6 +62,7 @@ export function ProductEditForm({
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [tagsText, setTagsText] = useState(product.tags.join(", "));
+  const [productName, setProductName] = useState(product.name);
   const [saving, setSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
 
@@ -133,7 +146,8 @@ export function ProductEditForm({
     const formData = new FormData(event.currentTarget);
     const name = String(formData.get("name") ?? "").trim();
     const sku = String(formData.get("sku") ?? "").trim();
-    const categoryId = String(formData.get("categoryId") ?? "").trim();
+    const categoryIds = formData.getAll("categoryIds").map((value) => String(value));
+    const categoryId = categoryIds[0] ?? "";
     const price = Number(formData.get("price"));
     const mrp = String(formData.get("compareAtPrice") ?? "").trim();
     const compareAtPrice = mrp ? Number(mrp) : null;
@@ -145,7 +159,7 @@ export function ProductEditForm({
       nextFieldErrors.sku =
         "Enter a valid SKU; a copy suffix may use parentheses and digits.";
     }
-    if (!categoryId) nextFieldErrors.categoryId = "Choose a category.";
+    if (categoryIds.length === 0) nextFieldErrors.categoryIds = "Choose at least one category.";
     if (!Number.isFinite(price) || price <= 0) {
       nextFieldErrors.pricePaise = "Enter a price greater than zero.";
     }
@@ -186,13 +200,23 @@ export function ProductEditForm({
         body: JSON.stringify({
           name,
           sku,
+          slug: String(formData.get("slug") ?? ""),
           description: String(formData.get("description") ?? ""),
+          shortDescription: String(formData.get("shortDescription") ?? ""),
+          weight: String(formData.get("weight") ?? ""),
+          dimensions: String(formData.get("dimensions") ?? ""),
+          countryOfOrigin: String(formData.get("countryOfOrigin") ?? ""),
+          hsnCode: String(formData.get("hsnCode") ?? ""),
+          gstRatePercent: Number(formData.get("gstRatePercent") ?? 0),
+          metaTitle: String(formData.get("metaTitle") ?? ""),
+          metaDescription: String(formData.get("metaDescription") ?? ""),
           tags: String(formData.get("tags") ?? ""),
           pricePaise: Math.round(price * 100),
           compareAtPricePaise:
             compareAtPrice !== null ? Math.round(compareAtPrice * 100) : null,
           stock,
           categoryId,
+          categoryIds,
           featured: formData.get("featured") === "on",
           isActive: publishIntent.current,
           images: persistedImages,
@@ -242,6 +266,7 @@ export function ProductEditForm({
               maxLength={160}
               name="name"
               required
+              onChange={(event) => setProductName(event.currentTarget.value)}
             />
             {fieldErrors.name ? (
               <span className="field-error" role="alert">{fieldErrors.name}</span>
@@ -263,25 +288,25 @@ export function ProductEditForm({
               <span className="field-error" role="alert">{fieldErrors.sku}</span>
             ) : null}
           </label>
-          <label className="account-field">
-            <span>Category</span>
-            <select
-              aria-invalid={Boolean(fieldErrors.categoryId)}
-              className="account-input"
-              defaultValue={product.categoryId}
-              name="categoryId"
-              required
-            >
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {formatCategoryDisplayName(category.name)}{category.isActive ? "" : " (inactive)"}
-                </option>
-              ))}
-            </select>
-            {fieldErrors.categoryId ? (
-              <span className="field-error" role="alert">{fieldErrors.categoryId}</span>
+          <fieldset className="account-field">
+            <legend>Categories</legend>
+            {fieldErrors.categoryIds ? (
+              <span className="field-error" role="alert">{fieldErrors.categoryIds}</span>
             ) : null}
-          </label>
+            <div className="flex flex-wrap gap-3">
+              {categories.map((category) => (
+                <label key={category.id} className="flex items-center gap-2">
+                  <input
+                    defaultChecked={product.categoryIds.includes(category.id)}
+                    name="categoryIds"
+                    type="checkbox"
+                    value={category.id}
+                  />
+                  <span>{formatCategoryDisplayName(category.name)}{category.isActive ? "" : " (inactive)"}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="admin-form-pair">
             <label className="account-field">
               <span>Price (₹)</span>
@@ -344,6 +369,15 @@ export function ProductEditForm({
             error={fieldErrors.tags}
             onChange={setTagsText}
             value={tagsText}
+          />
+          <ProductSpecificationFields values={product} errors={fieldErrors} />
+          <ProductSeoFields
+            errors={fieldErrors}
+            fallbackDescription={product.shortDescription || product.description}
+            initialMetaDescription={product.metaDescription}
+            initialMetaTitle={product.metaTitle}
+            initialSlug={product.slug}
+            productName={productName}
           />
           <label className="account-field">
             <span>Images (1–8, JPEG/PNG/WebP, max 5 MB each)</span>

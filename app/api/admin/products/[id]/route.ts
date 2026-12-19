@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import {
-  createSlug,
   findUnapprovedProductImageIndexes,
   formatZodFieldErrors,
   productUpdateSchema,
@@ -69,28 +68,59 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  const slug = parsed.data.name ? createSlug(parsed.data.name) : undefined;
-  if (parsed.data.name && !slug) {
+  const rawSlug = parsed.data.slug;
+  if (rawSlug && reservedProductSlugs.has(rawSlug)) {
     return NextResponse.json(
       {
-        message: "The product name must contain letters or numbers.",
-        fieldErrors: { name: "The product name must contain letters or numbers." },
-      },
-      { status: 400 },
-    );
-  }
-  if (slug && reservedProductSlugs.has(slug)) {
-    return NextResponse.json(
-      {
-        message: "That product name conflicts with a reserved page.",
-        fieldErrors: { name: "Choose a name that does not conflict with a reserved page." },
+        message: "That permalink conflicts with a reserved page.",
+        fieldErrors: { slug: "Choose a permalink that does not conflict with a reserved page." },
       },
       { status: 409 },
     );
   }
+  if (rawSlug) {
+    const conflictingIdentifier = await prisma.product.findFirst({
+      where: {
+        id: { not: id },
+        OR: [{ slug: rawSlug }, { sku: { equals: rawSlug } }],
+      },
+      select: { id: true },
+    });
+    if (conflictingIdentifier) {
+      return NextResponse.json(
+        {
+          message: "This permalink is already in use.",
+          fieldErrors: { slug: "This permalink conflicts with another product identifier." },
+        },
+        { status: 409 },
+      );
+    }
+  }
 
-  const { images, sku: rawSku, ...fields } = parsed.data;
+  const {
+    images,
+    slug,
+    sku: rawSku,
+    categoryId: _categoryId,
+    categoryIds: _categoryIds,
+    ...fields
+  } = parsed.data;
   const sku = rawSku?.toUpperCase();
+  if (sku) {
+    const conflictingPermalink = await prisma.product.findFirst({
+      where: { id: { not: id }, slug: sku.toLowerCase() },
+      select: { id: true },
+    });
+    if (conflictingPermalink) {
+      return NextResponse.json(
+        {
+          message: "This SKU conflicts with another product's permalink.",
+          fieldErrors: { sku: "This SKU is used by another product permalink." },
+        },
+        { status: 409 },
+      );
+    }
+  }
 
   const current = await prisma.product.findUnique({
     where: { id },
@@ -162,18 +192,23 @@ export async function PATCH(
     );
   }
 
-  const nextCategoryId = parsed.data.categoryId ?? current.categoryId;
+  const nextCategoryIds = parsed.data.categoryIds?.length
+    ? Array.from(new Set(parsed.data.categoryIds))
+    : parsed.data.categoryId
+      ? [parsed.data.categoryId]
+      : undefined;
+  const nextCategoryId = nextCategoryIds?.[0] ?? current.categoryId;
   const remainsActive = parsed.data.isActive ?? current.isActive;
-  if (remainsActive) {
-    const category = await prisma.category.findFirst({
-      where: { id: nextCategoryId, isActive: true },
+  if (remainsActive && nextCategoryIds) {
+    const categories = await prisma.category.findMany({
+      where: { id: { in: nextCategoryIds }, isActive: true },
       select: { id: true },
     });
-    if (!category) {
+    if (categories.length !== nextCategoryIds.length) {
       return NextResponse.json(
         {
           message: "Choose an active category.",
-          fieldErrors: { categoryId: "Choose an active category." },
+          fieldErrors: { categoryIds: "Choose only active categories." },
         },
         { status: 400 },
       );
@@ -185,6 +220,15 @@ export async function PATCH(
       where: { id },
       data: {
         ...data,
+        ...(nextCategoryIds
+          ? {
+              categoryId: nextCategoryId,
+              productCategories: {
+                deleteMany: {},
+                create: nextCategoryIds.map((categoryId) => ({ categoryId })),
+              },
+            }
+          : {}),
         ...(images
           ? {
               images: {
@@ -205,6 +249,7 @@ export async function PATCH(
         isActive: true,
         stock: true,
         pricePaise: true,
+        gstRatePercent: true,
         categoryId: true,
         category: { select: { name: true } },
       },
@@ -218,6 +263,7 @@ export async function PATCH(
       metadata: {
         previousPricePaise: current.pricePaise,
         pricePaise: product.pricePaise,
+        gstRatePercent: product.gstRatePercent,
         previousStock: current.stock,
         stock: product.stock,
         isActive: product.isActive,
@@ -234,13 +280,13 @@ export async function PATCH(
       const fieldErrors = uniqueTarget.includes("sku")
         ? { sku: "This SKU is already assigned to another product." }
         : uniqueTarget.includes("slug")
-          ? { name: "This product name creates a URL already used by another product." }
+          ? { slug: "This permalink is already assigned to another product." }
           : undefined;
       return NextResponse.json(
         {
           message: fieldErrors
             ? "Resolve the highlighted duplicate before saving."
-            : "A product with this name or SKU already exists.",
+            : "A product with this permalink or SKU already exists.",
           ...(fieldErrors ? { fieldErrors } : {}),
         },
         { status: 409 },

@@ -10,8 +10,13 @@ import {
   storePhoneNumber,
   whatsappChatUrl,
 } from "@/lib/store-social-links";
+import {
+  LanguageSwitcher,
+  useStoreLanguage,
+} from "@/components/store/language-provider";
 
 export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
+  const { t } = useStoreLanguage();
   const pathname = usePathname();
 
   if (pathname === "/checkout") {
@@ -23,6 +28,9 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
           <Link href="/returns-refunds">Returns</Link>
           <Link href="/terms-and-conditions">Terms</Link>
         </nav>
+        <div className="page-shell mt-3 flex justify-center">
+          <LanguageSwitcher />
+        </div>
         <p className="mt-3 text-center text-xs text-store-muted">
           © {new Date().getFullYear()} Tulsimalas. All rights reserved.
         </p>
@@ -43,7 +51,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
           />
         </div>
         <a className="store-footer__top" href="#main-content">
-          Back to top ↑
+          {t("backToTop")} ↑
         </a>
       </div>
       <div className="store-footer__content page-shell">
@@ -60,23 +68,22 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
               />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-7 text-white/65">
-              Explore our japa mala collection, review product details, and
-              find a piece that suits your daily practice.
+              {t("exploreCopy")}
             </p>
           </div>
         </ScrollReveal>
         <ScrollReveal className="store-footer-column" delay={55}>
           <div>
-            <p className="section-kicker !text-white/50">Explore</p>
+            <p className="section-kicker !text-white/50">{t("explore")}</p>
             <div className="mt-5 flex flex-col gap-3">
               <Link className="footer-link" href="/about">
-                About
+                {t("about")}
               </Link>
               <Link className="footer-link" href="/contact">
-                Contact
+                {t("contact")}
               </Link>
               <Link className="footer-link" href="/categories">
-                All categories
+                {t("allCategories")}
               </Link>
               {categories.map((category) => (
                 <Link
@@ -92,7 +99,7 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
         </ScrollReveal>
         <ScrollReveal className="store-footer-column" delay={110}>
           <div>
-            <p className="section-kicker !text-white/50">Social</p>
+            <p className="section-kicker !text-white/50">{t("social")}</p>
             <div className="mt-5 flex flex-col gap-3">
               <a
                 aria-label="Visit our Instagram profile"
@@ -128,19 +135,19 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
         </ScrollReveal>
         <ScrollReveal className="store-footer-column" delay={165}>
           <div>
-            <p className="section-kicker !text-white/50">Policies</p>
+            <p className="section-kicker !text-white/50">{t("policies")}</p>
             <div className="mt-5 flex flex-col gap-3">
               <Link className="footer-link" href="/privacy-policy">
-                Privacy policy
+                {t("privacy")}
               </Link>
               <Link className="footer-link" href="/shipping-policy">
-                Shipping &amp; delivery
+                {t("shipping")}
               </Link>
               <Link className="footer-link" href="/returns-refunds">
-                Returns &amp; refunds
+                {t("returns")}
               </Link>
               <Link className="footer-link" href="/terms-and-conditions">
-                Terms &amp; conditions
+                {t("terms")}
               </Link>
             </div>
           </div>
@@ -149,9 +156,12 @@ export function SiteFooter({ categories }: { categories: StoreCategory[] }) {
       <div className="border-t border-white/15">
         <div className="page-shell flex flex-col gap-2 py-5 text-xs text-white/50 sm:flex-row sm:justify-between">
           <span>
-            © {new Date().getFullYear()} Tulsimalas. All rights reserved.
+            © {new Date().getFullYear()} Tulsimalas. {t("copyright")}
           </span>
-          <span>Made for a more mindful everyday</span>
+          <div className="flex items-center justify-between gap-4 sm:justify-end">
+            <LanguageSwitcher className="store-footer__language" />
+            <span>{t("footerTagline")}</span>
+          </div>
         </div>
       </div>
     </footer>

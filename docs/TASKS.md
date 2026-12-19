@@ -4,6 +4,15 @@ This is the working checklist. Keep it synchronized with the implementation and 
 
 ## Current status
 
+- [ ] Apply `20261220_multiple_product_categories`, `20261220_product_details_seo_gst`, and `20261220_order_trash` to MySQL.
+- [x] Add a persisted English/Hindi full-site language switch in the desktop header, mobile menu, search UI, checkout footer, and main footer.
+- [x] Add admin order Trash support with 30-day soft-delete retention, restore actions, and server-managed refund-pending/refunded status marking.
+- [ ] Apply `20261220_multiple_product_categories` to MySQL and verify a product appears in every selected category.
+- [ ] Apply `20261220_product_details_seo_gst` to MySQL and verify legacy rows, new product fields, and persisted post-order GST breakdowns.
+- [x] Add short/long product descriptions, shipping/origin/HSN fields, GST rate selection, SEO title/snippet editing, and editable product permalinks separate from unique SKUs. GST-inclusive amounts are snapshotted after order creation and shown in admin and the post-order bill, not checkout; the 20261220 schema migration still needs application and database verification.
+- [x] Allow one product to belong to multiple categories; admin create/edit use category checkboxes and public catalogue APIs/pages query every assigned category.
+- [x] Keep all homepage category cards in a compact, scattered layout on mobile and desktop without overlap.
+- [x] Rotate the admin-configured free-delivery threshold and Pan India delivery message in the announcement above the header.
 - [x] Add an admin switch for the ₹70 COD advance, verify the capture before confirmation and show the remaining balance. Local payment and email tests cover the split and repeat callbacks.
 - [ ] Apply `20261218_cod_advance` and verify Razorpay test-mode checkout, expiry, refunds and final COD collection against staging MySQL.
 
@@ -49,9 +58,9 @@ This is the working checklist. Keep it synchronized with the implementation and 
 - [ ] Browser-check the admin Reels add/edit and added-reels panels at desktop and mobile widths, including both the empty and populated library states.
 - [x] Apply the Reel migration, including dropping `Reel.coverImage`, and regenerate Prisma Client.
 - [x] Replace the scattered homepage hero product cards with active category cards linking directly to their category pages; keep product actions in the collection sections below.
-- [x] Show every active category card in a two-column mobile hero grid and increase mobile category, item-count, heading, and support-copy type sizes while preserving card entrance/drift and scroll effects.
+- [x] Show every active category card in a compact, staggered two-column mobile layout and increase mobile category, item-count, heading, and support-copy type sizes.
 - [x] Reduce desktop category hero card overlap by spacing up to five cards evenly across one row and using a second row for additional cards, preserving existing floating, hover, entrance, and scroll effects.
-- [x] Spread category cards according to the visible count, add slow viewport-bounded drift and hover/focus stacking, and add a bottom scroll-fading cue. Live-catalogue browser verification remains pending because MySQL is unreachable.
+- [x] Keep category cards visually scattered with compact spacing and no overlap; retain hover/focus behavior and the bottom scroll-fading cue.
 - [x] Keep the editorial line inside the category hero headline and fade it as the hero scrolls away; respect reduced motion.
 - [x] Add a persisted “Show on homepage” option to category create/edit and use it to curate the scattered category hero without hiding categories elsewhere.
 - [x] Suppress scrolling inside Instagram reel iframes where the embed honors the iframe scrolling setting; keep the full active reel list loaded by the public API and reachable through carousel navigation.

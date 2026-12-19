@@ -17,7 +17,13 @@ export type StoreProduct = {
   slug: string;
   categorySlug: string;
   categoryName: string;
+  shortDescription?: string;
   description: string;
+  weight?: string;
+  dimensions?: string;
+  countryOfOrigin?: string;
+  metaTitle?: string;
+  metaDescription?: string;
   tags?: string[];
   pricePaise: number;
   compareAtPricePaise?: number;
@@ -83,8 +89,8 @@ export function getProductBySku(sku: string) {
   );
 }
 
-export function getProductHref(product: Pick<StoreProduct, "sku">) {
-  return `/product/${encodeURIComponent(product.sku)}`;
+export function getProductHref(product: Pick<StoreProduct, "slug">) {
+  return `/product/${encodeURIComponent(product.slug)}`;
 }
 
 export function getCategoryBySlug(slug: string) {

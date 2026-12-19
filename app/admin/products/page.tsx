@@ -24,6 +24,7 @@ export default async function AdminProductsPage() {
         featured: true,
         categoryId: true,
         category: { select: { name: true } },
+        productCategories: { select: { categoryId: true } },
         images: {
           orderBy: { position: "asc" },
           select: { id: true, url: true, altText: true },
@@ -41,6 +42,7 @@ export default async function AdminProductsPage() {
       categories={categories}
       initialProducts={products.map((product) => ({
         ...product,
+        categoryIds: product.productCategories.map((item) => item.categoryId),
         tags: parseStoredProductTags(product.tags),
       }))}
     />

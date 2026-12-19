@@ -45,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.8,
       })),
     ...products.map((product) => ({
-      url: `${origin}/product/${encodeURIComponent(product.sku)}`,
+      url: `${origin}/product/${encodeURIComponent(product.slug)}`,
       lastModified: product.updatedAt ?? generatedAt,
       changeFrequency: "weekly" as const,
       priority: 0.7,

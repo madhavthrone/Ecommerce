@@ -20,7 +20,7 @@ export async function GET(request: Request) {
       userId: customer.userId,
       product: {
         isActive: true,
-        category: { isActive: true },
+        productCategories: { some: { category: { isActive: true } } },
       },
     },
     orderBy: { createdAt: "desc" },
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     where: {
       id: parsed.data.productId,
       isActive: true,
-      category: { isActive: true },
+      productCategories: { some: { category: { isActive: true } } },
     },
     select: { id: true },
   });

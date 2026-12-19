@@ -159,13 +159,11 @@ export function CartDrawer() {
                 const name = item.preview?.name ?? fallback?.name;
                 const image = item.preview?.image ?? fallback?.image;
                 const slug = item.productSlug ?? fallback?.slug;
-                const href = item.productSku
-                  ? `/product/${encodeURIComponent(item.productSku)}`
+                const href = slug
+                  ? `/product/${encodeURIComponent(slug)}`
                   : fallback
                     ? getProductHref(fallback)
-                    : slug
-                      ? `/${encodeURIComponent(slug)}`
-                      : undefined;
+                    : undefined;
                 return (
                   <li className="cart-drawer__item" key={item.productId}>
                     <div

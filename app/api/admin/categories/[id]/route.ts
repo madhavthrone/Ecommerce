@@ -126,7 +126,7 @@ export async function DELETE(
     await prisma.$transaction(async (tx) => {
       const category = await tx.category.findUnique({ where: { id }, select: { id: true } });
       if (!category) throw new Error("CATEGORY_NOT_FOUND");
-      const productCount = await tx.product.count({ where: { categoryId: id } });
+      const productCount = await tx.productCategory.count({ where: { categoryId: id } });
       if (productCount > 0) throw new Error("CATEGORY_HAS_PRODUCTS");
       await tx.category.delete({ where: { id } });
     });

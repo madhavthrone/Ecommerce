@@ -11,6 +11,11 @@ import { useWishlist } from "@/components/store/wishlist-provider";
 import { authClient } from "@/lib/auth-client";
 import { hasVerifiedAdminAccess } from "@/lib/admin-header-access";
 import type { StoreCategory } from "@/lib/store-data";
+import { formatPrice } from "@/lib/store-data";
+import {
+  LanguageSwitcher,
+  useStoreLanguage,
+} from "@/components/store/language-provider";
 
 const signInReminderIntervalMs = 120_000;
 const signInReminderDurationMs = 7_000;
@@ -18,10 +23,13 @@ const signInReminderDurationMs = 7_000;
 export function SiteHeader({
   categories,
   codEnabled,
+  freeShippingThresholdPaise,
 }: {
   categories: StoreCategory[];
   codEnabled: boolean;
+  freeShippingThresholdPaise: number;
 }) {
+  const { t } = useStoreLanguage();
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   const { itemCount, openDrawer } = useCart();
@@ -46,17 +54,25 @@ export function SiteHeader({
     !pathname.startsWith("/admin") &&
     !["/profile", "/sign-in", "/sign-up"].includes(pathname);
   useEffect(() => {
-    const announcementMessages = codEnabled
-      ? ["Tulsimalas", "Cash on delivery available"]
-      : ["Tulsimalas"];
+    const offerMessage = `Free delivery on prepaid orders from ${formatPrice(freeShippingThresholdPaise)}`;
+    const announcementMessages = [
+      "Tulsimalas",
+      offerMessage,
+      "Pan India Delivery",
+      ...(codEnabled ? [t("codAvailable")] : []),
+    ];
+    let timer = 0;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
+      timer = window.setTimeout(
+        () => setAnnouncementText(`${offerMessage} · Pan India Delivery`),
+        0,
+      );
+      return () => window.clearTimeout(timer);
     }
 
     let messageIndex = 0;
     let characterIndex = 0;
     let deleting = false;
-    let timer = 0;
     const write = () => {
       const message = announcementMessages[messageIndex];
       characterIndex += deleting ? -1 : 1;
@@ -74,7 +90,7 @@ export function SiteHeader({
     };
     timer = window.setTimeout(write, 180);
     return () => window.clearTimeout(timer);
-  }, [codEnabled]);
+  }, [codEnabled, freeShippingThresholdPaise, t]);
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -200,8 +216,8 @@ export function SiteHeader({
             <button
               type="button"
               className="quiet-header__menu icon-button"
-              aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-              data-tooltip={menuOpen ? "Close navigation" : "Open navigation"}
+              aria-label={menuOpen ? t("closeNavigation") : t("openNavigation")}
+              data-tooltip={menuOpen ? t("closeNavigation") : t("openNavigation")}
               aria-expanded={menuOpen}
               onClick={() =>
                 setOpenMenuPath((openPath) =>
@@ -223,9 +239,10 @@ export function SiteHeader({
           <div className="quiet-header__right">
             {isVerifiedAdmin ? (
               <Link className="quiet-header__admin-link" href="/admin">
-                Admin panel
+                {t("adminPanel")}
               </Link>
             ) : null}
+            <LanguageSwitcher className="quiet-header__language" />
             <div className="quiet-header__desktop-search">
               <SearchBox />
             </div>
@@ -235,8 +252,8 @@ export function SiteHeader({
             <Link
               href="/wishlist"
               className="icon-button"
-              aria-label={`Wishlist, ${wishlistProducts.length} saved products`}
-              data-tooltip="Wishlist"
+              aria-label={`${t("wishlist")}, ${wishlistProducts.length} saved products`}
+              data-tooltip={t("wishlist")}
             >
               <StoreIcon name="heart" />
               {wishlistProducts.length > 0 ? (
@@ -251,7 +268,7 @@ export function SiteHeader({
                 href="/profile"
                 className="icon-button header-profile-link"
                 aria-label="Profile or sign in"
-                data-tooltip="Profile"
+                data-tooltip={t("profile")}
               >
                 <StoreIcon name="user" />
               </Link>
@@ -263,19 +280,19 @@ export function SiteHeader({
                   aria-atomic="true"
                 >
                   <span className="header-sign-in-reminder__message">
-                    Keep your account and orders close by.
+                    {t("signInReminder")}
                   </span>
                   <Link
                     className="header-sign-in-reminder__action"
                     href={`/sign-in?next=${encodeURIComponent(pathname)}`}
                     onClick={dismissSignInReminder}
                   >
-                    Sign in
+                    {t("signIn")}
                   </Link>
                   <button
                     type="button"
                     className="header-sign-in-reminder__close"
-                    aria-label="Dismiss sign-in reminder"
+                    aria-label={t("signInReminderDismiss")}
                     onClick={dismissSignInReminder}
                   >×</button>
                 </div>
@@ -284,8 +301,8 @@ export function SiteHeader({
             <button
               type="button"
               className="icon-button gap-2"
-              aria-label={`Open shopping bag, ${itemCount} items`}
-              data-tooltip="Shopping bag"
+              aria-label={`Open ${t("bag").toLowerCase()}, ${itemCount} items`}
+              data-tooltip={t("bag")}
               aria-haspopup="dialog"
               onClick={openDrawer}
             >
@@ -297,7 +314,7 @@ export function SiteHeader({
                   </span>
                 ) : null}
               </span>
-              <span className="hidden text-sm sm:inline">Bag</span>
+              <span className="hidden text-sm sm:inline">{t("bag")}</span>
             </button>
           </div>
         </div>
@@ -309,13 +326,13 @@ export function SiteHeader({
               type="button"
             >
               <StoreIcon name="close" size={18} />
-              Close
+              {t("close")}
             </button>
             <Link href="/search" onClick={() => setOpenMenuPath(null)}>
-              Search products
+              {t("searchProducts")}
             </Link>
             <details className="store-category-menu">
-              <summary>Categories</summary>
+              <summary>{t("categories")}</summary>
               <div className="store-category-menu__items">
                 {categories.map((category) => (
                   <Link
@@ -328,6 +345,10 @@ export function SiteHeader({
                 ))}
               </div>
             </details>
+            <div className="mobile-nav__language">
+              <span>{t("languageLabel")}</span>
+              <LanguageSwitcher />
+            </div>
           </nav>
         )}
       </header>

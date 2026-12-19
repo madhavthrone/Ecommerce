@@ -27,7 +27,7 @@ export async function GET(
   }
 
   const row = await prisma.order.findFirst({
-    where: { userId: customer.userId, publicReference: reference },
+    where: { userId: customer.userId, publicReference: reference, isDeleted: false },
   });
 
   if (!row) {
@@ -40,10 +40,16 @@ export async function GET(
     select: {
       productName: true,
       productSku: true,
+      productSlug: true,
       imageUrl: true,
       unitPricePaise: true,
       quantity: true,
       lineTotalPaise: true,
+      lineDiscountPaise: true,
+      taxRatePercent: true,
+      taxableValuePaise: true,
+      gstPaise: true,
+      hsnCode: true,
     },
   });
   const serviceRequests = await prisma.orderServiceRequest.findMany({

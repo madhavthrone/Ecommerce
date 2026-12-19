@@ -28,6 +28,10 @@ import {
 import { getAccountDeletionMode } from "../lib/account-deletion.ts";
 import { calculateShippingPaise, SAMPLE_SHIPPING_POLICY } from "../lib/shipping.ts";
 import {
+  allocateDiscountPaise,
+  calculateInclusiveGst,
+} from "../lib/product-tax.ts";
+import {
   productReviewSchema,
   reviewModerationSchema,
 } from "../lib/review-validation.ts";
@@ -150,6 +154,49 @@ test("copied product SKUs use an available numeric suffix in parentheses", () =>
   );
 });
 
+test("product GST rates are limited to the configured inclusive-rate choices", () => {
+  const valid = productInputSchema.safeParse({
+    name: "Tulsi Bead Mala",
+    sku: "TULSI-002",
+    slug: "tulsi-bead-mala",
+    description: "Long description.",
+    shortDescription: "A short snippet.",
+    pricePaise: 49900,
+    gstRatePercent: 5,
+    metaTitle: "Tulsi Bead Mala",
+    metaDescription: "A search snippet.",
+    stock: 1,
+    categoryId: "cat_1",
+    images: [{ url: "/uploads/00000000-0000-0000-0000-000000000001.jpg", altText: "" }],
+  });
+  assert.equal(valid.success, true);
+  assert.equal(
+    productUpdateSchema.safeParse({ gstRatePercent: 12 }).success,
+    false,
+  );
+  assert.equal(
+    productUpdateSchema.safeParse({ slug: "Not-A-Permalink" }).success,
+    false,
+  );
+  assert.equal(
+    productUpdateSchema.safeParse({ metaDescription: "x".repeat(161) }).success,
+    false,
+  );
+});
+
+test("inclusive GST extracts 5% from ₹499 and allocates coupons across bill lines", () => {
+  assert.deepEqual(calculateInclusiveGst(49900, 5), {
+    taxableValuePaise: 47524,
+    gstPaise: 2376,
+  });
+  const allocated = allocateDiscountPaise([49900, 10000, 2500], 7240);
+  assert.equal(allocated.reduce((total, value) => total + value, 0), 7240);
+  assert.deepEqual(
+    [49900, 10000, 2500].map((gross, index) => gross - allocated[index]),
+    [44110, 8840, 2210],
+  );
+});
+
 test("product images can only be reused from the copied or edited product", () => {
   const sourceImage = "https://images.example.test/source-product.webp";
   assert.deepEqual(
@@ -261,6 +308,12 @@ test("order validation enforces address, phone, postal code, quantity bounds, an
     country: "India",
   });
   assert.equal(badAddress.success, false);
+  assert.equal(addressSchema.shape.phone.safeParse("9876543210").success, true);
+  assert.equal(addressSchema.shape.phone.safeParse("+91 98765 43210").success, false);
+  assert.equal(addressSchema.shape.phone.safeParse("987654321").success, false);
+  assert.equal(addressSchema.shape.postalCode.safeParse("302001").success, true);
+  assert.equal(addressSchema.shape.postalCode.safeParse("30200").success, false);
+  assert.equal(addressSchema.shape.postalCode.safeParse("30200A").success, false);
 
   const zeroQty = orderItemsSchema.safeParse([{ productId: "p1", quantity: 0 }]);
   assert.equal(zeroQty.success, false);
@@ -275,7 +328,7 @@ test("order validation enforces address, phone, postal code, quantity bounds, an
     paymentMethod: "cash_on_delivery",
     address: {
       name: "Asha Sharma",
-      phone: "+91 98765 43210",
+      phone: "9876543210",
       addressLine1: "42 Park Street",
       addressLine2: "",
       city: "Jaipur",
@@ -292,7 +345,7 @@ test("order validation enforces address, phone, postal code, quantity bounds, an
       paymentMethod: "cash",
       address: {
         name: "Asha Sharma",
-        phone: "+91 98765 43210",
+        phone: "9876543210",
         addressLine1: "42 Park Street",
         addressLine2: "",
         city: "Jaipur",

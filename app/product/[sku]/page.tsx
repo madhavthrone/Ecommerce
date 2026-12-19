@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { ProductDetail } from "@/components/store/product-detail";
 import { JsonLdScript } from "@/components/store/json-ld-script";
-import { getStoreProductBySku, listStoreCategories, listStoreProducts } from "@/lib/catalog";
+import { getStoreProductBySku, getStoreProductBySlug, listStoreCategories, listStoreProducts } from "@/lib/catalog";
 import { getSiteOrigin } from "@/lib/site-url";
 import { createProductStructuredData } from "@/lib/structured-data";
 import { getProductHref } from "@/lib/store-data";
@@ -22,12 +22,12 @@ export async function generateMetadata({
 }: ProductPageProps): Promise<Metadata> {
   await connection();
   const { sku } = await params;
-  const product = await getStoreProductBySku(sku);
+  const product = (await getStoreProductBySlug(sku)) ?? (await getStoreProductBySku(sku));
   if (!product) notFound();
 
   return {
-    title: product.name,
-    description: product.description,
+    title: product.metaTitle || product.name,
+    description: product.metaDescription || product.shortDescription || product.description,
     keywords: product.tags,
     alternates: { canonical: getProductHref(product) },
   };
@@ -61,8 +61,9 @@ export default function ProductPage({ params }: ProductPageProps) {
 async function ProductContent({ params }: ProductPageProps) {
   await connection();
   const { sku } = await params;
-  const product = await getStoreProductBySku(sku);
+  const product = (await getStoreProductBySlug(sku)) ?? (await getStoreProductBySku(sku));
   if (!product) notFound();
+  if (product.slug !== sku) permanentRedirect(getProductHref(product));
 
   const ratingSummaryPromise: Promise<PublicProductRatingSummary | null> =
     getPublicProductRatingSummary(product.id).catch((error: unknown) => {

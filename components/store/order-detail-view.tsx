@@ -17,10 +17,16 @@ import { whatsappChatUrl } from "@/lib/store-social-links";
 type OrderItem = {
   productName: string;
   productSku: string;
+  productSlug: string;
   imageUrl: string;
   unitPricePaise: number;
   quantity: number;
   lineTotalPaise: number;
+  lineDiscountPaise: number;
+  taxRatePercent: number;
+  taxableValuePaise: number;
+  gstPaise: number;
+  hsnCode: string;
 };
 
 type OrderDetail = {
@@ -76,6 +82,10 @@ export function OrderDetailView({ reference }: { reference: string }) {
   const [requestBusy, setRequestBusy] = useState(false);
   const [requestMessage, setRequestMessage] = useState("");
   const [requestError, setRequestError] = useState("");
+  const includedGstPaise =
+    order?.items.reduce((total, item) => total + item.gstPaise, 0) ?? 0;
+  const taxableValuePaise =
+    order?.items.reduce((total, item) => total + item.taxableValuePaise, 0) ?? 0;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -376,7 +386,8 @@ export function OrderDetailView({ reference }: { reference: string }) {
               timeZone: "Asia/Kolkata",
             })}
           </p>
-          <ul className="order-detail-card__items">
+          <h2 className="mt-8 text-lg font-medium">Order bill</h2>
+          <ul aria-label="Order bill items" className="order-detail-card__items">
             {order.items.map((item, index) => (
               <li key={`${item.productSku}-${index}`}>
                 <StoreImage
@@ -387,15 +398,22 @@ export function OrderDetailView({ reference }: { reference: string }) {
                   width={64}
                 />
                 <div className="order-detail-card__item-copy">
-                  <Link
-                    href={`/product/${encodeURIComponent(item.productSku)}`}
-                  >
-                    {item.productName}
-                  </Link>
+                  {item.productSlug ? (
+                    <Link href={`/product/${encodeURIComponent(item.productSlug)}`}>
+                      {item.productName}
+                    </Link>
+                  ) : <span>{item.productName}</span>}
                   <span>
                     {item.quantity} × {formatPrice(item.unitPricePaise)}
                     {item.unitPricePaise === 0 && order.couponCode ? " · Free gift" : ""}
                   </span>
+                  {item.lineTotalPaise > 0 ? (
+                    <small>
+                      {item.hsnCode ? `HSN ${item.hsnCode} · ` : ""}
+                      Taxable {formatPrice(item.taxableValuePaise)} · GST ({item.taxRatePercent}%): {formatPrice(item.gstPaise)}
+                      {item.lineDiscountPaise ? ` · Discount ${formatPrice(item.lineDiscountPaise)}` : ""}
+                    </small>
+                  ) : null}
                 </div>
                 <strong>{item.unitPricePaise === 0 && order.couponCode ? "Free" : formatPrice(item.lineTotalPaise)}</strong>
               </li>
@@ -410,6 +428,10 @@ export function OrderDetailView({ reference }: { reference: string }) {
             <p>
               <span>Shipping</span>
               <strong>{formatPrice(order.shippingPaise)}</strong>
+            </p>
+            <p>
+              <span>Taxable value · GST included</span>
+              <strong>{formatPrice(taxableValuePaise)} · {formatPrice(includedGstPaise)}</strong>
             </p>
             <p>
               <span>Total</span>

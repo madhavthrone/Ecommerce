@@ -6,6 +6,7 @@ type RecentProduct = {
   id: string;
   name: string;
   sku: string;
+  slug: string;
   isActive: boolean;
   createdAt: Date;
 };
@@ -149,7 +150,7 @@ export function AdminDashboard({
                       className="admin-dashboard-item__link"
                       href={
                         product.isActive
-                          ? `/product/${encodeURIComponent(product.sku)}`
+                          ? `/product/${encodeURIComponent(product.slug)}`
                           : `/admin/products/${product.id}/edit`
                       }
                     >

@@ -9,6 +9,8 @@ import {
   validateImageFiles,
 } from "@/components/admin/admin-client";
 import { ProductDescriptionEditor } from "@/components/admin/product-description-editor";
+import { ProductSeoFields } from "@/components/admin/product-seo-fields";
+import { ProductSpecificationFields } from "@/components/admin/product-specification-fields";
 import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { StatusPanel } from "@/components/store/status-panel";
 import { fetchWithTimeout } from "@/lib/fetch-client";
@@ -25,12 +27,22 @@ type InitialProduct = {
   copySourceProductId?: string;
   name: string;
   sku: string;
+  slug: string;
   description: string;
+  shortDescription: string;
+  weight: string;
+  dimensions: string;
+  countryOfOrigin: string;
+  hsnCode: string;
+  gstRatePercent: number;
+  metaTitle: string;
+  metaDescription: string;
   tags: string[];
   pricePaise: number;
   compareAtPricePaise: number | null;
   stock: number;
   categoryId: string;
+  categoryIds: string[];
   featured: boolean;
   images: { id: string; url: string; altText: string }[];
 };
@@ -41,10 +53,20 @@ function getProductErrorLabel(key: string) {
   const labels: Record<string, string> = {
     name: "Product name",
     categoryId: "Category",
+    categoryIds: "Categories",
     pricePaise: "Price",
     compareAtPricePaise: "MRP",
     stock: "Stock",
     sku: "Unique SKU",
+    slug: "Permalink",
+    shortDescription: "Short product description",
+    weight: "Weight",
+    dimensions: "Dimensions",
+    countryOfOrigin: "Country of origin",
+    hsnCode: "HSN code",
+    gstRatePercent: "GST rate",
+    metaTitle: "SEO title",
+    metaDescription: "Snippet description",
     description: "Description",
     tags: "Search and SEO tags",
   };
@@ -76,6 +98,7 @@ export function ProductForm({
   const [tagsText, setTagsText] = useState(
     initialProduct?.tags.join(", ") ?? "",
   );
+  const [productName, setProductName] = useState(initialProduct?.name ?? "");
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -163,7 +186,8 @@ export function ProductForm({
     const formData = new FormData(form);
     const name = String(formData.get("name") ?? "").trim();
     const sku = String(formData.get("sku") ?? "").trim();
-    const categoryId = String(formData.get("categoryId") ?? "").trim();
+    const categoryIds = formData.getAll("categoryIds").map((value) => String(value));
+    const categoryId = categoryIds[0] ?? "";
     const price = Number(formData.get("price"));
     const compareAt = String(formData.get("compareAtPrice") ?? "").trim();
     const compareAtPrice = compareAt ? Number(compareAt) : null;
@@ -175,7 +199,7 @@ export function ProductForm({
       nextFieldErrors.sku =
         "Enter a valid SKU; a copy suffix may use parentheses and digits.";
     }
-    if (!categoryId) nextFieldErrors.categoryId = "Choose a category.";
+    if (categoryIds.length === 0) nextFieldErrors.categoryIds = "Choose at least one category.";
     if (!Number.isFinite(price) || price <= 0) {
       nextFieldErrors.pricePaise = "Enter a price greater than zero.";
     }
@@ -252,14 +276,27 @@ export function ProductForm({
         body: JSON.stringify({
           name,
           sku,
+          slug:
+            formData.get("permalinkCustomized") === "true"
+              ? String(formData.get("slug") ?? "").trim()
+              : undefined,
           copySourceProductId: initialProduct?.copySourceProductId,
           description: String(formData.get("description") ?? ""),
+          shortDescription: String(formData.get("shortDescription") ?? ""),
+          weight: String(formData.get("weight") ?? ""),
+          dimensions: String(formData.get("dimensions") ?? ""),
+          countryOfOrigin: String(formData.get("countryOfOrigin") ?? ""),
+          hsnCode: String(formData.get("hsnCode") ?? ""),
+          gstRatePercent: Number(formData.get("gstRatePercent") ?? 0),
+          metaTitle: String(formData.get("metaTitle") ?? ""),
+          metaDescription: String(formData.get("metaDescription") ?? ""),
           tags: String(formData.get("tags") ?? ""),
           pricePaise: Math.round(price * 100),
           compareAtPricePaise:
             compareAtPrice !== null ? Math.round(compareAtPrice * 100) : null,
           stock,
           categoryId,
+          categoryIds,
           images,
           featured: formData.get("featured") === "on",
           isActive: shouldPublish,
@@ -359,28 +396,28 @@ export function ProductForm({
                 name="name"
                 required
                 defaultValue={initialProduct?.name}
+                onChange={(event) => setProductName(event.currentTarget.value)}
               />
             </label>
-            <label className="account-field">
-              <span>Category</span>
-              {fieldErrors.categoryId ? (
-                <span className="field-error" role="alert">{fieldErrors.categoryId}</span>
+            <fieldset className="account-field">
+              <legend>Categories</legend>
+              {fieldErrors.categoryIds ? (
+                <span className="field-error" role="alert">{fieldErrors.categoryIds}</span>
               ) : null}
-              <select
-                aria-invalid={Boolean(fieldErrors.categoryId)}
-                className="account-input"
-                defaultValue={initialProduct?.categoryId ?? ""}
-                name="categoryId"
-                required
-              >
-                <option value="">Choose a category</option>
+              <div className="flex flex-wrap gap-3">
                 {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {formatCategoryDisplayName(category.name)}{category.isActive ? "" : " (inactive)"}
-                  </option>
+                  <label key={category.id} className="flex items-center gap-2">
+                    <input
+                      defaultChecked={(initialProduct?.categoryIds ?? [initialProduct?.categoryId].filter(Boolean)).includes(category.id)}
+                      name="categoryIds"
+                      type="checkbox"
+                      value={category.id}
+                    />
+                    <span>{formatCategoryDisplayName(category.name)}{category.isActive ? "" : " (inactive)"}</span>
+                  </label>
                 ))}
-              </select>
-            </label>
+              </div>
+            </fieldset>
             <div className="admin-form-pair">
               <label className="account-field">
                 <span>Price (₹)</span>
@@ -470,6 +507,15 @@ export function ProductForm({
               error={fieldErrors.tags}
               onChange={setTagsText}
               value={tagsText}
+            />
+            <ProductSpecificationFields values={initialProduct} errors={fieldErrors} />
+            <ProductSeoFields
+              errors={fieldErrors}
+              fallbackDescription={initialProduct?.shortDescription || initialProduct?.description}
+              initialMetaDescription={initialProduct?.metaDescription}
+              initialMetaTitle={initialProduct?.metaTitle}
+              initialSlug={initialProduct?.slug}
+              productName={productName}
             />
             <label className="account-field">
               <span>

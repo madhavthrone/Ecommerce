@@ -62,10 +62,9 @@ export async function GET(request: Request) {
   const where = {
     isActive: true,
     ...(settings.showOutOfStockProducts ? {} : { stock: { gt: 0 } }),
-    category: {
-      isActive: true,
-      ...(category ? { slug: category } : {}),
-    },
+    ...(category
+      ? { productCategories: { some: { category: { isActive: true, slug: category } } } }
+      : { productCategories: { some: { category: { isActive: true } } } }),
     ...(intent.minPricePaise === undefined && intent.maxPricePaise === undefined
       ? {}
       : {

@@ -19,8 +19,8 @@ export async function generateMetadata({
   if (!product) notFound();
 
   return {
-    title: product.name,
-    description: product.description,
+    title: product.metaTitle || product.name,
+    description: product.metaDescription || product.shortDescription || product.description,
   };
 }
 
