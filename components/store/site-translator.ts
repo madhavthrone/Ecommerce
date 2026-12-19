@@ -143,7 +143,13 @@ export function applyStoreLanguage(language: StoreLanguage) {
   }
 
   function translateNode(node: Text) {
-    if (!node.parentElement || skipTags.has(node.parentElement.tagName)) return;
+    if (
+      !node.parentElement ||
+      skipTags.has(node.parentElement.tagName) ||
+      node.parentElement.closest(".store-announcement__typewriter")
+    ) {
+      return;
+    }
     const original = getOriginalText(node);
     if (language === "en") {
       if (node.textContent !== original) node.textContent = original;

@@ -8,13 +8,13 @@ import {
   uploadAdminImage,
   validateImageFiles,
 } from "@/components/admin/admin-client";
+import { CategoryMultiSelect } from "@/components/admin/category-multi-select";
 import { ProductDescriptionEditor } from "@/components/admin/product-description-editor";
 import { ProductSeoFields } from "@/components/admin/product-seo-fields";
 import { ProductSpecificationFields } from "@/components/admin/product-specification-fields";
 import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { StatusPanel } from "@/components/store/status-panel";
 import { fetchWithTimeout } from "@/lib/fetch-client";
-import { formatCategoryDisplayName } from "@/lib/store-data";
 
 type Category = { id: string; name: string; isActive: boolean };
 type SelectedImage = {
@@ -95,6 +95,14 @@ export function ProductForm({
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(() =>
+    (initialProduct?.categoryIds ??
+      [initialProduct?.categoryId].filter((categoryId): categoryId is string =>
+        Boolean(categoryId),
+      )).filter((categoryId) =>
+      categories.some((category) => category.id === categoryId),
+    ),
+  );
   const [tagsText, setTagsText] = useState(
     initialProduct?.tags.join(", ") ?? "",
   );
@@ -404,19 +412,14 @@ export function ProductForm({
               {fieldErrors.categoryIds ? (
                 <span className="field-error" role="alert">{fieldErrors.categoryIds}</span>
               ) : null}
-              <div className="flex flex-wrap gap-3">
-                {categories.map((category) => (
-                  <label key={category.id} className="flex items-center gap-2">
-                    <input
-                      defaultChecked={(initialProduct?.categoryIds ?? [initialProduct?.categoryId].filter(Boolean)).includes(category.id)}
-                      name="categoryIds"
-                      type="checkbox"
-                      value={category.id}
-                    />
-                    <span>{formatCategoryDisplayName(category.name)}{category.isActive ? "" : " (inactive)"}</span>
-                  </label>
-                ))}
-              </div>
+              <CategoryMultiSelect
+                categories={categories}
+                onChange={(categoryIds) => {
+                  setSelectedCategoryIds(categoryIds);
+                  setIsDirty(true);
+                }}
+                selectedIds={selectedCategoryIds}
+              />
             </fieldset>
             <div className="admin-form-pair">
               <label className="account-field">

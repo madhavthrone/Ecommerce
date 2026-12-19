@@ -466,11 +466,42 @@ export async function getStoreProductBySlug(
     });
 
     return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
-  } catch {
-    const fallback = getSampleProductBySlug(slug);
-    return fallback
-      ? { ...fallback, categoryName: formatCategoryDisplayName(fallback.categoryName) }
-      : undefined;
+  } catch (error) {
+    console.error("Product slug lookup error; retrying with core fields.", error);
+    try {
+      const product = await prisma.product.findFirst({
+        where: {
+          slug,
+          isActive: true,
+          productCategories: { some: { category: { isActive: true } } },
+        },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          sku: true,
+          description: true,
+          tags: true,
+          pricePaise: true,
+          compareAtPricePaise: true,
+          stock: true,
+          featured: true,
+          category: { select: { name: true, slug: true } },
+          images: {
+            orderBy: { position: "asc" },
+            select: { url: true, altText: true },
+          },
+        },
+      });
+      if (product) return toStoreProduct(product);
+      return undefined;
+    } catch (fallbackError) {
+      console.error("Core product slug lookup failed.", fallbackError);
+      const fallback = getSampleProductBySlug(slug);
+      return fallback
+        ? { ...fallback, categoryName: formatCategoryDisplayName(fallback.categoryName) }
+        : undefined;
+    }
   }
 }
 
@@ -518,11 +549,42 @@ export async function getStoreProductBySku(
     });
 
     return product ? toStoreProduct(product, settings.lowStockThreshold) : undefined;
-  } catch {
-    const fallback = getSampleProductBySku(sku);
-    return fallback
-      ? { ...fallback, categoryName: formatCategoryDisplayName(fallback.categoryName) }
-      : undefined;
+  } catch (error) {
+    console.error("Product SKU lookup error; retrying with core fields.", error);
+    try {
+      const product = await prisma.product.findFirst({
+        where: {
+          sku,
+          isActive: true,
+          productCategories: { some: { category: { isActive: true } } },
+        },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          sku: true,
+          description: true,
+          tags: true,
+          pricePaise: true,
+          compareAtPricePaise: true,
+          stock: true,
+          featured: true,
+          category: { select: { name: true, slug: true } },
+          images: {
+            orderBy: { position: "asc" },
+            select: { url: true, altText: true },
+          },
+        },
+      });
+      if (product) return toStoreProduct(product);
+      return undefined;
+    } catch (fallbackError) {
+      console.error("Core product SKU lookup failed.", fallbackError);
+      const fallback = getSampleProductBySku(sku);
+      return fallback
+        ? { ...fallback, categoryName: formatCategoryDisplayName(fallback.categoryName) }
+        : undefined;
+    }
   }
 }
 

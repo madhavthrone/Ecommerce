@@ -393,6 +393,29 @@ export function AdminOrderManager() {
         </div>
       ) : null}
 
+      <div aria-label="Filter orders" className="admin-order-filters" role="group">
+        {filters.map((option) => (
+          <button
+            aria-pressed={filter === option.id}
+            className={filter === option.id ? "is-selected" : ""}
+            key={option.id}
+            onClick={() => {
+              if (filter === option.id) return;
+              setLoading(true);
+              setError("");
+              setFilter(option.id);
+              setPage(1);
+            }}
+            type="button"
+          >
+            {option.label}
+            {option.id === "attention" && attentionCount > 0 ? (
+              <span>{attentionCount}</span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+
       {!loading && !error && orders.length ? (
         <>
           <section aria-label="Order summary" className="admin-order-metrics">
@@ -437,26 +460,6 @@ export function AdminOrderManager() {
                 {filteredOrders.length} {filteredOrders.length === 1 ? "order" : "orders"}
               </span>
             </div>
-            <div aria-label="Filter orders" className="admin-order-filters" role="group">
-              {filters.map((option) => (
-                <button
-                  aria-pressed={filter === option.id}
-                  className={filter === option.id ? "is-selected" : ""}
-                  key={option.id}
-                  onClick={() => {
-                    setFilter(option.id);
-                    setPage(1);
-                  }}
-                  type="button"
-                >
-                  {option.label}
-                  {option.id === "attention" && attentionCount > 0 ? (
-                    <span>{attentionCount}</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-
             <AdminPagination
               itemLabel="orders"
               onPageChange={setPage}
@@ -716,10 +719,15 @@ export function AdminOrderManager() {
         <section className="admin-panel admin-order-empty">
           <span aria-hidden="true" className="admin-order-empty__icon">↗</span>
           <p className="section-kicker">Store operations</p>
-          <h2 className="admin-panel-title">Your orders will appear here</h2>
+          <h2 className="admin-panel-title">
+            {filter === "trash"
+              ? "Trash is empty"
+              : "Your orders will appear here"}
+          </h2>
           <p className="admin-help">
-            Once a customer places an order, you can review payment, customer,
-            delivery, and item details from this page.
+            {filter === "trash"
+              ? "Orders moved to Trash will appear here. You can restore them before the 30-day retention period ends."
+              : "Once a customer places an order, you can review payment, customer, delivery, and item details from this page."}
           </p>
           <button
             className="admin-secondary-action"

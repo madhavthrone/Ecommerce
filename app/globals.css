@@ -5813,6 +5813,111 @@ body:has(.admin-shell) footer#about {
   gap: 6px;
 }
 
+.admin-category-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-category-picker__selected {
+  display: flex;
+  min-height: 34px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.admin-category-picker__empty {
+  color: var(--store-muted);
+  font-size: 0.8rem;
+}
+
+.admin-category-pill {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--store-line);
+  border-radius: 999px;
+  background: #f7f5f0;
+  padding: 3px 5px 3px 11px;
+  color: var(--store-ink);
+  font-size: 0.78rem;
+}
+
+.admin-category-pill button {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #e9e5dc;
+  color: var(--store-ink);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.admin-category-pill button:hover {
+  background: #ded8cb;
+}
+
+.admin-category-picker__search {
+  display: grid;
+  gap: 6px;
+  max-width: 440px;
+  color: var(--store-muted);
+  font-size: 0.78rem;
+}
+
+.admin-category-picker__options {
+  display: grid;
+  max-height: 230px;
+  gap: 2px;
+  overflow-y: auto;
+  margin: -4px 0 0;
+  border: 1px solid var(--store-line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 5px;
+  list-style: none;
+}
+
+.admin-category-picker__options button {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  padding: 7px 10px;
+  color: var(--store-ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.admin-category-picker__options button:hover,
+.admin-category-picker__options button:focus-visible {
+  outline: none;
+  background: #f4f1e9;
+}
+
+.admin-category-picker__options button span:last-child {
+  color: var(--store-muted);
+  font-size: 0.72rem;
+}
+
+.admin-category-picker__no-results {
+  padding: 10px;
+  color: var(--store-muted);
+  font-size: 0.8rem;
+}
+
 .admin-product-tags-field .account-field {
   margin-bottom: 0;
 }
@@ -6971,7 +7076,7 @@ body:has(.admin-shell) footer#about {
 }
 
 .quiet-header__language {
-  margin-right: 2px;
+  margin-right: 12px;
 }
 
 .store-footer__language {
@@ -10423,6 +10528,10 @@ body:has(.admin-shell) footer#about {
 @media (max-width: 767px) {
   :root {
     --mobile-header-height: 56px;
+  }
+
+  .product-card__actions:has(.product-card__add-button) {
+    display: none;
   }
 
   .store-announcement {

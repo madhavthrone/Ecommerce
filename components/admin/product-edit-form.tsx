@@ -8,12 +8,12 @@ import {
   uploadAdminImage,
   validateImageFiles,
 } from "@/components/admin/admin-client";
+import { CategoryMultiSelect } from "@/components/admin/category-multi-select";
 import { ProductDescriptionEditor } from "@/components/admin/product-description-editor";
 import { ProductSeoFields } from "@/components/admin/product-seo-fields";
 import { ProductSpecificationFields } from "@/components/admin/product-specification-fields";
 import { ProductTagsField } from "@/components/admin/product-tags-field";
 import { fetchWithTimeout } from "@/lib/fetch-client";
-import { formatCategoryDisplayName } from "@/lib/store-data";
 
 type Category = { id: string; name: string; isActive: boolean };
 type EditableImage = { key: string; url: string; file?: File };
@@ -61,6 +61,11 @@ export function ProductEditForm({
   );
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(() =>
+    product.categoryIds.filter((categoryId) =>
+      categories.some((category) => category.id === categoryId),
+    ),
+  );
   const [tagsText, setTagsText] = useState(product.tags.join(", "));
   const [productName, setProductName] = useState(product.name);
   const [saving, setSaving] = useState(false);
@@ -293,19 +298,14 @@ export function ProductEditForm({
             {fieldErrors.categoryIds ? (
               <span className="field-error" role="alert">{fieldErrors.categoryIds}</span>
             ) : null}
-            <div className="flex flex-wrap gap-3">
-              {categories.map((category) => (
-                <label key={category.id} className="flex items-center gap-2">
-                  <input
-                    defaultChecked={product.categoryIds.includes(category.id)}
-                    name="categoryIds"
-                    type="checkbox"
-                    value={category.id}
-                  />
-                  <span>{formatCategoryDisplayName(category.name)}{category.isActive ? "" : " (inactive)"}</span>
-                </label>
-              ))}
-            </div>
+            <CategoryMultiSelect
+              categories={categories}
+              onChange={(categoryIds) => {
+                setSelectedCategoryIds(categoryIds);
+                setIsDirty(true);
+              }}
+              selectedIds={selectedCategoryIds}
+            />
           </fieldset>
           <div className="admin-form-pair">
             <label className="account-field">
